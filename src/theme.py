@@ -791,6 +791,152 @@ def apply_theme() -> None:
                 transition-duration: .01ms !important;
             }
         }
+        
+        /* Rotating 3D banking landmark in the Executive Intelligence hero. */
+        .eb-hero > :not(.eb-lobby-architecture) {
+            position: relative;
+            z-index: 2;
+        }
+        .eb-lobby-architecture {
+            z-index: 1;
+            right: clamp(1rem, 5vw, 5rem);
+            top: 5%;
+            width: min(39%, 450px);
+            height: 90%;
+            min-height: 165px;
+            opacity: 1;
+            perspective: 1050px;
+            transform-style: preserve-3d;
+            filter: drop-shadow(0 10px 26px rgba(244,114,182,.14));
+        }
+        .eb-lobby-halo {
+            position: absolute;
+            left: 50%; top: 48%;
+            width: 205px; height: 145px;
+            transform: translate(-50%,-50%);
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(244,114,182,.22), rgba(190,24,93,.09) 42%, transparent 72%);
+            filter: blur(8px);
+            animation: eb-bank-halo 3.8s ease-in-out infinite alternate;
+        }
+        .eb-lobby-orbit {
+            position: absolute;
+            left: 50%; top: 48%;
+            width: 225px; height: 94px;
+            border: 1px solid rgba(255,190,225,.72);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(244,114,182,.4), inset 0 0 12px rgba(244,114,182,.15);
+            transform-style: preserve-3d;
+            pointer-events: none;
+        }
+        .eb-lobby-orbit-a {
+            transform: translate(-50%,-50%) rotateX(68deg) rotateZ(-18deg);
+            animation: eb-bank-orbit-a 9s linear infinite;
+        }
+        .eb-lobby-orbit-b {
+            width: 190px; height: 112px;
+            border-color: rgba(249,168,212,.48);
+            transform: translate(-50%,-50%) rotateY(68deg) rotateZ(22deg);
+            animation: eb-bank-orbit-b 12s linear infinite;
+        }
+        .eb-lobby-rotator {
+            position: absolute;
+            left: 50%; top: 48%;
+            width: 220px; height: 150px;
+            transform: translate(-50%,-50%);
+            transform-style: preserve-3d;
+            animation: eb-bank-rotate 14s linear infinite;
+        }
+        .eb-lobby-dome {
+            position: absolute;
+            left: 50%; top: 7%;
+            width: 142px; height: 118px;
+            border: 1px solid rgba(255,225,242,.58);
+            border-radius: 50% 50% 17% 17%;
+            transform: translateX(-50%) translateZ(2px);
+            background:
+                repeating-linear-gradient(90deg, transparent 0 13%, rgba(255,241,247,.24) 14% 15%, transparent 16% 25%),
+                linear-gradient(110deg, rgba(255,241,247,.2), rgba(190,24,93,.22) 48%, rgba(17,16,27,.78));
+            box-shadow: inset 0 0 24px rgba(244,114,182,.24), 0 0 24px rgba(244,114,182,.2);
+        }
+        .eb-lobby-pillars {
+            position: absolute;
+            left: 50%; top: 18%;
+            width: 1px; height: 104px;
+            transform-style: preserve-3d;
+        }
+        .eb-lobby-pillars i {
+            position: absolute;
+            left: -9px; top: 0;
+            display: block;
+            width: 18px; height: 104px;
+            border: 1px solid rgba(255,225,242,.58);
+            border-top: 3px solid rgba(255,241,247,.85);
+            background: linear-gradient(90deg, rgba(131,24,67,.78), rgba(244,114,182,.55), rgba(17,16,27,.72));
+            box-shadow: 0 0 13px rgba(244,114,182,.24), inset 0 0 9px rgba(255,241,247,.12);
+            transform-origin: center center;
+        }
+        .eb-lobby-pillars i:nth-child(1) { transform: rotateY(0deg) translateZ(72px); }
+        .eb-lobby-pillars i:nth-child(2) { transform: rotateY(45deg) translateZ(72px); }
+        .eb-lobby-pillars i:nth-child(3) { transform: rotateY(90deg) translateZ(72px); }
+        .eb-lobby-pillars i:nth-child(4) { transform: rotateY(135deg) translateZ(72px); }
+        .eb-lobby-pillars i:nth-child(5) { transform: rotateY(180deg) translateZ(72px); }
+        .eb-lobby-pillars i:nth-child(6) { transform: rotateY(225deg) translateZ(72px); }
+        .eb-lobby-pillars i:nth-child(7) { transform: rotateY(270deg) translateZ(72px); }
+        .eb-lobby-pillars i:nth-child(8) { transform: rotateY(315deg) translateZ(72px); }
+        .eb-lobby-ring {
+            position: absolute;
+            left: 50%;
+            width: 172px; height: 30px;
+            border: 2px solid rgba(255,190,225,.72);
+            border-radius: 50%;
+            box-shadow: 0 0 14px rgba(244,114,182,.36);
+            transform: translateX(-50%) translateZ(4px);
+        }
+        .eb-lobby-ring-top { top: 15%; }
+        .eb-lobby-ring-bottom { top: 78%; width: 202px; height: 36px; border-color: rgba(244,114,182,.48); }
+        .eb-lobby-seal {
+            z-index: 3;
+            top: 34%; left: 50%;
+            width: 66px; height: 66px;
+            transform: translateX(-50%) translateZ(70px);
+            background: radial-gradient(circle at 32% 25%, #F472B6, #9D174D 48%, #24101F 82%);
+            box-shadow: 0 0 0 6px rgba(244,114,182,.12), 0 0 28px rgba(244,114,182,.72), inset 0 2px 8px rgba(255,255,255,.3);
+            animation: eb-seal-glow 2.8s ease-in-out infinite alternate;
+        }
+        .eb-lobby-seal small { font-size: .36rem; }
+        .eb-lobby-base { z-index: 4; bottom: 0; }
+        @keyframes eb-bank-rotate { from { transform: translate(-50%,-50%) rotateY(0deg); } to { transform: translate(-50%,-50%) rotateY(360deg); } }
+        @keyframes eb-bank-orbit-a { from { rotate: 0deg; } to { rotate: 360deg; } }
+        @keyframes eb-bank-orbit-b { from { rotate: 360deg; } to { rotate: 0deg; } }
+        @keyframes eb-bank-halo { from { opacity: .55; scale: .88; } to { opacity: 1; scale: 1.12; } }
+        /* Bright, clearly centered star lights in both navigation gaps. */
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::before,
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::after {
+            top: 50%;
+            font-size: 1.45rem;
+            color: #FFF1F7;
+            filter: drop-shadow(0 0 5px #FFF1F7);
+            text-shadow: 0 0 7px #FFF1F7, 0 0 16px #F472B6, 0 0 30px #EC4899, 0 0 42px rgba(244,114,182,.95);
+        }
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::before {
+            left: calc(33.333% - .45rem);
+        }
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::after {
+            left: calc(66.666% - .45rem);
+        }
+        @media (max-width: 700px) {
+            .eb-lobby-architecture {
+                right: -1.4rem;
+                width: 48%;
+                opacity: .72;
+                transform: scale(.78);
+                transform-origin: center right;
+            }
+            .eb-hero > :not(.eb-lobby-architecture) { max-width: 72%; }
+            .eb-lobby-base { font-size: .38rem; }
+        }
+
         </style>
         """,
         unsafe_allow_html=True,
