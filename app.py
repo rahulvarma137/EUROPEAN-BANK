@@ -536,7 +536,7 @@ with analysis_tabs[1]:
     }))
     country_chart_left, country_chart_right = st.columns(2)
     with country_chart_left:
-        chart_group(country_summary.rename(columns={"Geography": "Country"}), "Country",
+        chart_group(country_summary.rename(columns={"Geography": "Country", "Exited": "ExitedCustomers"}), "Country",
                     "Customer distribution and churn by country")
     with country_chart_right:
         if not country_summary.empty:
