@@ -1,137 +1,237 @@
-"""Reusable Premium Banking Dark design system for the European Bank dashboard."""
+"""Reusable Premium Pink Banking design system for the European Bank dashboard."""
 from __future__ import annotations
 
 import streamlit as st
 
-NAVY = "#0B1422"
-PANEL = "#142238"
-PANEL_SOFT = "#182B43"
-GOLD = "#C6A45B"
-TEAL = "#45B8A3"
-TEXT = "#EAF0F8"
-MUTED = "#9EADC1"
-BORDER = "rgba(151, 176, 205, 0.20)"
+# Brand palette
+NAVY = "#11101B"
+PANEL = "#211827"
+PANEL_SOFT = "#302033"
+PINK = "#831843"
+ROSE = "#F472B6"
+PEARL = "#FFF1F7"
+TEXT = "#FCE7F3"
+MUTED = "#D6B7C7"
+BORDER = "rgba(244, 114, 182, 0.22)"
+
+# Backwards-compatible aliases for any existing chart code using the old names.
+GOLD = PINK
+TEAL = ROSE
 
 
 def apply_theme() -> None:
-    """Apply the shared responsive visual system once per Streamlit rerun."""
+    """Apply the shared responsive Premium Pink Banking visual system."""
     st.markdown(
         """
         <style>
         :root {
             color-scheme: dark;
-            --eb-navy: #0B1422;
-            --eb-panel: #142238;
-            --eb-panel-soft: #182B43;
-            --eb-gold: #C6A45B;
-            --eb-teal: #45B8A3;
-            --eb-text: #EAF0F8;
-            --eb-muted: #9EADC1;
-            --eb-border: rgba(151, 176, 205, 0.20);
+            --eb-navy: #11101B;
+            --eb-panel: #211827;
+            --eb-panel-soft: #302033;
+            --eb-pink: #831843;
+            --eb-rose: #F472B6;
+            --eb-pearl: #FFF1F7;
+            --eb-text: #FCE7F3;
+            --eb-muted: #D6B7C7;
+            --eb-border: rgba(244, 114, 182, .22);
         }
+        .stApp {
+            background:
+                radial-gradient(ellipse at 8% 2%, rgba(244,114,182,.15), transparent 34%),
+                radial-gradient(ellipse at 94% 12%, rgba(131,24,67,.22), transparent 38%),
+                linear-gradient(145deg, #11101B 0%, #17111D 52%, #211321 100%);
+            color: var(--eb-text);
+        }
+        .block-container {
+            max-width: 1520px;
+            padding: 1.8rem clamp(.8rem, 2.5vw, 2.2rem) 3rem;
+        }
+        /* Institutional bank-style hero with layered architectural depth */
         .eb-hero {
             position: relative;
+            isolation: isolate;
             overflow: hidden;
-            margin: .15rem 0 1.25rem;
-            padding: clamp(1.35rem, 3vw, 2.4rem);
-            border: 1px solid rgba(198,164,91,.34);
-            border-radius: 20px;
+            margin: .15rem 0 1.35rem;
+            padding: clamp(1.45rem, 3.2vw, 2.65rem);
+            min-height: 205px;
+            border: 1px solid rgba(244,114,182,.42);
+            border-radius: 22px;
             background:
-                radial-gradient(ellipse at 88% 18%, rgba(69,184,163,.18), transparent 34%),
-                radial-gradient(ellipse at 8% 100%, rgba(198,164,91,.14), transparent 42%),
-                linear-gradient(120deg, rgba(20,34,56,.98), rgba(8,17,29,.96));
-            box-shadow: 0 18px 48px rgba(0,0,0,.22);
+                radial-gradient(ellipse at 82% 20%, rgba(244,114,182,.27), transparent 31%),
+                radial-gradient(ellipse at 12% 105%, rgba(131,24,67,.52), transparent 45%),
+                linear-gradient(118deg, rgba(48,23,43,.98), rgba(17,16,27,.98) 68%);
+            box-shadow: 0 22px 60px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.08);
+            transform-style: preserve-3d;
+        }
+        .eb-hero::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            right: 5%;
+            bottom: -42%;
+            width: min(42%, 430px);
+            height: 150%;
+            opacity: .30;
+            transform: perspective(700px) rotateY(-24deg) rotateX(4deg);
+            transform-origin: bottom;
+            background:
+                repeating-linear-gradient(90deg, transparent 0 13%, rgba(255,241,247,.42) 13.3% 13.8%, transparent 14.2% 25%),
+                linear-gradient(180deg, rgba(244,114,182,.16), rgba(131,24,67,.02));
+            border: 1px solid rgba(255,241,247,.2);
+            clip-path: polygon(12% 0, 100% 12%, 100% 100%, 0 100%, 0 9%);
+            filter: drop-shadow(0 0 22px rgba(244,114,182,.18));
+            pointer-events: none;
+        }
+        .eb-hero::after {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            right: 8%;
+            top: 12%;
+            width: 190px;
+            height: 190px;
+            border: 1px solid rgba(244,114,182,.25);
+            border-radius: 50%;
+            box-shadow: 0 0 0 22px rgba(244,114,182,.035), 0 0 0 46px rgba(244,114,182,.025), 0 0 48px rgba(244,114,182,.12);
+            pointer-events: none;
         }
         .eb-eyebrow {
-            color: var(--eb-gold);
+            color: var(--eb-rose);
             font-size: .69rem;
-            font-weight: 700;
-            letter-spacing: .19em;
-            margin-bottom: .7rem;
+            font-weight: 800;
+            letter-spacing: .2em;
+            margin-bottom: .72rem;
+            text-transform: uppercase;
         }
         .eb-brand {
-            color: var(--eb-text);
-            font-size: clamp(1.7rem, 4vw, 2.65rem);
-            font-weight: 800;
+            color: var(--eb-pearl);
+            font-size: clamp(1.75rem, 4vw, 2.8rem);
+            font-weight: 850;
             letter-spacing: .075em;
             line-height: 1.08;
+            text-shadow: 0 3px 24px rgba(244,114,182,.18);
         }
         .eb-hero-title {
-            color: var(--eb-gold);
-            font-size: clamp(1.05rem, 2.2vw, 1.5rem);
-            font-weight: 600;
-            margin-top: .45rem;
+            color: var(--eb-rose);
+            font-size: clamp(1.05rem, 2.2vw, 1.52rem);
+            font-weight: 700;
+            margin-top: .48rem;
         }
         .eb-hero-copy {
             color: var(--eb-muted);
             font-size: .96rem;
-            margin-top: .35rem;
+            margin-top: .4rem;
+            max-width: 780px;
         }
         .eb-hero-meta {
             color: var(--eb-text);
             font-size: .75rem;
-            letter-spacing: .04em;
-            margin-top: 1.15rem;
+            letter-spacing: .045em;
+            margin-top: 1.2rem;
         }
         .eb-hero-meta span {
-            color: var(--eb-muted);
-            font-size: .64rem;
-            font-weight: 700;
-            letter-spacing: .12em;
+            color: var(--eb-rose);
+            font-size: .66rem;
+            font-weight: 800;
+            letter-spacing: .13em;
         }
-        .eb-meta-divider { padding: 0 .55rem; color: var(--eb-gold) !important; }
-        .stApp {
-            background:
-                radial-gradient(ellipse at 12% 0%, rgba(37, 70, 102, .42), transparent 42%),
-                linear-gradient(145deg, #0B1422 0%, #08111D 58%, #0D1929 100%);
-            color: var(--eb-text);
+        .eb-meta-divider { padding: 0 .55rem; color: var(--eb-rose) !important; }
+
+        h1, h2, h3, h4 {
+            color: var(--eb-pearl) !important;
+            letter-spacing: .012em;
         }
-        .block-container {
-            max-width: 1500px;
-            padding: 1.8rem clamp(.8rem, 2.5vw, 2.2rem) 3rem;
-        }
-        h1, h2, h3, h4 { color: var(--eb-text) !important; letter-spacing: .01em; }
+        h1, h2 { text-shadow: 0 2px 18px rgba(244,114,182,.10); }
         p, label, [data-testid="stMarkdownContainer"] { color: var(--eb-text); }
         small, .stCaption, [data-testid="stCaptionContainer"] { color: var(--eb-muted) !important; }
         [data-testid="stMetric"] {
-            background: linear-gradient(145deg, rgba(24,43,67,.96), rgba(15,29,47,.96));
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 100% 0%, rgba(244,114,182,.13), transparent 43%),
+                linear-gradient(145deg, rgba(48,32,51,.98), rgba(28,20,34,.98));
             border: 1px solid var(--eb-border);
-            border-top: 2px solid rgba(198,164,91,.72);
-            border-radius: 14px;
-            padding: 15px 16px;
-            box-shadow: 0 8px 24px rgba(0,0,0,.14);
+            border-top: 2px solid var(--eb-rose);
+            border-radius: 16px;
+            padding: 16px 17px;
+            box-shadow: 0 10px 28px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.055);
+            transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+            transform-style: preserve-3d;
         }
-        [data-testid="stMetricLabel"] { color: var(--eb-muted) !important; }
-        [data-testid="stMetricValue"] { color: var(--eb-text) !important; }
+        [data-testid="stMetric"]:hover {
+            transform: translateY(-4px) perspective(700px) rotateX(1deg);
+            border-color: rgba(244,114,182,.55);
+            box-shadow: 0 17px 34px rgba(0,0,0,.3), 0 0 22px rgba(244,114,182,.10);
+        }
+        [data-testid="stMetricLabel"] { color: var(--eb-rose) !important; font-weight: 650; }
+        [data-testid="stMetricValue"] { color: var(--eb-pearl) !important; font-weight: 800; }
+        [data-testid="stMetricDelta"] { color: var(--eb-rose) !important; }
         [data-testid="stExpander"] {
             border: 1px solid var(--eb-border);
-            border-radius: 12px;
-            background: rgba(20,34,56,.58);
+            border-radius: 13px;
+            background: rgba(38,25,42,.72);
             margin-bottom: 10px;
+            box-shadow: 0 7px 22px rgba(0,0,0,.12);
         }
         div[data-testid="stDataFrame"] {
             border: 1px solid var(--eb-border);
-            border-radius: 10px;
+            border-radius: 11px;
             overflow: hidden;
         }
         div[data-testid="stFileUploader"] {
-            border: 1px dashed rgba(198,164,91,.48);
+            border: 1px dashed rgba(244,114,182,.48);
             border-radius: 12px;
             padding: .35rem;
-            background: rgba(20,34,56,.32);
+            background: rgba(48,32,51,.32);
         }
         button[kind="primary"] {
-            background: linear-gradient(110deg, #A98948, #C6A45B);
-            color: #101827;
-            border: 0;
+            background: linear-gradient(115deg, #831843, #F472B6);
+            color: #1B1020;
+            border: 1px solid rgba(255,241,247,.24);
+            font-weight: 800;
+            box-shadow: 0 7px 20px rgba(131,24,67,.25);
+            transition: transform .2s ease, box-shadow .2s ease;
         }
-        a { color: var(--eb-teal) !important; }
+        button[kind="primary"]:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 11px 26px rgba(244,114,182,.22);
+        }
+        button[kind="secondary"], [data-testid="stBaseButton-secondary"] {
+            border-color: rgba(244,114,182,.35);
+            color: var(--eb-pearl);
+        }
+        a { color: var(--eb-rose) !important; }
+        [data-testid="stSidebar"] {
+            background: linear-gradient(180deg, #211827, #15111D);
+            border-right: 1px solid var(--eb-border);
+        }
+        [data-testid="stSidebar"] [aria-current="page"] {
+            background: rgba(244,114,182,.14);
+            border-left: 3px solid var(--eb-rose);
+        }
+        [data-baseweb="tab-list"] { gap: .35rem; }
+        button[data-baseweb="tab"] { color: var(--eb-muted); }
+        button[data-baseweb="tab"][aria-selected="true"] {
+            color: var(--eb-rose);
+            border-bottom-color: var(--eb-rose);
+        }
+        [data-testid="stPlotlyChart"] {
+            border: 1px solid rgba(244,114,182,.13);
+            border-radius: 14px;
+            padding: 4px;
+            background: rgba(33,24,39,.34);
+        }
         @media (max-width: 900px) {
             .block-container { padding: 1.1rem .9rem 2rem; }
             [data-testid="stMetric"] { padding: 12px; }
+            .eb-hero::before { opacity: .17; width: 48%; }
         }
         @media (max-width: 600px) {
             .block-container { padding: .8rem .65rem 1.5rem; }
+            .eb-hero { min-height: 170px; }
+            .eb-hero::before { width: 58%; right: -8%; opacity: .12; }
+            .eb-hero::after { width: 110px; height: 110px; right: 4%; }
             h1 { font-size: 1.65rem !important; }
             h2 { font-size: 1.3rem !important; }
             [data-testid="stMetricValue"] { font-size: 1.35rem !important; }
@@ -151,21 +251,22 @@ def apply_theme() -> None:
 
 
 def apply_plotly_theme(fig):
-    """Apply consistent transparent surfaces, typography and grid styling."""
+    """Apply the shared pink-on-plum chart styling."""
     fig.update_layout(
         template="plotly_dark",
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(color=TEXT, family="Arial, sans-serif"),
-        title_font=dict(color=TEXT, size=17),
+        title_font=dict(color=ROSE, size=17),
         legend_title_font=dict(color=MUTED),
         margin=dict(l=12, r=12, t=58, b=12),
+        colorway=["#F472B6", "#BE185D", "#FDA4AF", "#E879F9", "#FB7185", "#FFF1F7", "#9D174D"],
         hoverlabel=dict(
             bgcolor=PANEL,
-            bordercolor=BORDER,
+            bordercolor=ROSE,
             font=dict(color=TEXT),
         ),
     )
-    fig.update_xaxes(gridcolor="rgba(151,176,205,.12)", zerolinecolor=BORDER)
-    fig.update_yaxes(gridcolor="rgba(151,176,205,.12)", zerolinecolor=BORDER)
+    fig.update_xaxes(gridcolor="rgba(244,114,182,.12)", zerolinecolor=BORDER)
+    fig.update_yaxes(gridcolor="rgba(244,114,182,.12)", zerolinecolor=BORDER)
     return fig
