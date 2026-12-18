@@ -207,11 +207,15 @@ st.markdown(
     '<div class="eb-bankbar eb-bankbar-main"><div><div class="eb-bankbar-brand">EUROPEAN BANK</div><div class="eb-bankbar-sub">PRIVATE BANKING · INTELLIGENCE DIVISION</div></div><div class="eb-bankbar-status">CLIENT PORTFOLIO<br><strong>INSTITUTIONAL VIEW</strong></div></div>',
     unsafe_allow_html=True,
 )
-nav_portfolio, nav_reports, nav_status = st.columns([1, 1, 1])
+nav_portfolio, nav_star_one, nav_reports, nav_star_two, nav_status = st.columns([1, 0.16, 1, 0.16, 1], gap="small")
 with nav_portfolio:
     st.page_link("app.py", label="Portfolio", icon=":material/account_balance:")
+with nav_star_one:
+    st.markdown('<div class="eb-nav-star" aria-hidden="true">✦</div>', unsafe_allow_html=True)
 with nav_reports:
     st.page_link("pages/02_Project_Reports.py", label="Reports", icon=":material/description:")
+with nav_star_two:
+    st.markdown('<div class="eb-nav-star" aria-hidden="true">✧</div>', unsafe_allow_html=True)
 with nav_status:
     st.markdown('<div class="eb-period-card"><span>REPORTING PERIOD</span><strong>2025</strong></div>', unsafe_allow_html=True)
 
