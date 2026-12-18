@@ -622,6 +622,132 @@ st.caption(
     "The dataset contains one reporting-year snapshot and does not track month-by-month customer transitions."
 )
 
+# Financial relationship intelligence: relative customer value and balance distribution.
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Financial Relationship Intelligence</div><div class="eb-terminal-meta">CUSTOMER VALUE · BALANCE PROFILE · FINANCIAL ATTRIBUTES</div></div>',
+    unsafe_allow_html=True,
+)
+st.markdown("### Customer Value & Financial Observatory")
+st.caption(
+    "A relative customer-attribute view using balance, estimated salary and credit score. "
+    "It does not measure bank revenue, profitability, assets under management or customer lifetime value."
+)
+
+financial_view = view.copy()
+financial_view["FinancialValueScore"] = pd.to_numeric(
+    financial_view["FinancialValueScore"], errors="coerce"
+)
+financial_view = financial_view.dropna(subset=["CustomerValueSegment", "FinancialValueScore"])
+segment_order = ["Low", "Moderate", "High", "Premium"]
+financial_segment = (
+    financial_view.groupby("CustomerValueSegment", observed=True)
+    .agg(
+        Customers=("Exited", "size"),
+        Exited=("Exited", "sum"),
+        AverageBalance=("Balance", "mean"),
+        MedianBalance=("Balance", "median"),
+        TotalCustomerBalance=("Balance", "sum"),
+        AverageEstimatedSalary=("EstimatedSalary", "mean"),
+        AverageCreditScore=("CreditScore", "mean"),
+        AverageFinancialValueScore=("FinancialValueScore", "mean"),
+    )
+    .reindex(segment_order)
+    .dropna(subset=["Customers"])
+    .reset_index()
+)
+financial_segment["Retained"] = financial_segment["Customers"] - financial_segment["Exited"]
+financial_segment["Observed churn (%)"] = (
+    financial_segment["Exited"] / financial_segment["Customers"] * 100
+).round(2)
+financial_segment["Observed retention (%)"] = (
+    financial_segment["Retained"] / financial_segment["Customers"] * 100
+).round(2)
+
+fv1, fv2, fv3, fv4 = st.columns(4)
+fv1.metric("Customer balance total", f"{financial_view['Balance'].sum():,.0f}")
+fv2.metric("Average customer balance", f"{financial_view['Balance'].mean():,.0f}")
+fv3.metric("Median customer balance", f"{financial_view['Balance'].median():,.0f}")
+fv4.metric("Average value proxy", f"{financial_view['FinancialValueScore'].mean():.3f}")
+
+fin_left, fin_right = st.columns(2)
+with fin_left:
+    st.markdown("**Relative value score by customer segment**")
+    if not financial_segment.empty:
+        value_score_fig = px.bar(
+            financial_segment, x="CustomerValueSegment", y="AverageFinancialValueScore",
+            text="AverageFinancialValueScore",
+            color="CustomerValueSegment",
+            category_orders={"CustomerValueSegment": segment_order},
+            color_discrete_sequence=["#F9A8D4", "#F472B6", "#BE185D", "#831843"],
+        )
+        value_score_fig.update_traces(texttemplate="%{text:.3f}", textposition="outside", cliponaxis=False)
+        value_score_fig.update_layout(
+            showlegend=False, xaxis_title="Relative value segment",
+            yaxis_title="Average financial value score",
+            margin=dict(l=8, r=18, t=16, b=8), height=310,
+        )
+        st.plotly_chart(apply_plotly_theme(value_score_fig), use_container_width=True,
+                        config={"displayModeBar": False})
+with fin_right:
+    st.markdown("**Observed churn by relative value segment**")
+    if not financial_segment.empty:
+        value_churn_fig = px.bar(
+            financial_segment, x="CustomerValueSegment", y="Observed churn (%)",
+            text="Observed churn (%)", color="Observed churn (%)",
+            category_orders={"CustomerValueSegment": segment_order},
+            color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
+            hover_data=["Customers", "Exited", "Retained"],
+        )
+        value_churn_fig.update_traces(texttemplate="%{text:.2f}%", textposition="outside", cliponaxis=False)
+        value_churn_fig.update_layout(
+            showlegend=False, coloraxis_showscale=False,
+            xaxis_title="Relative value segment", yaxis_title="Observed churn (%)",
+            margin=dict(l=8, r=18, t=16, b=8), height=310,
+        )
+        st.plotly_chart(apply_plotly_theme(value_churn_fig), use_container_width=True,
+                        config={"displayModeBar": False})
+
+st.markdown("**Financial profile by customer-value segment**")
+show_table(financial_segment.rename(columns={
+    "CustomerValueSegment": "Relative value segment",
+    "AverageBalance": "Average balance (dataset units)",
+    "MedianBalance": "Median balance (dataset units)",
+    "TotalCustomerBalance": "Total customer balance (dataset units)",
+    "AverageEstimatedSalary": "Average estimated salary (source units)",
+    "AverageCreditScore": "Average credit score",
+    "AverageFinancialValueScore": "Average relative value score",
+}).round(3))
+
+balance_distribution = financial_view.copy()
+balance_distribution["BalanceBand"] = pd.qcut(
+    balance_distribution["Balance"].rank(method="first"),
+    q=4, labels=["Lower balance quartile", "Mid-lower quartile",
+                 "Mid-upper quartile", "Upper balance quartile"],
+)
+balance_bands = (
+    balance_distribution.groupby("BalanceBand", observed=True)
+    .agg(Customers=("Exited", "size"), Exited=("Exited", "sum"),
+         AverageBalance=("Balance", "mean"),
+         AverageValueScore=("FinancialValueScore", "mean"))
+    .reset_index()
+)
+balance_bands["Observed churn (%)"] = (
+    balance_bands["Exited"] / balance_bands["Customers"] * 100
+).round(2)
+st.markdown("**Balance distribution bands**")
+show_table(balance_bands.rename(columns={
+    "BalanceBand": "Balance cohort",
+    "AverageBalance": "Average balance (dataset units)",
+    "AverageValueScore": "Average relative value score",
+}).round(3))
+st.caption(
+    "FinancialValueScore = 0.50 × balance percentile rank + 0.30 × estimated-salary percentile rank "
+    "+ 0.20 × credit-score percentile rank, calculated on the full loaded population. "
+    "The four value segments are relative quartile labels. Balance quartiles above are calculated "
+    "within the current filtered view. Source currency is unspecified; no currency symbol is implied. "
+    "These attributes are not profitability, revenue, deposits, assets under management or verified CLV."
+)
+
 # Relationship Portfolio Pulse: four mutually exclusive service cohorts.
 st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Relationship Portfolio Pulse</div><div class="eb-terminal-meta">4 MUTUALLY EXCLUSIVE COHORTS · CURRENT FILTER VIEW</div></div>',
