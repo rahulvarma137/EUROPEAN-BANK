@@ -146,6 +146,13 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
         st.write(prep)
         st.markdown("**Calculation Method / Formula**")
         st.code(formula, language="text")
+        st.download_button(
+            "Download this section's formula",
+            data=formula.encode("utf-8"),
+            file_name=f"european_bank_section_{number:02d}_formula.txt",
+            mime="text/plain",
+            key=f"section_formula_download_{number}",
+        )
         st.markdown("**Detailed Output**")
         if extra:
             extra()
