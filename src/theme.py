@@ -255,11 +255,47 @@ def apply_theme() -> None:
             background: rgba(244,114,182,.14);
             border-left: 3px solid var(--eb-rose);
         }
-        [data-baseweb="tab-list"] { gap: .35rem; }
-        button[data-baseweb="tab"] { color: var(--eb-muted); }
+        [data-baseweb="tab-list"] {
+            gap: .42rem;
+            padding: .38rem;
+            border: 1px solid rgba(244,114,182,.2);
+            border-radius: 14px;
+            background: linear-gradient(100deg, rgba(26,18,31,.96), rgba(48,32,51,.76));
+        }
+        button[data-baseweb="tab"] {
+            color: var(--eb-muted);
+            border-radius: 9px;
+            padding: .48rem .8rem;
+            transition: background .2s ease, color .2s ease, transform .2s ease;
+        }
+        button[data-baseweb="tab"]:hover { background: rgba(244,114,182,.09); color: var(--eb-pearl); }
         button[data-baseweb="tab"][aria-selected="true"] {
-            color: var(--eb-rose);
+            color: var(--eb-pearl);
+            background: linear-gradient(135deg, rgba(190,24,93,.48), rgba(131,24,67,.28));
             border-bottom-color: var(--eb-rose);
+            box-shadow: inset 0 0 0 1px rgba(244,114,182,.23), 0 4px 16px rgba(131,24,67,.16);
+        }
+        [data-testid="stSelectbox"], [data-testid="stSlider"] {
+            padding: .55rem .7rem .25rem;
+            border: 1px solid rgba(244,114,182,.18);
+            border-radius: 12px;
+            background: rgba(33,24,39,.58);
+        }
+        [data-testid="stSelectbox"] label, [data-testid="stSlider"] label {
+            color: var(--eb-rose) !important;
+            font-weight: 700;
+        }
+        [data-testid="stSlider"] [data-baseweb="slider"] div[role="slider"] {
+            background: var(--eb-rose);
+            border-color: var(--eb-rose);
+        }
+        [data-testid="stPlotlyChart"] {
+            box-shadow: 0 10px 28px rgba(0,0,0,.13);
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        [data-testid="stPlotlyChart"]:hover {
+            border-color: rgba(244,114,182,.32);
+            box-shadow: 0 14px 32px rgba(0,0,0,.2), 0 0 18px rgba(244,114,182,.06);
         }
         .eb-bankbar {
             display: flex;
