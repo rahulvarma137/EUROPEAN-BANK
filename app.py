@@ -941,7 +941,7 @@ with analysis_tabs[4]:
             color="Observed churn (%)",
             hover_data=["Exited customers", "Retained customers"],
             title="Customer distribution across exclusive risk-flag categories",
-            color_continuous_scale="Tealgrn",
+            color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
         )
         flag_fig.update_layout(xaxis_title="", yaxis_title="Customers")
         st.plotly_chart(apply_plotly_theme(flag_fig), use_container_width=True)
