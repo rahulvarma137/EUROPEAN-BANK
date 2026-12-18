@@ -177,3 +177,23 @@ The signature was corrected to use real source-code line breaks in commit `906f0
 ## 7. Conclusion
 
 The uploaded 2025 source passed the inspected structural and quality checks. Core churn, retention, geography, activity, product-count, high-balance and RSI aggregate calculations were independently recomputed and matched the recorded values. The dashboard's source validation was hardened. The project is **not yet fully QA-approved**: the KPI operational definitions are now documented and automated tests are configured, but test execution, Streamlit runtime startup, and live visual testing remain open.
+
+## 11. CI verification update — 18 December 2026
+
+The earlier statements in Sections 7–10 that automated execution was pending are historical notes from the time those sections were written. The following subsequent GitHub Actions runs completed successfully on the `main` branch:
+
+| Run | Commit | Result | Verified checks |
+|---|---|---|---|
+| [Run #8](https://github.com/rahulvarma137/EUROPEAN-BANK/actions/runs/50348653934) | `1bdb04a0afcbc393bd9b2e0b3ee782925ca28310` | Success | Python compile check; KPI and dashboard acceptance tests |
+| [Run #9](https://github.com/rahulvarma137/EUROPEAN-BANK/actions/runs/50348785044) | `396ce551c031ec5a762313685ae79a9ce2cfb371` | Success | Dependency installation; Python compile check; Streamlit AppTest startup without private data; KPI and dashboard acceptance tests |
+
+Run #9's job-step results were checked: every step completed successfully, including **Smoke-test Streamlit app without private dataset** and **Run project KPI unit tests**.
+
+### Updated verification boundary
+
+- Automated CI, source compilation, data-free Streamlit startup, KPI unit tests, and source-level dashboard acceptance tests: **PASS**.
+- Execution against the uploaded 10,000-row private dataset in an interactive browser session: **not covered by CI**.
+- Desktop, tablet and mobile visual review: **not covered by CI**.
+- Live hosting/deployment availability: **not verified by these workflow runs**.
+
+Therefore, the project has a green automated CI baseline, but the dashboard must not yet be described as fully browser-QA-approved or deployment-verified.
