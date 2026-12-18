@@ -179,6 +179,10 @@ with st.expander("Dataset validation and scope", expanded=False):
         st.warning("One or more expected quality checks did not pass. Review the source before interpreting results.")
 
 countries = ["All countries"] + sorted(df["Geography"].dropna().astype(str).unique().tolist())
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Portfolio Control Desk</div><div class="eb-terminal-meta">GEOGRAPHY · ENGAGEMENT · BALANCE · PRODUCT PROFILE</div></div>',
+    unsafe_allow_html=True,
+)
 st.markdown("### Analysis Filters")
 f1, f2, f3 = st.columns(3)
 with f1:
@@ -234,6 +238,10 @@ retention = 100-churn
 active_count = int(view["IsActiveMember"].sum())
 inactive_count = n - active_count
 
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Executive Portfolio Overview</div><div class="eb-terminal-meta">RELATIONSHIP PERFORMANCE · 2025</div></div>',
+    unsafe_allow_html=True,
+)
 st.markdown("### Executive Snapshot")
 st.caption("A concise view of customer scale, retention performance and relationship depth.")
 c1,c2,c3,c4,c5 = st.columns(5)
@@ -484,6 +492,10 @@ with module_tabs[3]:
     c.metric("Average Engagement Score", f"{view['EngagementScore'].mean():.2f}")
     st.caption("Operational definition for card stickiness: card-owner retention rate minus non-owner retention rate, in percentage points. Card ownership is not card usage. RSI uses the documented formula in this dashboard.")
 
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Banking Intelligence Departments</div><div class="eb-terminal-meta">16 ANALYTICAL LENSES · 5 DEPARTMENTS</div></div>',
+    unsafe_allow_html=True,
+)
 st.markdown("### 16-Point Analytical Detail")
 st.caption("Browse the full analysis through five focused areas. All 16 points remain available and respond to the shared filters above.")
 analysis_tabs = st.tabs(["01 - Customer & Retention", "02 - Customer Segments", "03 - Engagement & Products", "04 - Financial & Value", "05 - Risk & Strategy"])
