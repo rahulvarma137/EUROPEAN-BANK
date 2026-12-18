@@ -8,6 +8,7 @@ import numpy as np
 import plotly.express as px
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
+from src.research_intelligence import render_research_intelligence
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="🏦", layout="wide")
 
@@ -308,3 +309,7 @@ section(16,"Retention Strategy","Translate observed cohort patterns into testabl
 
 st.divider()
 st.caption("Methodology note: all metrics are descriptive and update with the geography filter. Customer-level records are processed in memory only; identifiers are never rendered. Derived scores are exploratory. This dashboard is not a bank balance sheet or a production decision system.")
+
+
+# Research methods, statistical evidence, model audits and project history.
+render_research_intelligence()
