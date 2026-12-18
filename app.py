@@ -7,16 +7,9 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 from src.project_kpis import calculate_project_kpis
+from src.data_pipeline import prepare
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="🏦", layout="wide")
-
-REQUIRED = [
-    "Year", "CustomerId", "Surname", "CreditScore", "Geography", "Gender",
-    "Age", "Tenure", "Balance", "NumOfProducts", "HasCrCard",
-    "IsActiveMember", "EstimatedSalary", "Exited",
-]
-NUMERIC = ["CreditScore", "Age", "Tenure", "Balance", "NumOfProducts",
-           "HasCrCard", "IsActiveMember", "EstimatedSalary", "Exited"]
 
 st.markdown("""
 <style>
@@ -39,60 +32,6 @@ def load_data(uploaded):
         if path.exists():
             return pd.read_csv(path)
     return None
-
-def prepare(source):
-    missing = [c for c in REQUIRED if c not in source.columns]
-    if missing:
-        raise ValueError("Required source columns are missing: " + ", ".join(missing))
-    if len(source.columns) != 14:
-        raise ValueError(f"Expected exactly 14 original columns; received {len(source.columns)}.")
-    df = source.copy()
-    if df.isna().any().any():
-        raise ValueError("Source contains missing values; resolve them before analysis.")
-    if df.duplicated().any():
-        raise ValueError("Source contains duplicate rows; resolve them before analysis.")
-    if df["CustomerId"].duplicated().any():
-        raise ValueError("CustomerId values must be unique.")
-    if set(df["Year"].unique()) != {2025}:
-        raise ValueError("This dashboard expects the 2025 source cohort only.")
-    for col in NUMERIC:
-        converted = pd.to_numeric(df[col], errors="coerce")
-        if converted.isna().any() or not np.isfinite(converted.to_numpy(dtype=float)).all():
-            raise ValueError(f"Column {col} contains non-numeric or non-finite values.")
-        df[col] = converted
-    for col in ["HasCrCard", "IsActiveMember", "Exited"]:
-        if not set(df[col].unique()).issubset({0, 1}):
-            raise ValueError(f"Column {col} must contain only 0/1 values.")
-    df["AgeGroup"] = pd.cut(df["Age"], [0,25,35,45,55,65,np.inf],
-                            labels=["18–25","26–35","36–45","46–55","56–65","66+"], include_lowest=True)
-    df["ActivityStatus"] = np.where(df["IsActiveMember"].eq(1), "Active", "Inactive")
-    df["ExitStatus"] = np.where(df["Exited"].eq(1), "Exited", "Retained")
-    df["ProductDepth"] = np.select(
-        [df["NumOfProducts"].eq(1), df["NumOfProducts"].eq(2), df["NumOfProducts"].ge(3)],
-        ["Single product", "Two products", "3+ products"], default="Unknown")
-    # These formulas are explicitly documented in the repository's feature revalidation.
-    df["FinancialValueScore"] = (
-        .50 * df["Balance"].rank(pct=True, method="average")
-        + .30 * df["EstimatedSalary"].rank(pct=True, method="average")
-        + .20 * df["CreditScore"].rank(pct=True, method="average")
-    )
-    df["RSI"] = 60 * df["IsActiveMember"] + 10 * df["NumOfProducts"]
-    df["EngagementScore"] = (
-        50 * df["IsActiveMember"] + 10 * df["NumOfProducts"].clip(upper=3) + 2 * df["Tenure"]
-    )
-    segment_codes = pd.qcut(df["FinancialValueScore"], 4, labels=False, duplicates="drop")
-    segment_count = int(segment_codes.max()) + 1 if segment_codes.notna().any() else 0
-    segment_names = ["Low", "Moderate", "High", "Premium"][:segment_count]
-    df["CustomerValueSegment"] = segment_codes.map(
-        {i: name for i, name in enumerate(segment_names)}
-    )
-    q75 = df["Balance"].quantile(.75)
-    df["HighBalance"] = df["Balance"].ge(q75)
-    df["RiskFlag"] = np.select(
-        [df["Exited"].eq(1), df["IsActiveMember"].eq(0) & df["HighBalance"],
-         df["IsActiveMember"].eq(0), df["NumOfProducts"].eq(1)],
-        ["Exited", "High-balance inactive", "Inactive", "Single-product"], default="Monitor")
-    return df, q75
 
 def pct(x):
     return f"{x:.2f}%"
