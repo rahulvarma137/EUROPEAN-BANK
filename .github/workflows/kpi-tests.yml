@@ -7,9 +7,16 @@ on:
       - "app.py"
       - "src/project_kpis.py"
       - "src/data_pipeline.py"
+      - "src/research_intelligence.py"
+      - "reports/generated/phase_15_5_statistical_results.json"
+      - "reports/generated/ml_revalidation_results.json"
+      - "reports/generated/model_explainability_results.json"
+      - "reports/generated/phase_15_8_fairness_results.json"
+      - "reports/generated/phase_15_10_3_training_results.json"
       - "tests/test_project_kpis.py"
       - "tests/test_data_pipeline.py"
       - "tests/test_dashboard_acceptance.py"
+      - "tests/test_research_intelligence.py"
       - ".github/workflows/kpi-tests.yml"
   pull_request:
     paths:
@@ -36,4 +43,4 @@ jobs:
       - name: Smoke-test Streamlit app without private dataset
         run: python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py').run(); assert not app.exception"
       - name: Run project KPI unit tests
-        run: python -m pytest -q tests/test_project_kpis.py tests/test_data_pipeline.py tests/test_dashboard_acceptance.py
+        run: python -m pytest -q tests/test_project_kpis.py tests/test_data_pipeline.py tests/test_dashboard_acceptance.py tests/test_research_intelligence.py
