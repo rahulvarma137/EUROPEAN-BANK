@@ -5,6 +5,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+import plotly.graph_objects as go
+import io
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
 from src.theme import apply_plotly_theme, apply_theme
@@ -47,8 +49,81 @@ def group_table(df, col):
                     ChurnRate=lambda x: (x["ChurnRate"]*100).round(2))
             .reset_index().rename(columns={"Exited":"ExitedCustomers"}))
 
-def show_table(data):
-    st.dataframe(data, use_container_width=True, hide_index=True)
+_TABLE_EXPORT_COUNTER = 0
+_CHART_VIEW_COUNTER = 0
+
+def show_table(data, **kwargs):
+    """Render each dashboard table with CSV and Excel export controls."""
+    global _TABLE_EXPORT_COUNTER
+    _TABLE_EXPORT_COUNTER += 1
+    table_id = f"dashboard_table_{_TABLE_EXPORT_COUNTER}"
+    st.dataframe(data, use_container_width=True, hide_index=True, **kwargs)
+    if isinstance(data, pd.DataFrame) and not data.empty:
+        csv_data = data.to_csv(index=False).encode("utf-8-sig")
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
+            data.to_excel(writer, index=False, sheet_name="Table")
+        left, right = st.columns(2)
+        with left:
+            st.download_button("Download table · CSV", csv_data,
+                file_name=f"{table_id}.csv", mime="text/csv",
+                key=f"{table_id}_csv", use_container_width=True)
+        with right:
+            st.download_button("Download table · Excel", excel_buffer.getvalue(),
+                file_name=f"{table_id}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key=f"{table_id}_xlsx", use_container_width=True)
+
+def show_chart(fig, **kwargs):
+    """Give each chart a switchable, appropriate visual representation."""
+    global _CHART_VIEW_COUNTER
+    _CHART_VIEW_COUNTER += 1
+    chart_id = f"chart_view_{_CHART_VIEW_COUNTER}"
+    trace_types = {getattr(trace, "type", "") for trace in fig.data}
+    options = ["Original"]
+    if "pie" in trace_types:
+        options += ["Pie", "Donut"]
+    elif trace_types.intersection({"bar", "scatter"}):
+        options += ["Bar", "Line", "Area", "Scatter"]
+    elif "histogram" in trace_types:
+        options += ["Histogram", "Box", "Violin"]
+    choice = st.selectbox("Chart style", options, key=chart_id,
+                          label_visibility="collapsed")
+    display_fig = fig
+    if choice != "Original":
+        display_fig = go.Figure()
+        for trace in fig.data:
+            name = getattr(trace, "name", None)
+            if choice in ("Pie", "Donut") and trace.type == "pie":
+                display_fig.add_trace(go.Pie(
+                    labels=trace.labels, values=trace.values, name=name,
+                    hole=0.58 if choice == "Donut" else 0,
+                    textinfo=getattr(trace, "textinfo", "percent"),
+                ))
+            elif choice in ("Box", "Violin") and trace.type == "histogram":
+                cls = go.Box if choice == "Box" else go.Violin
+                display_fig.add_trace(cls(x=trace.x, name=name))
+            elif choice in ("Bar", "Line", "Area", "Scatter") and trace.type in ("bar", "scatter"):
+                color = None
+                try:
+                    color = trace.marker.color if trace.type == "bar" else trace.line.color
+                except Exception:
+                    pass
+                if choice == "Bar":
+                    display_fig.add_trace(go.Bar(x=trace.x, y=trace.y, name=name, marker_color=color))
+                else:
+                    display_fig.add_trace(go.Scatter(
+                        x=trace.x, y=trace.y, name=name,
+                        mode="lines+markers" if choice == "Line" else "markers",
+                        fill="tozeroy" if choice == "Area" else None,
+                        line=dict(color=color) if color else None,
+                        marker=dict(color=color) if color else None,
+                    ))
+        display_fig.update_layout(fig.layout)
+        if not display_fig.data:
+            display_fig = fig
+    st.plotly_chart(display_fig, use_container_width=True,
+                    **{k:v for k,v in kwargs.items() if k != "use_container_width"})
 
 def chart_group(data, category, title):
     if len(data) == 0:
@@ -59,7 +134,7 @@ def chart_group(data, category, title):
                  title=title, template="plotly_dark")
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       margin=dict(l=10,r=10,t=55,b=10), coloraxis_colorbar_title="Churn %")
-    st.plotly_chart(apply_plotly_theme(fig), use_container_width=True)
+    show_chart(apply_plotly_theme(fig))
 
 def section(number, name, objective, source, prep, formula, df, group=None, interpretation=None, extra=None):
     with st.expander(f"{number:02d}. {name}", expanded=(number == 1)):
@@ -100,7 +175,7 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
                 paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                 margin=dict(l=10,r=10,t=55,b=10),
             )
-            st.plotly_chart(apply_plotly_theme(fig), use_container_width=True)
+            show_chart(apply_plotly_theme(fig))
             st.markdown("**Key Findings**")
             st.write(f"Customers in view: {len(df):,}; exited: {int(df['Exited'].sum()):,}; retained: {int((df['Exited'] == 0).sum()):,}.")
         st.markdown("**Business Interpretation**")
@@ -286,7 +361,7 @@ with overview_left:
                          title="Portfolio Retention Mix", color="Outcome",
                          color_discrete_map={"Retained": "#F9A8D4", "Exited": "#831843"})
     outcome_fig.update_traces(textposition="inside", textinfo="percent")
-    st.plotly_chart(apply_plotly_theme(outcome_fig), use_container_width=True)
+    show_chart(apply_plotly_theme(outcome_fig))
 with overview_right:
     st.markdown("**Engagement cohort comparison**")
     show_table(activity_summary[["ActivityStatus", "Customers", "Retained", "ExitedCustomers", "ChurnRate"]]
@@ -375,7 +450,7 @@ with ops_left:
         annotations=[dict(text=f"{command_customers:,}<br>Customers", x=.5, y=.5, showarrow=False,
                           font=dict(size=15, color="#FFF1F7"))],
     )
-    st.plotly_chart(apply_plotly_theme(engagement_fig), use_container_width=True)
+    show_chart(apply_plotly_theme(engagement_fig))
 with ops_right:
     st.markdown("**Portfolio balance overview**")
     if command_customers and "Balance" in view.columns:
@@ -393,7 +468,7 @@ with ops_right:
             margin=dict(l=8,r=8,t=12,b=8), height=260,
             yaxis_title="Original dataset units", xaxis_title="",
         )
-        st.plotly_chart(apply_plotly_theme(balance_fig), use_container_width=True)
+        show_chart(apply_plotly_theme(balance_fig))
         st.caption("Balance values are shown in original dataset units; the source does not specify a currency.")
     else:
         st.info("Balance data is not available in the current view.")
@@ -445,8 +520,7 @@ with prod_left:
         showlegend=False, xaxis_title="Number of recorded products",
         yaxis_title="Customers", margin=dict(l=8, r=18, t=16, b=8), height=300,
     )
-    st.plotly_chart(apply_plotly_theme(product_count_fig), use_container_width=True,
-                    config={"displayModeBar": False})
+    show_chart(apply_plotly_theme(product_count_fig), config={"displayModeBar": False})
 with prod_right:
     st.markdown("**Observed churn by portfolio depth**")
     product_churn_fig = px.bar(
@@ -462,8 +536,7 @@ with prod_right:
         margin=dict(l=8, r=18, t=16, b=8), height=300,
         yaxis_range=[0, max(10, float(product_summary["Observed churn (%)"].max()) * 1.2)],
     )
-    st.plotly_chart(apply_plotly_theme(product_churn_fig), use_container_width=True,
-                    config={"displayModeBar": False})
+    show_chart(apply_plotly_theme(product_churn_fig), config={"displayModeBar": False})
 show_table(product_summary[[
     "Recorded product count", "Customers", "Retained", "Exited",
     "Observed churn (%)", "Active share (%)", "Card ownership (%)",
@@ -572,8 +645,7 @@ with life_a:
             margin=dict(l=8, r=18, t=16, b=8), height=300,
             yaxis_range=[0, max(10, float(tenure_summary["Observed churn (%)"].max()) * 1.2)],
         )
-        st.plotly_chart(apply_plotly_theme(tenure_fig), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(tenure_fig), config={"displayModeBar": False})
     else:
         st.info("Tenure cohort data is unavailable for this view.")
 with life_b:
@@ -589,8 +661,7 @@ with life_b:
             showlegend=False, xaxis_title="Customer tenure band",
             yaxis_title="Customers", margin=dict(l=8, r=18, t=16, b=8), height=300,
         )
-        st.plotly_chart(apply_plotly_theme(tenure_volume), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(tenure_volume), config={"displayModeBar": False})
 show_table(tenure_summary.round({
     "Observed retention (%)": 2, "Observed churn (%)": 2,
     "AverageAge": 2, "AverageProducts": 2,
@@ -686,8 +757,7 @@ with fin_left:
             yaxis_title="Average financial value score",
             margin=dict(l=8, r=18, t=16, b=8), height=310,
         )
-        st.plotly_chart(apply_plotly_theme(value_score_fig), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(value_score_fig), config={"displayModeBar": False})
 with fin_right:
     st.markdown("**Observed churn by relative value segment**")
     if not financial_segment.empty:
@@ -704,8 +774,7 @@ with fin_right:
             xaxis_title="Relative value segment", yaxis_title="Observed churn (%)",
             margin=dict(l=8, r=18, t=16, b=8), height=310,
         )
-        st.plotly_chart(apply_plotly_theme(value_churn_fig), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(value_churn_fig), config={"displayModeBar": False})
 
 st.markdown("**Financial profile by customer-value segment**")
 show_table(financial_segment.rename(columns={
@@ -796,8 +865,7 @@ with pulse_left:
         showlegend=False, xaxis_title="Customers", yaxis_title="",
         margin=dict(l=8, r=28, t=12, b=8), height=300,
     )
-    st.plotly_chart(apply_plotly_theme(pulse_fig), use_container_width=True,
-                    config={"displayModeBar": False})
+    show_chart(apply_plotly_theme(pulse_fig), config={"displayModeBar": False})
 with pulse_right:
     st.markdown("**Observed retention outcomes by cohort**")
     pulse_churn = pulse_summary.dropna(subset=["Observed churn (%)"]).sort_values("Observed churn (%)", ascending=True)
@@ -816,8 +884,7 @@ with pulse_right:
             margin=dict(l=8, r=28, t=12, b=8), height=300,
             xaxis_range=[0, max(10, float(pulse_churn["Observed churn (%)"].max()) * 1.2)],
         )
-        st.plotly_chart(apply_plotly_theme(pulse_rate_fig), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(pulse_rate_fig), config={"displayModeBar": False})
     else:
         st.info("No cohort outcomes are available for the current view.")
 show_table(pulse_summary)
@@ -917,8 +984,7 @@ else:
             margin=dict(l=0, r=0, t=10, b=0), height=410,
             coloraxis_colorbar=dict(title="Churn %", tickfont=dict(color="#FCE7F3")),
         )
-        st.plotly_chart(apply_plotly_theme(europe_fig), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(europe_fig), config={"displayModeBar": False})
     with focus_col:
         st.markdown("**Open a Country Intelligence Room**")
         available_countries = country_map["Geography"].tolist()
@@ -959,8 +1025,7 @@ else:
             margin=dict(l=10, r=25, t=55, b=10), coloraxis_showscale=False,
             xaxis_range=[0, max(10, float(comparison_data["ChurnRate"].max()) * 1.2)],
         )
-        st.plotly_chart(apply_plotly_theme(churn_fig), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(churn_fig), config={"displayModeBar": False})
     with comparison_right:
         volume_fig = px.bar(
             comparison_data.sort_values("Customers", ascending=True),
@@ -975,8 +1040,7 @@ else:
             xaxis_title="Customers", yaxis_title="",
             margin=dict(l=10, r=25, t=55, b=10),
         )
-        st.plotly_chart(apply_plotly_theme(volume_fig), use_container_width=True,
-                        config={"displayModeBar": False})
+        show_chart(apply_plotly_theme(volume_fig), config={"displayModeBar": False})
     comparison_table = comparison_data[[
         "Geography", "Customers", "Retained", "ExitedCustomers", "RetentionRate", "ChurnRate"
     ]].rename(columns={"RetentionRate": "RetentionRatePct", "ChurnRate": "ChurnRatePct"})
@@ -1292,7 +1356,7 @@ with analysis_tabs[1]:
                 paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                 margin=dict(l=10, r=10, t=55, b=10),
             )
-            st.plotly_chart(apply_plotly_theme(country_churn_fig), use_container_width=True)
+            show_chart(apply_plotly_theme(country_churn_fig))
 
     available_countries = sorted(view["Geography"].dropna().astype(str).unique().tolist())
     if available_countries:
@@ -1358,7 +1422,7 @@ with analysis_tabs[1]:
             title="Customer distribution by value segment",
             labels={"CustomerValueSegment":"Value segment","Customers":"Customers","ChurnRate":"Churn (%)"},
         )
-        st.plotly_chart(apply_plotly_theme(segment_chart), use_container_width=True)
+        show_chart(apply_plotly_theme(segment_chart))
 
         available_segments = [name for name in segment_order
                               if segment_view["CustomerValueSegment"].eq(name).any()]
@@ -1401,7 +1465,7 @@ with analysis_tabs[1]:
             title="Observed churn by age cohort",
             labels={"AgeGroup":"Age cohort","ChurnRate":"Churn (%)"},
         )
-        st.plotly_chart(apply_plotly_theme(age_chart), use_container_width=True)
+        show_chart(apply_plotly_theme(age_chart))
     else:
         st.info("No valid age-cohort records are available under the current filters.")
 
@@ -1419,7 +1483,7 @@ with analysis_tabs[1]:
             title="Observed churn by recorded gender",
             labels={"Gender":"Recorded gender","ChurnRate":"Churn (%)"},
         )
-        st.plotly_chart(apply_plotly_theme(gender_chart), use_container_width=True)
+        show_chart(apply_plotly_theme(gender_chart))
     else:
         st.info("No gender-cohort records are available under the current filters.")
 
@@ -1458,7 +1522,7 @@ with analysis_tabs[2]:
             text="ChurnRate", title="Observed churn by activity status",
             labels={"ActivityStatus":"Recorded activity","ChurnRate":"Churn (%)"},
         )
-        st.plotly_chart(apply_plotly_theme(engagement_chart), use_container_width=True)
+        show_chart(apply_plotly_theme(engagement_chart))
         active_row = engagement_summary[engagement_summary["ActivityStatus"].eq("Active")]
         inactive_row = engagement_summary[engagement_summary["ActivityStatus"].eq("Inactive")]
         if not active_row.empty and not inactive_row.empty:
@@ -1485,7 +1549,7 @@ with analysis_tabs[2]:
             title="Customer distribution by product depth",
             labels={"ProductDepth":"Product depth","Customers":"Customers","ChurnRate":"Churn (%)"},
         )
-        st.plotly_chart(apply_plotly_theme(product_chart), use_container_width=True)
+        show_chart(apply_plotly_theme(product_chart))
         available_depths = [name for name in product_order
                             if view["ProductDepth"].eq(name).any()]
         chosen_depth = st.radio(
@@ -1557,14 +1621,14 @@ with analysis_tabs[3]:
                 title="Customer balance distribution",
                 labels={"Balance":"Customer balance","count":"Customers"},
             )
-            st.plotly_chart(apply_plotly_theme(balance_fig), use_container_width=True)
+            show_chart(apply_plotly_theme(balance_fig))
         with distribution_right:
             salary_fig = px.histogram(
                 view, x="EstimatedSalary", nbins=24,
                 title="Estimated salary distribution",
                 labels={"EstimatedSalary":"Estimated salary","count":"Customers"},
             )
-            st.plotly_chart(apply_plotly_theme(salary_fig), use_container_width=True)
+            show_chart(apply_plotly_theme(salary_fig))
     else:
         st.info("No customer records are available for financial analysis under the current filters.")
 
@@ -1588,13 +1652,13 @@ with analysis_tabs[3]:
             text="AvgBalance", title="Average customer balance by value segment",
             labels={"CustomerValueSegment":"Value segment","AvgBalance":"Average balance"},
         )
-        st.plotly_chart(apply_plotly_theme(segment_balance_fig), use_container_width=True)
+        show_chart(apply_plotly_theme(segment_balance_fig))
         segment_salary_fig = px.bar(
             financial_segment_summary, x="CustomerValueSegment", y="AvgSalary",
             text="AvgSalary", title="Average estimated salary by value segment",
             labels={"CustomerValueSegment":"Value segment","AvgSalary":"Average estimated salary"},
         )
-        st.plotly_chart(apply_plotly_theme(segment_salary_fig), use_container_width=True)
+        show_chart(apply_plotly_theme(segment_salary_fig))
     else:
         st.info("Customer-value segment comparison is unavailable for the current filtered population.")
 
@@ -1744,7 +1808,7 @@ with analysis_tabs[4]:
             color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
         )
         flag_fig.update_layout(xaxis_title="", yaxis_title="Customers")
-        st.plotly_chart(apply_plotly_theme(flag_fig), use_container_width=True)
+        show_chart(apply_plotly_theme(flag_fig))
     st.caption(
         "RiskFlag is a mutually exclusive descriptive label. The 'Exited' category records an "
         "already-observed outcome and is not a forward-looking warning signal; the other labels "
@@ -1765,7 +1829,7 @@ with analysis_tabs[4]:
         )
         risk_fig.update_layout(xaxis_title="", yaxis_title="Observed churn (%)")
         risk_fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside", cliponaxis=False)
-        st.plotly_chart(apply_plotly_theme(risk_fig), use_container_width=True)
+        show_chart(apply_plotly_theme(risk_fig))
     else:
         st.info("Risk-signal cohorts are unavailable for the current filtered population.")
 
@@ -1844,77 +1908,4 @@ with analysis_tabs[4]:
 
 # Aggregate-only data export center. Individual customer records and identifiers are not exported.
 st.divider()
-st.markdown("## Data Download Center")
-st.caption(
-    "Download aggregate data for the current dashboard view. Exports contain cohort-level "
-    "counts and rates only; CustomerId, Surname and individual customer rows are excluded."
-)
-
-def _export_frame(label, frame, filename):
-    csv_bytes = frame.to_csv(index=False).encode("utf-8-sig")
-    st.download_button(
-        label=f"Download {label} (CSV)",
-        data=csv_bytes,
-        file_name=filename,
-        mime="text/csv",
-        use_container_width=True,
-    )
-
-export_country = group_table(view, "Geography").rename(columns={
-    "Geography": "Country", "ExitedCustomers": "Exited customers",
-    "ChurnRate": "Churn rate (%)",
-})
-export_activity = group_table(view, "ActivityStatus").rename(columns={
-    "ActivityStatus": "Engagement status", "ExitedCustomers": "Exited customers",
-    "ChurnRate": "Churn rate (%)",
-})
-export_products = group_table(view, "NumOfProducts").rename(columns={
-    "NumOfProducts": "Product count", "ExitedCustomers": "Exited customers",
-    "ChurnRate": "Churn rate (%)",
-})
-export_age = group_table(view, "AgeGroup").rename(columns={
-    "AgeGroup": "Age cohort", "ExitedCustomers": "Exited customers",
-    "ChurnRate": "Churn rate (%)",
-})
-export_value = group_table(view, "CustomerValueSegment").rename(columns={
-    "CustomerValueSegment": "Customer value segment",
-    "ExitedCustomers": "Exited customers", "ChurnRate": "Churn rate (%)",
-})
-export_risk = group_table(view, "RiskFlag").rename(columns={
-    "RiskFlag": "Risk signal", "ExitedCustomers": "Exited customers",
-    "ChurnRate": "Churn rate (%)",
-})
-export_kpis = pd.DataFrame([
-    {"Metric": "Customers in current view", "Value": n, "Unit": "customers"},
-    {"Metric": "Retained customers", "Value": retained_count, "Unit": "customers"},
-    {"Metric": "Exited customers", "Value": exited_count, "Unit": "customers"},
-    {"Metric": "Retention rate", "Value": round(retention, 2), "Unit": "percent"},
-    {"Metric": "Churn rate", "Value": round(churn, 2), "Unit": "percent"},
-    {"Metric": "Active customers", "Value": active_count, "Unit": "customers"},
-    {"Metric": "Inactive customers", "Value": inactive_count, "Unit": "customers"},
-    {"Metric": "Average products", "Value": round(float(view["NumOfProducts"].mean()), 2), "Unit": "products"},
-])
-st.markdown("**Current filter context**")
-st.caption(
-    f"Geography: {selected} | Engagement: {engagement_filter} | "
-    f"Product count: {product_min}–{product_max} | Customers in view: {n:,}"
-)
-download_cols = st.columns(3)
-with download_cols[0]:
-    _export_frame("KPI summary", export_kpis, "european_bank_kpi_summary.csv")
-    _export_frame("Country summary", export_country, "european_bank_country_summary.csv")
-with download_cols[1]:
-    _export_frame("Engagement summary", export_activity, "european_bank_engagement_summary.csv")
-    _export_frame("Product summary", export_products, "european_bank_product_summary.csv")
-with download_cols[2]:
-    _export_frame("Age cohort summary", export_age, "european_bank_age_summary.csv")
-    _export_frame("Value and risk summary", pd.concat([
-        export_value.assign(Summary_type="Customer value"),
-        export_risk.assign(Summary_type="Risk signal")
-    ], ignore_index=True, sort=False), "european_bank_value_risk_summary.csv")
-st.caption(
-    "These files are aggregate summaries for the currently selected dashboard filters. "
-    "They are not row-level customer data and do not include direct customer identifiers."
-)
-
-
+st.caption("Individual table exports and the complete formula, methodology and project report are available in the Reports section. Customer-level rows and direct identifiers are not exported.")
