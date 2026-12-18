@@ -397,6 +397,85 @@ with ops_right:
         st.caption("Balance values are shown in original dataset units; the source does not specify a currency.")
     else:
         st.info("Balance data is not available in the current view.")
+# Relationship Portfolio Pulse: four mutually exclusive service cohorts.
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Relationship Portfolio Pulse</div><div class="eb-terminal-meta">4 MUTUALLY EXCLUSIVE COHORTS · CURRENT FILTER VIEW</div></div>',
+    unsafe_allow_html=True,
+)
+st.markdown("### Relationship Portfolio Matrix")
+st.caption("A service-oriented segmentation view combining engagement status and product depth. Cohorts are mutually exclusive and recalculated from the current filters.")
+pulse_rules = [
+    ("Active · Multi-product", view["IsActiveMember"].eq(1) & view["NumOfProducts"].ge(2),
+     "Recognise engagement; review service quality and product suitability."),
+    ("Active · Single-product", view["IsActiveMember"].eq(1) & view["NumOfProducts"].eq(1),
+     "Explore needs-based product fit; avoid automatic cross-selling."),
+    ("Inactive · Multi-product", view["IsActiveMember"].eq(0) & view["NumOfProducts"].ge(2),
+     "Consider a permission-checked service check-in and understand disengagement."),
+    ("Inactive · Single-product", view["IsActiveMember"].eq(0) & view["NumOfProducts"].eq(1),
+     "Candidate for a small, controlled re-engagement pilot."),
+]
+pulse_rows = []
+for cohort_label, cohort_mask, suggested_review in pulse_rules:
+    cohort = view.loc[cohort_mask]
+    cohort_n = len(cohort)
+    cohort_exited = int(cohort["Exited"].sum()) if cohort_n else 0
+    pulse_rows.append({
+        "Relationship cohort": cohort_label,
+        "Customers": cohort_n,
+        "Retained": cohort_n - cohort_exited,
+        "Exited": cohort_exited,
+        "Observed churn (%)": round(cohort_exited / cohort_n * 100, 2) if cohort_n else np.nan,
+        "Average tenure (years)": round(float(cohort["Tenure"].mean()), 2) if cohort_n else np.nan,
+        "Average balance (dataset units)": round(float(cohort["Balance"].mean()), 2) if cohort_n else np.nan,
+        "Suggested service review": suggested_review,
+    })
+pulse_summary = pd.DataFrame(pulse_rows)
+pulse_total = int(pulse_summary["Customers"].sum())
+pulse_left, pulse_right = st.columns([1.1, 1.35])
+with pulse_left:
+    st.markdown("**Cohort distribution**")
+    pulse_mix = pulse_summary[["Relationship cohort", "Customers"]].copy()
+    pulse_fig = px.bar(
+        pulse_mix, x="Customers", y="Relationship cohort", orientation="h",
+        text="Customers", color="Relationship cohort",
+        color_discrete_sequence=["#F9A8D4", "#F472B6", "#BE185D", "#831843"],
+    )
+    pulse_fig.update_traces(texttemplate="%{text:,.0f}", textposition="outside", cliponaxis=False)
+    pulse_fig.update_layout(
+        showlegend=False, xaxis_title="Customers", yaxis_title="",
+        margin=dict(l=8, r=28, t=12, b=8), height=300,
+    )
+    st.plotly_chart(apply_plotly_theme(pulse_fig), use_container_width=True,
+                    config={"displayModeBar": False})
+with pulse_right:
+    st.markdown("**Observed retention outcomes by cohort**")
+    pulse_churn = pulse_summary.dropna(subset=["Observed churn (%)"]).sort_values("Observed churn (%)", ascending=True)
+    if not pulse_churn.empty:
+        pulse_rate_fig = px.bar(
+            pulse_churn, x="Observed churn (%)", y="Relationship cohort",
+            orientation="h", text="Observed churn (%)",
+            color="Observed churn (%)",
+            color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
+            hover_data=["Customers", "Exited", "Retained"],
+        )
+        pulse_rate_fig.update_traces(texttemplate="%{text:.2f}%", textposition="outside", cliponaxis=False)
+        pulse_rate_fig.update_layout(
+            showlegend=False, coloraxis_showscale=False,
+            xaxis_title="Observed churn (%)", yaxis_title="",
+            margin=dict(l=8, r=28, t=12, b=8), height=300,
+            xaxis_range=[0, max(10, float(pulse_churn["Observed churn (%)"].max()) * 1.2)],
+        )
+        st.plotly_chart(apply_plotly_theme(pulse_rate_fig), use_container_width=True,
+                        config={"displayModeBar": False})
+    else:
+        st.info("No cohort outcomes are available for the current view.")
+show_table(pulse_summary)
+st.caption(
+    f"Coverage check: {pulse_total:,} of {len(view):,} customers assigned to exactly one displayed cohort. "
+    "Customers with three or more products are included in the multi-product cohorts. "
+    "Suggested reviews are hypotheses, not proven interventions; observed churn is retrospective and not a forecast."
+)
+
 st.divider()
 
 with st.expander("KPI methodology and interpretation", expanded=False):
