@@ -49,6 +49,65 @@ def render_research_intelligence():
         instruction_matrix = [["Customer engagement analysis","EngagementScore, RSI, retention-ratio analysis and inactive high-balance cohort research","Feature register, KPI outputs and statistical results","Complete for retrospective analysis"],["Product utilization analysis","Product Depth Index, product-count cohort validation and product-depth comparisons","KPI specification and cohort outputs","Partial — product identities and actual usage unavailable"],["Customer behaviour analysis","Behavioural segmentation, value segments and relationship-strength indicators","Master-feature revalidation and feature definitions","Complete for available fields"],["Demographic analysis","Age-band and gender cohort research with subgroup comparisons","EDA/KPI and statistical audit records","Complete for descriptive analysis"],["Geographic analysis","Country-level cohort comparison and geographic risk investigation","Country summaries and statistical results","Complete for available countries"],["Financial profile analysis","FinancialValueScore, percentile ranking and high-balance disengagement research","Feature engineering audit and master-feature artifact","Complete as exploratory proxy"],["Customer segmentation","Quartile-based value segments, RSI segments and engagement groups","Feature definitions and master-feature validation","Complete for project-defined segments"],["Churn and retention analysis","Retention-strength indicators, cohort risk comparisons and churn-rate validation","KPI verification and statistical revalidation","Complete for historical outcomes"],["High-value customer analysis","High-balance inactive cohort analysis and relative financial-value scoring","High-balance KPI and feature evidence","Partial — not validated customer lifetime value"],["Statistical analysis","Hypothesis testing, effect-size review, multiple-testing correction and fresh revalidation","Phase 15.5 audit and generated statistical results","Complete for documented tests"],["Root-cause investigation","Risk-cohort exploration and limitation-aware interpretation","Research findings and cohort evidence","Partial — no exit reasons or service history"],["Machine learning","Logistic Regression and Random Forest baseline plus frozen candidate experiment","ML revalidation and candidate training artifacts","Complete for experiments; not production approved"],["Model optimization","Cross-validation, candidate configuration, calibration and threshold experiments","Phase 15.9 and 15.10 audit records","Partial — final operational sign-off pending"],["Customer retention strategy","Evidence-led cohort priorities and retention intervention recommendations","Research report and dashboard insights","Partial — interventions not experimentally tested"],["Business impact analysis","Business-priority cohorts and decision-support interpretation","Executive KPI and cohort summaries","Partial — financial impact not causally measured"],["Research documentation","Explainability, fairness, reproducibility, technical audits and automated tests","Docs, scripts, generated JSON artifacts and test modules","Partial — exact-candidate explainability/fairness reruns pending"]]
         st.dataframe(pd.DataFrame(instruction_matrix, columns=["Original project instruction", "Advanced work beyond the instruction", "Repository evidence", "Status / limitation"]), hide_index=True, use_container_width=True)
         st.caption("Product count is not actual product usage; FinancialValueScore is not CLV; historical associations are not causal; model experiments are not production approval.")
+        with st.expander("Complete Formula Library — Data, KPIs & Segmentation", expanded=True):
+            formula_rows = [
+                ("Overall churn rate", "Exited customers ÷ total customers × 100"),
+                ("Retention rate", "Retained customers ÷ total customers × 100 = (1 − mean(Exited)) × 100"),
+                ("Cohort churn rate", "Exited customers in cohort ÷ customers in cohort × 100"),
+                ("Cohort retention rate", "Retained customers in cohort ÷ customers in cohort × 100"),
+                ("Average products", "Σ NumOfProducts ÷ number of customers"),
+                ("Average tenure", "Σ Tenure ÷ number of customers"),
+                ("Age group", "18–25, 26–35, 36–45, 46–55, 56–65, 66+ (right-closed pandas cut intervals)"),
+                ("FinancialValueScore", "0.50 × rank_pct(Balance) + 0.30 × rank_pct(EstimatedSalary) + 0.20 × rank_pct(CreditScore)"),
+                ("CustomerValueSegment", "Quartile rank of FinancialValueScore using qcut: Low / Moderate / High / Premium"),
+                ("EngagementScore", "50 × IsActiveMember + 10 × min(NumOfProducts, 3) + 2 × Tenure"),
+                ("Relationship Strength Index (RSI)", "60 × IsActiveMember + 10 × NumOfProducts"),
+                ("High-balance threshold", "Q75(Balance) = 75th percentile of the full loaded reference population"),
+                ("HighBalance flag", "1 if Balance ≥ full-population Q75(Balance), otherwise 0"),
+                ("RiskFlag priority", "Exited → High-balance inactive → Inactive → Single-product → Monitor (first matching rule)"),
+                ("Engagement Retention Ratio", "Retention_active ÷ Retention_inactive"),
+                ("Engagement churn gap", "Churn_inactive − Churn_active (percentage points)"),
+                ("Product Depth Index", "Mean(NumOfProducts | Exited=0) ÷ Mean(NumOfProducts | Exited=1)"),
+                ("High-Balance Disengagement Rate", "Inactive customers with Balance ≥ Q75 ÷ all customers with Balance ≥ Q75 × 100"),
+                ("Credit Card Stickiness Score", "(Retention_card owners − Retention_non-owners) × 100 (percentage points)"),
+                ("Mean RSI", "Σ(60 × IsActiveMember + 10 × NumOfProducts) ÷ N"),
+                ("High-value disengagement", "Inactive customers with FinancialValueScore ≥ full-population Q75 ÷ all customers with FinancialValueScore ≥ full-population Q75 × 100"),
+                ("Risk cohort churn", "Exited customers in defined risk cohort ÷ all customers in that risk cohort × 100"),
+            ]
+            st.dataframe(pd.DataFrame(formula_rows, columns=["Metric / feature", "Formula / rule"]), hide_index=True, use_container_width=True)
+            st.caption("rank_pct uses percentile ranks with average tie handling. qcut creates approximately equal-frequency groups; duplicate cut points may reduce the number of segments.")
+
+        with st.expander("Statistical Research & Machine Learning Formulas"):
+            research_formulas = [
+                ("Chi-square statistic", "χ² = Σ((Observed − Expected)² ÷ Expected), Expected = row total × column total ÷ grand total"),
+                ("Cramér’s V", "V = √(χ² ÷ (N × min(r−1, c−1)))"),
+                ("Benjamini–Hochberg FDR", "Sort p-values p(1)…p(m); find largest k with p(k) ≤ (k ÷ m) × α; flag ranks ≤ k"),
+                ("Accuracy", "(TP + TN) ÷ (TP + TN + FP + FN)"),
+                ("Precision", "TP ÷ (TP + FP)"),
+                ("Recall / Sensitivity", "TP ÷ (TP + FN)"),
+                ("F1 score", "2 × (Precision × Recall) ÷ (Precision + Recall)"),
+                ("Specificity", "TN ÷ (TN + FP)"),
+                ("Brier score", "Mean((predicted probability − actual binary outcome)²)"),
+                ("ROC-AUC", "Area under the Receiver Operating Characteristic curve (TPR against FPR across thresholds)"),
+                ("Average Precision", "Σ((Recall_n − Recall_(n−1)) × Precision_n) across ranked thresholds"),
+                ("Cross-validation mean", "Arithmetic mean of fold-level validation metric scores"),
+                ("Cross-validation standard deviation", "Sample standard deviation of fold-level validation metric scores"),
+                ("Train / validation / test split", "60% / 20% / 20%, stratified by target for the frozen candidate experiment"),
+                ("Selected classification threshold", "Threshold selected using validation data; final test set reserved for final evaluation"),
+            ]
+            st.dataframe(pd.DataFrame(research_formulas, columns=["Method / metric", "Formula / definition"]), hide_index=True, use_container_width=True)
+            st.caption("TP=true positive, TN=true negative, FP=false positive, FN=false negative, N=sample size. ROC-AUC and threshold-based metrics summarize model discrimination/classification; they do not establish causal validity or production readiness.")
+
+        with st.expander("Filter, Aggregation & Validation Rules"):
+            st.markdown(
+                "- Filtered view = selected geography ∩ product-count range ∩ minimum balance ∩ minimum estimated salary ∩ selected engagement rule.\n"
+                "- Customer count = number of rows in the selected cohort; exited count = Σ Exited; retained count = N − exited count.\n"
+                "- Group summaries calculate cohort counts, mean financial attributes, retention and churn from the currently selected rows.\n"
+                "- Source validation requires exactly 14 original columns, no missing cells, no duplicate rows, unique CustomerId, Year=2025, finite numeric values, and binary 0/1 flags.\n"
+                "- HighBalance and high-value thresholds remain anchored to the full loaded dataset, even when dashboard filters change.\n"
+            )
+
+        st.warning("These are the formulas implemented in the repository’s data pipeline, KPI engine and research workflow. Project-defined scores are exploratory proxies, not official bank measures; they should not be used alone for customer eligibility or adverse decisions.")
         st.divider()
         st.subheader("Business problem and research objectives")
         st.markdown(
