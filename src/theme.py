@@ -335,13 +335,16 @@ def apply_theme() -> None:
             color: var(--eb-pearl);
         }
         a { color: var(--eb-rose) !important; }
-        [data-testid="stSidebar"] {
-            background: linear-gradient(180deg, #211827, #15111D);
-            border-right: 1px solid var(--eb-border);
+        /* Hide Streamlit's side panel completely; use the in-page bank navigation instead. */
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarCollapsedControl"],
+        [data-testid="stSidebarNav"] {
+            display: none !important;
+            width: 0 !important;
+            min-width: 0 !important;
         }
-        [data-testid="stSidebar"] [aria-current="page"] {
-            background: rgba(244,114,182,.14);
-            border-left: 3px solid var(--eb-rose);
+        [data-testid="stAppViewBlockContainer"] {
+            max-width: 100%;
         }
         [data-baseweb="tab-list"] {
             gap: .42rem;
