@@ -240,7 +240,7 @@ view = base[mask]
 if view.empty:
     st.warning("No customers match the selected filters. Widen one or more filters.")
     st.stop()
-project_kpis = calculate_project_kpis(view)
+project_kpis = calculate_project_kpis(view, reference_df=df)
 
 n = len(view)
 churn = view["Exited"].mean()*100
@@ -278,14 +278,14 @@ with module_tabs[1]:
     st.caption("Operational definition: mean product count among retained customers divided by mean product count among exited customers. Product names and actual usage are not present in the source.")
 with module_tabs[2]:
     st.markdown("**High-value disengaged customer detector**")
-    high_value = view["FinancialValueScore"].ge(view["FinancialValueScore"].quantile(.75))
+    # Keep the upper-quartile score threshold stable across dashboard filters.\n    high_value = view["FinancialValueScore"].ge(df["FinancialValueScore"].quantile(.75))
     at_risk = view[high_value & view["IsActiveMember"].eq(0)]
     high_value_count = int(high_value.sum())
     disengagement = len(at_risk) / high_value_count * 100 if high_value_count else 0
     a,b,c = st.columns(3)
     a.metric("Upper-quartile value customers", f"{high_value_count:,}")
     b.metric("Inactive upper-quartile customers", f"{len(at_risk):,}")
-    c.metric("High-value disengagement", pct(disengagement))
+    c.metric("High-value disengagement", pct(disengagement))\n    st.metric("High-Balance Disengagement Rate", pct(project_kpis["high_balance_disengagement_rate_pct"]))\n    st.caption(f\"High-balance cut-off fixed at full-dataset Q75: {project_kpis['high_balance_threshold']:,.2f}; filtered high-balance customers: {project_kpis['high_balance_customers']:,}.\")
     st.caption("Value score is the documented exploratory weighted percentile-rank score. The detector shows aggregate counts only; no customer identifiers are displayed.")
 with module_tabs[3]:
     st.markdown("**Retention strength scoring panels**")
