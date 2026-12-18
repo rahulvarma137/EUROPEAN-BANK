@@ -236,6 +236,51 @@ with overview_right:
 
 st.caption(f"Current view: {selected} | Engagement: {engagement_filter} | Product range: {product_min}–{product_max}. All values update with filters; financial fields are customer-level attributes.")
 
+st.markdown("### Project KPI Intelligence")
+st.caption("Five documented project KPIs, recalculated for the current filtered view. The high-balance threshold remains anchored to the full loaded dataset.")
+
+def _kpi_value(value, suffix="", digits=2):
+    return f"{value:.{digits}f}{suffix}" if pd.notna(value) else "N/A"
+
+kpi_cards = [
+    ("Engagement Retention Ratio", _kpi_value(project_kpis["engagement_retention_ratio"], "×", 3),
+     "Active-customer retention rate ÷ inactive-customer retention rate."),
+    ("Product Depth Index", _kpi_value(project_kpis["product_depth_index"], "×", 3),
+     "Mean products per retained customer ÷ mean products per exited customer."),
+    ("High-Balance Disengagement", _kpi_value(project_kpis["high_balance_disengagement_rate_pct"], "%"),
+     "Inactive customers above the full-dataset 75th balance percentile ÷ all high-balance customers in this view."),
+    ("Credit Card Stickiness", _kpi_value(project_kpis["credit_card_stickiness_score_pp"], " pp"),
+     "Card-owner retention rate minus non-card-owner retention rate."),
+    ("Relationship Strength Index", _kpi_value(project_kpis["relationship_strength_index_mean"], "", 2),
+     "Mean of 60 × active status + 10 × number of products; exploratory index, not churn probability."),
+]
+kpi_row_one = st.columns(3)
+for col, item in zip(kpi_row_one, kpi_cards[:3]):
+    with col:
+        st.metric(item[0], item[1])
+        st.caption(item[2])
+kpi_row_two = st.columns(2)
+for col, item in zip(kpi_row_two, kpi_cards[3:]):
+    with col:
+        st.metric(item[0], item[1])
+        st.caption(item[2])
+
+with st.expander("KPI methodology and interpretation", expanded=False):
+    st.markdown(
+        """
+        - **Engagement Retention Ratio above 1.0:** active customers have a higher observed retention rate than inactive customers. This is an association, not proof that activity caused retention.
+        - **Product Depth Index above 1.0:** retained customers have a higher average product count than exited customers in the current view.
+        - **High-Balance Disengagement:** the balance cut-off is the 75th percentile of the full loaded dataset; the numerator and denominator are calculated within the current filtered view.
+        - **Credit Card Stickiness:** a positive value means card owners have a higher observed retention rate; it does not establish that card ownership improves retention.
+        - **Relationship Strength Index:** a transparent, exploratory score based on recorded activity and product count; it is not a validated bank metric or an individual customer risk score.
+        """
+    )
+    st.caption(
+        f"High-balance threshold (full dataset): {project_kpis['high_balance_threshold']:,.2f} | "
+        f"High-balance customers in current view: {project_kpis['high_balance_customers']:,} | "
+        f"Inactive high-balance customers in current view: {project_kpis['high_balance_inactive_customers']:,}."
+    )
+
 st.markdown("### Executive Decision Brief")
 st.caption("Three descriptive cohort lenses to help prioritize further investigation. These are associations, not causal explanations or automated customer decisions.")
 
