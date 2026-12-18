@@ -194,10 +194,50 @@ with st.expander("Dataset validation and scope", expanded=False):
         st.warning("One or more expected quality checks did not pass. Review the source before interpreting results.")
 
 countries = ["All countries"] + sorted(df["Geography"].dropna().astype(str).unique().tolist())
-selected = st.selectbox("Global Geography Filter", countries, index=0)
-view = df if selected == "All countries" else df[df["Geography"].eq(selected)]
+st.markdown("### Analysis Filters")
+f1, f2, f3 = st.columns(3)
+with f1:
+    selected = st.selectbox("Geography", countries, index=0)
+    engagement_filter = st.selectbox(
+        "Engagement profile",
+        ["All profiles", "Active engaged", "Inactive disengaged",
+         "Active but low-product", "Inactive high-balance"],
+    )
+with f2:
+    product_min, product_max = st.slider(
+        "Product count range",
+        min_value=int(df["NumOfProducts"].min()),
+        max_value=int(df["NumOfProducts"].max()),
+        value=(int(df["NumOfProducts"].min()), int(df["NumOfProducts"].max())),
+    )
+    balance_floor = st.slider(
+        "Minimum balance threshold",
+        min_value=0.0, max_value=float(df["Balance"].max()),
+        value=0.0, step=1000.0, format="%.0f",
+    )
+with f3:
+    salary_floor = st.slider(
+        "Minimum estimated salary threshold",
+        min_value=0.0, max_value=float(df["EstimatedSalary"].max()),
+        value=0.0, step=1000.0, format="%.0f",
+    )
+base = df if selected == "All countries" else df[df["Geography"].eq(selected)]
+mask = (
+    base["NumOfProducts"].between(product_min, product_max)
+    & base["Balance"].ge(balance_floor)
+    & base["EstimatedSalary"].ge(salary_floor)
+)
+if engagement_filter == "Active engaged":
+    mask &= base["IsActiveMember"].eq(1) & base["NumOfProducts"].ge(2)
+elif engagement_filter == "Inactive disengaged":
+    mask &= base["IsActiveMember"].eq(0)
+elif engagement_filter == "Active but low-product":
+    mask &= base["IsActiveMember"].eq(1) & base["NumOfProducts"].eq(1)
+elif engagement_filter == "Inactive high-balance":
+    mask &= base["IsActiveMember"].eq(0) & base["Balance"].ge(q75)
+view = base[mask]
 if view.empty:
-    st.error("No records for this geography.")
+    st.warning("No customers match the selected filters. Widen one or more filters.")
     st.stop()
 
 n = len(view)
@@ -209,7 +249,58 @@ c2.metric("Retention Rate", pct(retention))
 c3.metric("Churn Rate", pct(churn))
 c4.metric("Active Customers", f"{int(view['IsActiveMember'].sum()):,}")
 c5.metric("Avg. Products", f"{view['NumOfProducts'].mean():.2f}")
-st.caption(f"Current view: {selected} | Values update with the global geography filter. All results are customer-level indicators, not institutional bank financials.")
+st.caption(f"Current view: {selected} | Engagement: {engagement_filter} | Product range: {product_min}–{product_max}. All values update with filters; financial fields are customer-level attributes.")
+
+# Four core modules required by the project documentation.
+module_tabs = st.tabs([
+    "Engagement vs Churn",
+    "Product Utilization Impact",
+    "High-Value Disengaged Detector",
+    "Retention Strength Scoring",
+])
+with module_tabs[0]:
+    st.markdown("**Engagement vs churn overview**")
+    engagement_table = group_table(view, "ActivityStatus")
+    show_table(engagement_table)
+    chart_group(engagement_table, "ActivityStatus", "Retention and churn by engagement status")
+    active_ret = 1 - view.loc[view["IsActiveMember"].eq(1), "Exited"].mean() if view["IsActiveMember"].eq(1).any() else np.nan
+    inactive_ret = 1 - view.loc[view["IsActiveMember"].eq(0), "Exited"].mean() if view["IsActiveMember"].eq(0).any() else np.nan
+    st.metric("Engagement Retention Ratio (active retention ÷ inactive retention)",
+              f"{active_ret / inactive_ret:.3f}" if pd.notna(active_ret) and pd.notna(inactive_ret) and inactive_ret else "N/A")
+    st.caption("Operational definition: active-customer retention rate divided by inactive-customer retention rate. Above 1 means the active cohort has higher observed retention.")
+with module_tabs[1]:
+    st.markdown("**Product utilization impact analysis**")
+    product_table = group_table(view, "NumOfProducts")
+    show_table(product_table)
+    chart_group(product_table, "NumOfProducts", "Customer count and churn by product count")
+    retained_depth = view.loc[view["Exited"].eq(0), "NumOfProducts"].mean()
+    exited_depth = view.loc[view["Exited"].eq(1), "NumOfProducts"].mean()
+    st.metric("Product Depth Index (retained avg. products ÷ exited avg. products)",
+              f"{retained_depth / exited_depth:.3f}" if pd.notna(retained_depth) and pd.notna(exited_depth) and exited_depth else "N/A")
+    st.caption("Operational definition: mean product count among retained customers divided by mean product count among exited customers. Product names and actual usage are not present in the source.")
+with module_tabs[2]:
+    st.markdown("**High-value disengaged customer detector**")
+    high_value = view["FinancialValueScore"].ge(view["FinancialValueScore"].quantile(.75))
+    at_risk = view[high_value & view["IsActiveMember"].eq(0)]
+    high_value_count = int(high_value.sum())
+    disengagement = len(at_risk) / high_value_count * 100 if high_value_count else 0
+    a,b,c = st.columns(3)
+    a.metric("Upper-quartile value customers", f"{high_value_count:,}")
+    b.metric("Inactive upper-quartile customers", f"{len(at_risk):,}")
+    c.metric("High-value disengagement", pct(disengagement))
+    st.caption("Value score is the documented exploratory weighted percentile-rank score. The detector shows aggregate counts only; no customer identifiers are displayed.")
+with module_tabs[3]:
+    st.markdown("**Retention strength scoring panels**")
+    card_ret = 1 - view.loc[view["HasCrCard"].eq(1), "Exited"].mean() if view["HasCrCard"].eq(1).any() else np.nan
+    no_card_ret = 1 - view.loc[view["HasCrCard"].eq(0), "Exited"].mean() if view["HasCrCard"].eq(0).any() else np.nan
+    card_impact = (card_ret - no_card_ret) * 100 if pd.notna(card_ret) and pd.notna(no_card_ret) else np.nan
+    a,b,c = st.columns(3)
+    a.metric("Average Relationship Strength Index", f"{view['RSI'].mean():.2f}")
+    b.metric("Card ownership retention impact", f"{card_impact:+.2f} pp" if pd.notna(card_impact) else "N/A")
+    c.metric("Average Engagement Score", f"{view['EngagementScore'].mean():.2f}")
+    st.caption("Operational definition for card stickiness: card-owner retention rate minus non-owner retention rate, in percentage points. Card ownership is not card usage. RSI uses the documented formula in this dashboard.")
+
+st.markdown("### 16-Point Analytical Detail")
 
 # 01 Customer Overview
 def overview_extra():
