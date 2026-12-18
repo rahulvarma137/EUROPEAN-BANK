@@ -126,6 +126,23 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
             st.write(f"Highest observed churn: {highest[group]} ({highest['ChurnRate']:.2f}%). Lowest observed churn: {lowest[group]} ({lowest['ChurnRate']:.2f}%).")
         else:
             st.caption("The output above is calculated from the currently selected source records.")
+            chart_column = {
+                "Customer Overview": "Age",
+                "Financial Overview": "Balance",
+                "High-Balance Risk": "Balance",
+                "Retention Strategy": "RiskFlag",
+            }.get(name, "Age")
+            fig = px.histogram(
+                df, x=chart_column, color="ExitStatus",
+                barmode="overlay", opacity=0.78,
+                title=f"{name}: {chart_column} distribution by retention outcome",
+                template="plotly_dark",
+            )
+            fig.update_layout(
+                paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                margin=dict(l=10,r=10,t=55,b=10),
+            )
+            st.plotly_chart(fig, use_container_width=True)
             st.markdown("**Key Findings**")
             st.write(f"Customers in view: {len(df):,}; exited: {int(df['Exited'].sum()):,}; retained: {int((df['Exited'] == 0).sum()):,}.")
         st.markdown("**Business Interpretation**")
