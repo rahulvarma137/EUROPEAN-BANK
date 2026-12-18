@@ -476,6 +476,103 @@ def apply_theme() -> None:
             font-size: 1.25rem;
             font-weight: 900;
         }
+        /* Three-dimensional rose lighting for the top banking navigation. */
+        .eb-bankbar-main {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            transform: perspective(900px) rotateX(.35deg);
+            animation: eb-masthead-glow 5.5s ease-in-out infinite alternate;
+        }
+        .eb-bankbar-main::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            top: -80%;
+            left: -35%;
+            width: 38%;
+            height: 260%;
+            transform: rotate(24deg);
+            background: linear-gradient(90deg, transparent, rgba(255,225,242,.12), rgba(244,114,182,.2), transparent);
+            animation: eb-light-sweep 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes eb-masthead-glow {
+            from { box-shadow: 0 13px 30px rgba(0,0,0,.24), 0 0 14px rgba(244,114,182,.09); }
+            to { box-shadow: 0 16px 38px rgba(0,0,0,.3), 0 0 30px rgba(244,114,182,.22); }
+        }
+        @keyframes eb-light-sweep {
+            0%, 18% { left: -38%; opacity: 0; }
+            35% { opacity: 1; }
+            72%, 100% { left: 115%; opacity: 0; }
+        }
+        /* Star particles sit precisely in the gaps between Portfolio, Reports and Period. */
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card) {
+            position: relative;
+            perspective: 1000px;
+            isolation: isolate;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::before,
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::after {
+            position: absolute;
+            z-index: 8;
+            top: 50%;
+            display: block;
+            color: #FFD8EE;
+            font-size: 1.15rem;
+            line-height: 1;
+            pointer-events: none;
+            text-shadow: 0 0 6px #F472B6, 0 0 15px #EC4899, 0 0 27px rgba(244,114,182,.9);
+            animation: eb-gap-star 2.2s ease-in-out infinite;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::before {
+            content: "✦";
+            left: calc(33.333% - .42rem);
+        }
+        div[data-testid="stHorizontalBlock"]:has(.eb-period-card)::after {
+            content: "✧";
+            left: calc(66.666% - .42rem);
+            animation-delay: 1.05s;
+        }
+        @keyframes eb-gap-star {
+            0%, 100% { opacity: .28; transform: translateY(-50%) scale(.62) rotate(0deg); }
+            48% { opacity: 1; transform: translateY(-58%) scale(1.32) rotate(28deg); }
+        }
+        [data-testid="stPageLink"] a,
+        .eb-period-card {
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            transform-style: preserve-3d;
+            transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+            animation: eb-nav-card-breathe 4.8s ease-in-out infinite alternate;
+        }
+        [data-testid="stPageLink"] a::before,
+        .eb-period-card::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset: -70% -35%;
+            background: linear-gradient(112deg, transparent 39%, rgba(255,225,242,.13) 48%, rgba(244,114,182,.2) 51%, transparent 61%);
+            transform: translateX(-65%) rotate(8deg);
+            animation: eb-card-light-pass 6.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+        [data-testid="stPageLink"] a:hover,
+        .eb-period-card:hover {
+            transform: translateY(-5px) perspective(700px) rotateX(3deg) scale(1.015);
+            border-color: rgba(255,190,225,.9);
+            box-shadow: 0 17px 34px rgba(0,0,0,.32), 0 0 27px rgba(244,114,182,.3), inset 0 1px 0 rgba(255,255,255,.15);
+        }
+        @keyframes eb-nav-card-breathe {
+            from { box-shadow: 0 8px 22px rgba(0,0,0,.2), 0 0 8px rgba(244,114,182,.06), inset 0 1px 0 rgba(255,255,255,.04); }
+            to { box-shadow: 0 10px 26px rgba(0,0,0,.24), 0 0 18px rgba(244,114,182,.16), inset 0 1px 0 rgba(255,255,255,.08); }
+        }
+        @keyframes eb-card-light-pass {
+            0%, 24% { transform: translateX(-70%) rotate(8deg); opacity: 0; }
+            42% { opacity: 1; }
+            70%, 100% { transform: translateX(70%) rotate(8deg); opacity: 0; }
+        }
         @media (max-width: 600px) {
             .eb-bankbar-main {
                 min-height: 78px;
