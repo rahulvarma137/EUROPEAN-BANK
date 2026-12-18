@@ -4,10 +4,15 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app.py"
+PIPELINE = ROOT / "src" / "data_pipeline.py"
 
 
 def source():
     return APP.read_text(encoding="utf-8")
+
+
+def pipeline_source():
+    return PIPELINE.read_text(encoding="utf-8")
 
 
 def test_four_required_core_dashboard_modules_exist():
@@ -44,14 +49,18 @@ def test_dataset_quality_gate_and_privacy_language_exist():
     for required in [
         "CustomerId",
         "Surname",
-        "source contains missing values",
-        "duplicate rows",
-        "must contain only 0/1 values",
         "identifiers are never rendered",
         "never written to this repository",
     ]:
         assert required.lower() in text.lower()
 
+    pipeline = pipeline_source().lower()
+    for required in [
+        "source contains missing values",
+        "duplicate rows",
+        "must contain only 0/1 values",
+    ]:
+        assert required in pipeline
 
 def test_filter_stable_population_thresholds_are_used():
     text = source()
