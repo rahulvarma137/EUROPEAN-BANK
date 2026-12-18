@@ -92,9 +92,18 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
         st.markdown("**Business Interpretation**")
         st.write(interpretation or "This is a descriptive association in the available 2025 customer sample; it does not establish causality or prove why a customer exited.")
 
-st.title("EUROPEAN BANK")
-st.subheader("Executive Analytical Intelligence Report")
-st.caption("Customer Engagement & Product Utilization Analytics | Reporting year: 2025")
+st.markdown(
+    """
+    <div class="eb-hero">
+      <div class="eb-eyebrow">PRIVATE BANKING · CUSTOMER INTELLIGENCE</div>
+      <div class="eb-brand">EUROPEAN BANK</div>
+      <div class="eb-hero-title">Executive Intelligence</div>
+      <div class="eb-hero-copy">Customer Engagement &amp; Product Utilization Analytics</div>
+      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> 2025 <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Live filtered portfolio</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 uploaded = st.file_uploader("Load approved European_Bank.csv (14 original columns)", type=["csv"])
 data = load_data(uploaded)
 if data is None:
@@ -176,14 +185,55 @@ if view.empty:
 project_kpis = calculate_project_kpis(view, reference_df=df)
 
 n = len(view)
+exited_count = int(view["Exited"].sum())
+retained_count = n - exited_count
 churn = view["Exited"].mean()*100
 retention = 100-churn
+active_count = int(view["IsActiveMember"].sum())
+inactive_count = n - active_count
+
+st.markdown("### Executive Snapshot")
+st.caption("A concise view of customer scale, retention performance and relationship depth.")
 c1,c2,c3,c4,c5 = st.columns(5)
-c1.metric("Customers", f"{n:,}")
+c1.metric("Customers in View", f"{n:,}")
 c2.metric("Retention Rate", pct(retention))
 c3.metric("Churn Rate", pct(churn))
-c4.metric("Active Customers", f"{int(view['IsActiveMember'].sum()):,}")
+c4.metric("Active Customers", f"{active_count:,}")
 c5.metric("Avg. Products", f"{view['NumOfProducts'].mean():.2f}")
+
+activity_summary = group_table(view, "ActivityStatus")
+activity_lookup = {str(row["ActivityStatus"]).strip().lower(): row for _, row in activity_summary.iterrows()}
+active_row = activity_lookup.get("active")
+inactive_row = activity_lookup.get("inactive")
+if active_row is not None and inactive_row is not None:
+    activity_churn_gap = float(inactive_row["ChurnRate"]) - float(active_row["ChurnRate"])
+else:
+    activity_churn_gap = np.nan
+
+st.markdown("#### Retention & Relationship Signals")
+s1, s2, s3, s4 = st.columns(4)
+s1.metric("Retained Customers", f"{retained_count:,}")
+s2.metric("Exited Customers", f"{exited_count:,}")
+s3.metric("Inactive Customers", f"{inactive_count:,}", f"{inactive_count / n * 100:.1f}% of current view")
+s4.metric("Inactive vs Active Churn Gap", f"{activity_churn_gap:+.2f} pp" if pd.notna(activity_churn_gap) else "N/A",
+          help="Inactive-cohort churn rate minus active-cohort churn rate. Descriptive association, not causation.")
+
+overview_left, overview_right = st.columns([1, 1.35])
+with overview_left:
+    outcome_data = (view["Exited"].map({0: "Retained", 1: "Exited"})
+                    .value_counts().rename_axis("Outcome").reset_index(name="Customers"))
+    outcome_fig = px.pie(outcome_data, names="Outcome", values="Customers", hole=0.72,
+                         title="Portfolio Retention Mix", color="Outcome",
+                         color_discrete_map={"Retained": "#45B8A3", "Exited": "#C6A45B"})
+    outcome_fig.update_traces(textposition="inside", textinfo="percent")
+    st.plotly_chart(apply_plotly_theme(outcome_fig), use_container_width=True)
+with overview_right:
+    st.markdown("**Engagement cohort comparison**")
+    show_table(activity_summary[["ActivityStatus", "Customers", "Retained", "ExitedCustomers", "ChurnRate"]]
+               .rename(columns={"ActivityStatus": "Engagement", "ExitedCustomers": "Exited", "ChurnRate": "Churn Rate (%)"}))
+    if pd.notna(activity_churn_gap):
+        st.caption(f"Observed churn is {activity_churn_gap:.2f} percentage points higher among inactive customers in this filtered view." if activity_churn_gap >= 0 else f"Observed churn is {abs(activity_churn_gap):.2f} percentage points lower among inactive customers in this filtered view.")
+
 st.caption(f"Current view: {selected} | Engagement: {engagement_filter} | Product range: {product_min}–{product_max}. All values update with filters; financial fields are customer-level attributes.")
 
 # Four core modules required by the project documentation.
