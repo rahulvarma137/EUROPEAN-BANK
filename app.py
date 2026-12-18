@@ -231,6 +231,12 @@ st.markdown(
       <div class="eb-hero-title">Executive Intelligence</div>
       <div class="eb-hero-copy">Customer Engagement &amp; Product Utilization Analytics</div>
       <div class="eb-hero-meta"><span>REPORTING PERIOD</span> 2025 <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> DEMONSTRATION PLATFORM</div>
+      <div class="eb-hero-orb" aria-hidden="true">
+        <div class="eb-hero-orb-ring"></div>
+        <div class="eb-hero-orb-ring eb-hero-orb-ring-b"></div>
+        <div class="eb-hero-orb-core"><div class="eb-hero-orb-grid"></div></div>
+        <div class="eb-hero-orb-light"></div>
+      </div>
       <div class="eb-lobby-architecture" aria-hidden="true">
         <div class="eb-lobby-halo"></div>
         <div class="eb-lobby-orbit eb-lobby-orbit-a"></div>
