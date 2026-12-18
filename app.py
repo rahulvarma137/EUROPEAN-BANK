@@ -768,6 +768,88 @@ with analysis_tabs[2]:
 
 
 with analysis_tabs[3]:
+    st.markdown("### Financial & Customer Value Intelligence")
+    st.caption("Financial measures describe customer-level balance, estimated salary and credit score in the selected population. They are not bank revenue, profit, assets or deposits.")
+
+    financial_customers = len(view)
+    if financial_customers:
+        total_customer_balance = float(view["Balance"].sum())
+        avg_customer_balance = float(view["Balance"].mean())
+        median_customer_balance = float(view["Balance"].median())
+        avg_estimated_salary = float(view["EstimatedSalary"].mean())
+        avg_credit_score = float(view["CreditScore"].mean())
+        fm1, fm2, fm3 = st.columns(3)
+        fm1.metric("Total customer balances", f"{total_customer_balance:,.0f}")
+        fm2.metric("Average customer balance", f"{avg_customer_balance:,.2f}")
+        fm3.metric("Median customer balance", f"{median_customer_balance:,.2f}")
+        fm4, fm5, fm6 = st.columns(3)
+        fm4.metric("Average estimated salary", f"{avg_estimated_salary:,.2f}")
+        fm5.metric("Average credit score", f"{avg_credit_score:,.1f}")
+        fm6.metric("Customers analysed", f"{financial_customers:,}")
+
+        financial_distribution = pd.DataFrame({
+            "Measure":["Average balance","Median balance","Average estimated salary","Average credit score"],
+            "Value":[avg_customer_balance,median_customer_balance,avg_estimated_salary,avg_credit_score],
+        })
+        st.markdown("**Financial profile summary**")
+        show_table(financial_distribution)
+
+        distribution_left, distribution_right = st.columns(2)
+        with distribution_left:
+            balance_fig = px.histogram(
+                view, x="Balance", nbins=24,
+                title="Customer balance distribution",
+                labels={"Balance":"Customer balance","count":"Customers"},
+            )
+            st.plotly_chart(apply_plotly_theme(balance_fig), use_container_width=True)
+        with distribution_right:
+            salary_fig = px.histogram(
+                view, x="EstimatedSalary", nbins=24,
+                title="Estimated salary distribution",
+                labels={"EstimatedSalary":"Estimated salary","count":"Customers"},
+            )
+            st.plotly_chart(apply_plotly_theme(salary_fig), use_container_width=True)
+    else:
+        st.info("No customer records are available for financial analysis under the current filters.")
+
+    st.markdown("**Customer-value segment financial comparison**")
+    financial_segment_view = view[view["CustomerValueSegment"].notna()]
+    if not financial_segment_view.empty:
+        financial_segment_summary = (financial_segment_view.groupby("CustomerValueSegment", observed=True)
+            .agg(Customers=("Exited", "size"),
+                 AvgBalance=("Balance", "mean"),
+                 MedianBalance=("Balance", "median"),
+                 AvgSalary=("EstimatedSalary", "mean"),
+                 AvgCreditScore=("CreditScore", "mean"),
+                 AvgFinancialValueScore=("FinancialValueScore", "mean"),
+                 ChurnRate=("Exited", lambda s: s.mean() * 100))
+            .reindex(["Low","Moderate","High","Premium"])
+            .dropna(subset=["Customers"]).reset_index())
+        show_table(financial_segment_summary)
+
+        segment_balance_fig = px.bar(
+            financial_segment_summary, x="CustomerValueSegment", y="AvgBalance",
+            text="AvgBalance", title="Average customer balance by value segment",
+            labels={"CustomerValueSegment":"Value segment","AvgBalance":"Average balance"},
+        )
+        st.plotly_chart(apply_plotly_theme(segment_balance_fig), use_container_width=True)
+        segment_salary_fig = px.bar(
+            financial_segment_summary, x="CustomerValueSegment", y="AvgSalary",
+            text="AvgSalary", title="Average estimated salary by value segment",
+            labels={"CustomerValueSegment":"Value segment","AvgSalary":"Average estimated salary"},
+        )
+        st.plotly_chart(apply_plotly_theme(segment_salary_fig), use_container_width=True)
+    else:
+        st.info("Customer-value segment comparison is unavailable for the current filtered population.")
+
+    st.caption(
+        "FinancialValueScore = 50% balance percentile rank + 30% estimated-salary percentile rank "
+        "+ 20% credit-score percentile rank. Scores and quartile labels are calculated on the full "
+        "loaded population, then filtered for this view. This is a relative exploratory proxy, "
+        "not customer lifetime value, contribution margin, profitability or an official bank tier. "
+        "The source contains no account transactions, interest income, fees, servicing costs or product-level revenue."
+    )
+
     def financial_extra():
         metrics = pd.DataFrame({"Measure":["Total customer balance","Average customer balance","Median customer balance","Average estimated salary","Average credit score"],
             "Value":[view["Balance"].sum(),view["Balance"].mean(),view["Balance"].median(),view["EstimatedSalary"].mean(),view["CreditScore"].mean()]})
