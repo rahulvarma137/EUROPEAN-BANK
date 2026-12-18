@@ -1,0 +1,279 @@
+"""Evidence-led research, methodology, model and project-history panels."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_json(relative_path: str):
+    path = ROOT / relative_path
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _metric_row(items):
+    cols = st.columns(len(items))
+    for col, (label, value) in zip(cols, items):
+        col.metric(label, value)
+
+
+def render_research_intelligence():
+    st.divider()
+    st.title("Research & Project Intelligence")
+    st.caption(
+        "Evidence register for the research question, dataset, analytical methods, "
+        "statistical evidence, model experiments, governance and documented project work."
+    )
+
+    research_tabs = st.tabs([
+        "Research Foundation",
+        "Data & Feature Engineering",
+        "Statistical Evidence",
+        "Machine Learning & Governance",
+        "Project Journey & Evidence",
+    ])
+
+    with research_tabs[0]:
+        st.subheader("Business problem and research objectives")
+        st.markdown(
+            """
+            **Core question:** how are customer engagement signals and product depth
+            associated with customer exits, and which customer cohorts merit further
+            retention investigation?
+
+            **Research objectives**
+            - Describe the customer base and establish a reproducible data-quality baseline.
+            - Compare retention across activity, product-count, geography, age and other cohorts.
+            - Examine financially higher-ranked but inactive customers as a potential silent-churn group.
+            - Define transparent project KPIs and exploratory relationship/engagement indicators.
+            - Test whether statistical associations are present and assess predictive-model experiments
+              without presenting them as causal or production-approved.
+            """
+        )
+        st.subheader("Research scope and boundaries")
+        st.write(
+            "The available source is a retrospective 2025 customer-level dataset. It contains "
+            "demographic, balance, salary, credit-score, product-count, card-ownership, activity "
+            "and exit fields. It does not contain transaction history, named products, channel "
+            "activity, complaints, service contacts, campaign exposure or exit reasons."
+        )
+        st.info(
+            "This is an independent educational analytics project. It is not an official bank "
+            "audit, bank-endorsed research study, causal evaluation or operational decision system."
+        )
+        st.subheader("Research questions")
+        questions = [
+            ("RQ1", "Does recorded activity status differ alongside observed churn?"),
+            ("RQ2", "How does churn vary across product-count cohorts?"),
+            ("RQ3", "Are there geographic and age-cohort differences in observed churn?"),
+            ("RQ4", "How many upper-balance customers are inactive, and what is their observed churn?"),
+            ("RQ5", "How do transparent baseline models compare on held-out churn prediction?"),
+            ("RQ6", "What explainability, subgroup and calibration checks remain necessary before any operational use?"),
+        ]
+        st.dataframe(pd.DataFrame(questions, columns=["ID", "Research question"]), hide_index=True, use_container_width=True)
+
+    with research_tabs[1]:
+        st.subheader("Dataset and validation record")
+        _metric_row([
+            ("Source records", "10,000"),
+            ("Source columns", "14"),
+            ("Missing cells", "0"),
+            ("Duplicate rows", "0"),
+            ("Reporting period", "2025"),
+        ])
+        st.write(
+            "The approved CSV is uploaded by the viewer or supplied from a private local path. "
+            "CustomerId and Surname are used only for structural validation; they are not rendered. "
+            "Uploaded records are processed in memory and are not committed to this repository."
+        )
+        st.subheader("Feature engineering register")
+        features = [
+            ("FinancialValueScore", "0.50 × percentile rank(Balance) + 0.30 × percentile rank(EstimatedSalary) + 0.20 × percentile rank(CreditScore)", "Exploratory relative-value proxy; not profitability or lifetime value."),
+            ("CustomerValueSegment", "Equal-frequency quartiles of FinancialValueScore", "Low / Moderate / High / Premium; relative to this dataset."),
+            ("EngagementScore", "50 × IsActiveMember + 10 × min(NumOfProducts, 3) + 2 × Tenure", "Exploratory proxy; source lacks transaction and channel activity."),
+            ("RSI", "60 × IsActiveMember + 10 × NumOfProducts", "Exploratory relationship-strength proxy; not a retention probability."),
+            ("HighBalance", "Balance at or above full-dataset 75th percentile", "Threshold fixed against the full loaded population, not the filtered view."),
+        ]
+        st.dataframe(pd.DataFrame(features, columns=["Derived feature", "Operational definition", "Interpretation / limitation"]), hide_index=True, use_container_width=True)
+        st.caption(
+            "The dashboard's KPI formulas are operational implementation definitions where "
+            "the project brief names a KPI but does not prescribe a complete mathematical formula."
+        )
+        st.subheader("Five required project KPIs")
+        kpis = [
+            ("Engagement Retention Ratio", "Active retention rate ÷ inactive retention rate", "1.172"),
+            ("Product Depth Index", "Mean products among retained ÷ mean among exited", "1.047"),
+            ("High-Balance Disengagement Rate", "Inactive upper-balance customers ÷ all upper-balance customers", "49.88%"),
+            ("Credit Card Stickiness Score", "Card-owner retention minus non-owner retention", "+0.63 pp"),
+            ("Relationship Strength Index", "Mean of 60 × activity + 10 × product count", "46.21"),
+        ]
+        st.dataframe(pd.DataFrame(kpis, columns=["KPI", "Operational definition", "Full-dataset reference"]), hide_index=True, use_container_width=True)
+
+    with research_tabs[2]:
+        st.subheader("Statistical hypothesis testing")
+        stats = _load_json("reports/generated/phase_15_5_statistical_results.json")
+        if not stats:
+            st.warning("Statistical result artifact is not available in this deployment.")
+        else:
+            _metric_row([
+                ("Records analysed", f"{stats.get('rows', 0):,}"),
+                ("Overall exit rate", f"{stats.get('overall_churn_pct', 0):.2f}%"),
+                ("Multiple testing", "BH-FDR"),
+            ])
+            st.caption(stats.get("interpretation_note", ""))
+            rows = []
+            for variable, result in stats.get("tests", {}).items():
+                rows.append({
+                    "Variable": variable,
+                    "Chi-square": result.get("chi_square"),
+                    "Degrees of freedom": result.get("df"),
+                    "p-value": result.get("p_value"),
+                    "Cramer's V": result.get("cramers_v"),
+                })
+            if rows:
+                st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+            st.markdown("**Selected cohort evidence**")
+            for variable in ["IsActiveMember", "Geography", "NumOfProducts", "AgeBand"]:
+                result = stats.get("tests", {}).get(variable, {})
+                groups = result.get("groups", [])
+                if groups:
+                    st.markdown(f"**{variable}**")
+                    st.dataframe(pd.DataFrame(groups), hide_index=True, use_container_width=True)
+        st.warning(
+            "Statistical significance does not establish causation. Cohort results are unadjusted "
+            "for all potential confounders; small cohorts require extra caution."
+        )
+
+    with research_tabs[3]:
+        st.subheader("Model comparison — historical baseline")
+        baseline = _load_json("reports/generated/ml_revalidation_results.json")
+        if baseline:
+            models = baseline.get("models", {})
+            rows = []
+            for key, label in [("logistic_regression", "Logistic Regression"), ("random_forest", "Random Forest")]:
+                test = models.get(key, {}).get("test", {})
+                cv = models.get(key, {}).get("train_cv_3fold_roc_auc", {})
+                if test:
+                    rows.append({
+                        "Model": label,
+                        "Accuracy": test.get("accuracy"),
+                        "Precision": test.get("precision_churn"),
+                        "Recall": test.get("recall_churn"),
+                        "F1": test.get("f1_churn"),
+                        "ROC-AUC": test.get("roc_auc"),
+                        "Average precision": test.get("average_precision"),
+                        "Brier": test.get("brier_score"),
+                        "CV ROC-AUC": cv.get("mean"),
+                    })
+            if rows:
+                st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+            st.caption("This is the separate 80/20 baseline comparison, not the later 400-tree candidate experiment.")
+        st.subheader("400-tree candidate — Phase 15.10.3")
+        candidate = _load_json("reports/generated/phase_15_10_3_training_results.json")
+        if candidate:
+            test = candidate.get("final_test", {}).get("metrics_at_validation_selected_threshold", {})
+            config = candidate.get("configuration", {})
+            _metric_row([
+                ("Candidate", config.get("estimator", "Random Forest")),
+                ("Trees", str(config.get("n_estimators", "—"))),
+                ("Test ROC-AUC", f"{test.get('roc_auc', 0):.3f}"),
+                ("Test F1", f"{test.get('f1_churn', 0):.3f}"),
+                ("Selected threshold", f"{candidate.get('threshold_selection', {}).get('selected_threshold', 0):.3f}"),
+            ])
+            st.write(
+                f"Validation design: stratified 60/20/20 split; "
+                f"{candidate.get('cross_validation', {}).get('method', 'training-only cross-validation')}."
+            )
+            st.write(
+                f"Final test precision: {test.get('precision_churn', 0):.1%}; "
+                f"recall: {test.get('recall_churn', 0):.1%}; "
+                f"average precision: {test.get('average_precision', 0):.3f}; "
+                f"Brier score: {test.get('brier_score', 0):.3f}."
+            )
+            st.caption("The candidate is locally trained and evaluated, but is not production-approved. Its private model artifact is not stored in GitHub.")
+        st.subheader("Explainability and fairness evidence — historical model runs")
+        explain = _load_json("reports/generated/model_explainability_results.json")
+        fairness = _load_json("reports/generated/phase_15_8_fairness_results.json")
+        if explain:
+            st.caption(
+                f"Phase 15.7 explainability used {explain.get('model', {}).get('n_estimators', '—')}-tree "
+                f"Random Forest (ROC-AUC {explain.get('test_roc_auc', 0):.3f}); this is not the exact 400-tree candidate."
+            )
+            importance = explain.get("native_feature_importance", {})
+            if importance:
+                st.dataframe(
+                    pd.DataFrame([{"Feature": k, "Importance": v} for k, v in importance.items()])
+                    .sort_values("Importance", ascending=False),
+                    hide_index=True, use_container_width=True,
+                )
+        if fairness:
+            st.caption(
+                f"Phase 15.8 subgroup audit used a {fairness.get('model', {}).get('n_estimators', '—')}-tree "
+                "model at threshold 0.50. It is historical subgroup evidence, not a legal fairness determination."
+            )
+            st.write("Observed max-minus-min subgroup gaps:")
+            st.json(fairness.get("gaps", {}))
+        st.warning(
+            "Exact-candidate explainability and fairness reruns remain a closure item. "
+            "Calibration/threshold experiments use distinct designs and must not be merged into one scorecard. "
+            "No model is approved for automated customer decisions."
+        )
+
+    with research_tabs[4]:
+        st.subheader("Project journey and evidence register")
+        phases = [
+            ("15.1", "Repository foundation and project structure", "Audit document present"),
+            ("15.2", "Dataset quality audit", "Audit document present"),
+            ("15.3", "Data cleaning and feature engineering", "Audit document present"),
+            ("15.4", "EDA and KPI verification", "Audit document present"),
+            ("15.5", "Statistical hypothesis testing and revalidation", "Audit documents and generated results present"),
+            ("15.6", "ML model verification and revalidation", "Audit documents and baseline results present"),
+            ("15.7", "Model explainability", "Historical 200-tree result; exact candidate rerun pending"),
+            ("15.8", "Bias, fairness and responsible AI", "Historical 200-tree result; exact candidate rerun pending"),
+            ("15.9", "Calibration, threshold and deployment-readiness review", "Multiple distinct experiments documented; production approval pending"),
+            ("15.10", "Final project quality and candidate configuration audit", "Documentation baseline present; end-to-end sign-off pending"),
+        ]
+        st.dataframe(pd.DataFrame(phases, columns=["Phase", "Workstream", "Evidence status"]), hide_index=True, use_container_width=True)
+        st.subheader("Repository evidence")
+        evidence = [
+            ("Dashboard specification", "docs/16_POINT_DASHBOARD_IMPLEMENTATION.md"),
+            ("Bank profile framework", "docs/BANK_PROFILE_FRAMEWORK.md"),
+            ("Dataset QA report", "docs/UPLOADED_DATASET_DASHBOARD_QA_REPORT.md"),
+            ("Final quality audit", "docs/PHASE_15_10_FINAL_PROJECT_QUALITY_DOCUMENTATION_AUDIT.md"),
+            ("Candidate configuration audit", "docs/PHASE_15_10_3_CANDIDATE_MODEL_CONFIGURATION_FREEZE_AUDIT.md"),
+            ("Statistical result artifact", "reports/generated/phase_15_5_statistical_results.json"),
+            ("Model comparison artifact", "reports/generated/ml_revalidation_results.json"),
+            ("Candidate training artifact", "reports/generated/phase_15_10_3_training_results.json"),
+            ("Explainability artifact", "reports/generated/model_explainability_results.json"),
+            ("Fairness artifact", "reports/generated/phase_15_8_fairness_results.json"),
+        ]
+        for label, path in evidence:
+            target = ROOT / path
+            if target.exists():
+                st.markdown(f"- **{label}** — `{path}`")
+            else:
+                st.markdown(f"- {label} — file not present in this deployment: `{path}`")
+        st.subheader("Open closure items")
+        st.markdown(
+            """
+            - Re-run explainability and subgroup fairness on the exact frozen 400-tree candidate.
+            - Reconcile the separate calibration experiments and select any operational threshold only
+              with explicit business costs and a validation/test separation.
+            - Complete clean-environment app verification and desktop/tablet/mobile visual QA.
+            - Complete final release review; retain the privacy boundary and no-login viewer experience.
+            """
+        )
+        st.caption(
+            "Phase labels summarize the repository's Phase 15 audit sequence; they do not imply that "
+            "every workstream is fully signed off. Refer to each linked repository document for its exact scope."
+        )
