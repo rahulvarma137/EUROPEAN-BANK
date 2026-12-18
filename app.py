@@ -202,18 +202,18 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
         st.markdown("**Business Interpretation**")
         st.write(interpretation or "This is a descriptive association in the available 2025 customer sample; it does not establish causality or prove why a customer exited.")
 
-nav_left, nav_portfolio, nav_reports, nav_status = st.columns([2.6, 1.25, 1.15, 1.5])
-with nav_left:
-    st.markdown(
-        '<div class="eb-bankbar"><div><div class="eb-bankbar-brand">EUROPEAN BANK</div><div class="eb-bankbar-sub">PRIVATE BANKING · INTELLIGENCE DIVISION</div></div><div class="eb-bankbar-status">CLIENT PORTFOLIO<br><strong>INSTITUTIONAL VIEW</strong></div></div>',
-        unsafe_allow_html=True,
-    )
+# Premium two-level bank masthead: identity first, large navigation second.
+st.markdown(
+    '<div class="eb-bankbar eb-bankbar-main"><div><div class="eb-bankbar-brand">EUROPEAN BANK</div><div class="eb-bankbar-sub">PRIVATE BANKING · INTELLIGENCE DIVISION</div></div><div class="eb-bankbar-status">CLIENT PORTFOLIO<br><strong>INSTITUTIONAL VIEW</strong></div></div>',
+    unsafe_allow_html=True,
+)
+nav_portfolio, nav_reports, nav_status = st.columns([1, 1, 1])
 with nav_portfolio:
     st.page_link("app.py", label="Portfolio", icon=":material/account_balance:")
 with nav_reports:
     st.page_link("pages/02_Project_Reports.py", label="Reports", icon=":material/description:")
 with nav_status:
-    st.caption("REPORTING PERIOD · 2025")
+    st.markdown('<div class="eb-period-card"><span>REPORTING PERIOD</span><strong>2025</strong></div>', unsafe_allow_html=True)
 
 st.markdown(
     """
