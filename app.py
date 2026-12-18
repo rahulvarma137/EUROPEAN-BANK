@@ -1029,6 +1029,82 @@ with analysis_tabs[4]:
     st.caption("Methodology note: all metrics are descriptive and update with the geography filter. Customer-level records are processed in memory only; identifiers are never rendered. Derived scores are exploratory. This dashboard is not a bank balance sheet or a production decision system.")
 
 
+# Aggregate-only data export center. Individual customer records and identifiers are not exported.
+st.divider()
+st.markdown("## Data Download Center")
+st.caption(
+    "Download aggregate data for the current dashboard view. Exports contain cohort-level "
+    "counts and rates only; CustomerId, Surname and individual customer rows are excluded."
+)
+
+def _export_frame(label, frame, filename):
+    csv_bytes = frame.to_csv(index=False).encode("utf-8-sig")
+    st.download_button(
+        label=f"Download {label} (CSV)",
+        data=csv_bytes,
+        file_name=filename,
+        mime="text/csv",
+        use_container_width=True,
+    )
+
+export_country = group_table(view, "Geography").rename(columns={
+    "Geography": "Country", "ExitedCustomers": "Exited customers",
+    "ChurnRate": "Churn rate (%)",
+})
+export_activity = group_table(view, "ActivityStatus").rename(columns={
+    "ActivityStatus": "Engagement status", "ExitedCustomers": "Exited customers",
+    "ChurnRate": "Churn rate (%)",
+})
+export_products = group_table(view, "NumOfProducts").rename(columns={
+    "NumOfProducts": "Product count", "ExitedCustomers": "Exited customers",
+    "ChurnRate": "Churn rate (%)",
+})
+export_age = group_table(view, "AgeGroup").rename(columns={
+    "AgeGroup": "Age cohort", "ExitedCustomers": "Exited customers",
+    "ChurnRate": "Churn rate (%)",
+})
+export_value = group_table(view, "CustomerValueSegment").rename(columns={
+    "CustomerValueSegment": "Customer value segment",
+    "ExitedCustomers": "Exited customers", "ChurnRate": "Churn rate (%)",
+})
+export_risk = group_table(view, "RiskFlag").rename(columns={
+    "RiskFlag": "Risk signal", "ExitedCustomers": "Exited customers",
+    "ChurnRate": "Churn rate (%)",
+})
+export_kpis = pd.DataFrame([
+    {"Metric": "Customers in current view", "Value": n, "Unit": "customers"},
+    {"Metric": "Retained customers", "Value": retained_count, "Unit": "customers"},
+    {"Metric": "Exited customers", "Value": exited_count, "Unit": "customers"},
+    {"Metric": "Retention rate", "Value": round(retention, 2), "Unit": "percent"},
+    {"Metric": "Churn rate", "Value": round(churn, 2), "Unit": "percent"},
+    {"Metric": "Active customers", "Value": active_count, "Unit": "customers"},
+    {"Metric": "Inactive customers", "Value": inactive_count, "Unit": "customers"},
+    {"Metric": "Average products", "Value": round(float(view["NumOfProducts"].mean()), 2), "Unit": "products"},
+])
+st.markdown("**Current filter context**")
+st.caption(
+    f"Geography: {selected} | Engagement: {engagement_filter} | "
+    f"Product count: {product_min}–{product_max} | Customers in view: {n:,}"
+)
+download_cols = st.columns(3)
+with download_cols[0]:
+    _export_frame("KPI summary", export_kpis, "european_bank_kpi_summary.csv")
+    _export_frame("Country summary", export_country, "european_bank_country_summary.csv")
+with download_cols[1]:
+    _export_frame("Engagement summary", export_activity, "european_bank_engagement_summary.csv")
+    _export_frame("Product summary", export_products, "european_bank_product_summary.csv")
+with download_cols[2]:
+    _export_frame("Age cohort summary", export_age, "european_bank_age_summary.csv")
+    _export_frame("Value and risk summary", pd.concat([
+        export_value.assign(Summary_type="Customer value"),
+        export_risk.assign(Summary_type="Risk signal")
+    ], ignore_index=True, sort=False), "european_bank_value_risk_summary.csv")
+st.caption(
+    "These files are aggregate summaries for the currently selected dashboard filters. "
+    "They are not row-level customer data and do not include direct customer identifiers."
+)
+
+
 
 # Research methods, statistical evidence, model audits and project history.
 render_research_intelligence()
