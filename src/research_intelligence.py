@@ -78,7 +78,7 @@ def render_research_intelligence():
         st.subheader("Original Instructions + Advanced Work in One Place")
         st.write("Each original project requirement is paired with the additional research or engineering performed beyond the brief, its repository evidence, and an honest completion status.")
         instruction_matrix = [["Customer engagement analysis","EngagementScore, RSI, retention-ratio analysis and inactive high-balance cohort research","Feature register, KPI outputs and statistical results","Complete for retrospective analysis"],["Product utilization analysis","Product Depth Index, product-count cohort validation and product-depth comparisons","KPI specification and cohort outputs","Partial — product identities and actual usage unavailable"],["Customer behaviour analysis","Behavioural segmentation, value segments and relationship-strength indicators","Master-feature revalidation and feature definitions","Complete for available fields"],["Demographic analysis","Age-band and gender cohort research with subgroup comparisons","EDA/KPI and statistical audit records","Complete for descriptive analysis"],["Geographic analysis","Country-level cohort comparison and geographic risk investigation","Country summaries and statistical results","Complete for available countries"],["Financial profile analysis","FinancialValueScore, percentile ranking and high-balance disengagement research","Feature engineering audit and master-feature artifact","Complete as exploratory proxy"],["Customer segmentation","Quartile-based value segments, RSI segments and engagement groups","Feature definitions and master-feature validation","Complete for project-defined segments"],["Churn and retention analysis","Retention-strength indicators, cohort risk comparisons and churn-rate validation","KPI verification and statistical revalidation","Complete for historical outcomes"],["High-value customer analysis","High-balance inactive cohort analysis and relative financial-value scoring","High-balance KPI and feature evidence","Partial — not validated customer lifetime value"],["Statistical analysis","Hypothesis testing, effect-size review, multiple-testing correction and fresh revalidation","Phase 15.5 audit and generated statistical results","Complete for documented tests"],["Root-cause investigation","Risk-cohort exploration and limitation-aware interpretation","Research findings and cohort evidence","Partial — no exit reasons or service history"],["Machine learning","Logistic Regression and Random Forest baseline plus frozen candidate experiment","ML revalidation and candidate training artifacts","Complete for experiments; not production approved"],["Model optimization","Cross-validation, candidate configuration, calibration and threshold experiments","Phase 15.9 and 15.10 audit records","Partial — final operational sign-off pending"],["Customer retention strategy","Evidence-led cohort priorities and retention intervention recommendations","Research report and dashboard insights","Partial — interventions not experimentally tested"],["Business impact analysis","Business-priority cohorts and decision-support interpretation","Executive KPI and cohort summaries","Partial — financial impact not causally measured"],["Research documentation","Explainability, fairness, reproducibility, technical audits and automated tests","Docs, scripts, generated JSON artifacts and test modules","Partial — exact-candidate explainability/fairness reruns pending"]]
-        st.dataframe(pd.DataFrame(instruction_matrix, columns=["Original project instruction", "Advanced work beyond the instruction", "Repository evidence", "Status / limitation"]), hide_index=True, use_container_width=True)
+        show_report_table(pd.DataFrame(instruction_matrix, columns=["Original project instruction", "Advanced work beyond the instruction", "Repository evidence", "Status / limitation"]), hide_index=True, use_container_width=True)
         st.caption("Product count is not actual product usage; FinancialValueScore is not CLV; historical associations are not causal; model experiments are not production approval.")
         with st.expander("Complete Formula Library — Data, KPIs & Segmentation", expanded=True):
             formula_rows = [
@@ -105,7 +105,7 @@ def render_research_intelligence():
                 ("High-value disengagement", "Inactive customers with FinancialValueScore ≥ full-population Q75 ÷ all customers with FinancialValueScore ≥ full-population Q75 × 100"),
                 ("Risk cohort churn", "Exited customers in defined risk cohort ÷ all customers in that risk cohort × 100"),
             ]
-            st.dataframe(pd.DataFrame(formula_rows, columns=["Metric / feature", "Formula / rule"]), hide_index=True, use_container_width=True)
+            show_report_table(pd.DataFrame(formula_rows, columns=["Metric / feature", "Formula / rule"]), hide_index=True, use_container_width=True)
             st.caption("rank_pct uses percentile ranks with average tie handling. qcut creates approximately equal-frequency groups; duplicate cut points may reduce the number of segments.")
 
         with st.expander("Statistical Research & Machine Learning Formulas"):
@@ -126,7 +126,7 @@ def render_research_intelligence():
                 ("Train / validation / test split", "60% / 20% / 20%, stratified by target for the frozen candidate experiment"),
                 ("Selected classification threshold", "Threshold selected using validation data; final test set reserved for final evaluation"),
             ]
-            st.dataframe(pd.DataFrame(research_formulas, columns=["Method / metric", "Formula / definition"]), hide_index=True, use_container_width=True)
+            show_report_table(pd.DataFrame(research_formulas, columns=["Method / metric", "Formula / definition"]), hide_index=True, use_container_width=True)
             st.caption("TP=true positive, TN=true negative, FP=false positive, FN=false negative, N=sample size. ROC-AUC and threshold-based metrics summarize model discrimination/classification; they do not establish causal validity or production readiness.")
 
         with st.expander("Filter, Aggregation & Validation Rules"):
@@ -142,7 +142,7 @@ def render_research_intelligence():
         st.subheader("Dashboard Output-to-Formula Map — All 16 Analytical Sections")
         st.write("This register connects every dashboard section to its displayed outputs and the calculations that produce them. Values recalculate for the selected dashboard view unless a formula explicitly uses the full loaded population.")
         dashboard_map = [["01 · Customer Overview","Customer count; total/average/median balance; average salary, credit score, age, tenure and products; profile distributions","Count=N; total(X)=ΣX; mean(X)=ΣX/N; median(X)=Q50(X); cohort share=N_cohort/N×100"],["02 · Retention Intelligence","Retained/exited counts; retention and churn rates; activity-group outcomes","Exited=ΣExited; retained=N−Exited; churn=mean(Exited)×100; retention=(1−mean(Exited))×100"],["03 · Churn Intelligence","Cohort customer/exit counts and churn comparison","For cohort g: N_g=count(g); exits_g=ΣExited_g; churn_g=exits_g/N_g×100"],["04 · Geography Analysis","Country customer distribution, exits, churn, retention and average measures","Country share=N_country/N×100; churn=exits_country/N_country×100; retention=100−churn; mean(X)=ΣX_country/N_country"],["05 · Gender Analysis","Customer counts and observed churn by gender","Gender share=N_gender/N×100; gender churn=exits_gender/N_gender×100"],["06 · Age Cohort Analysis","Age-band counts, exits, churn and retention","Fixed AgeGroup bands; age-band churn=exits_band/N_band×100; retention=100−churn"],["07 · Engagement Analysis","Active/inactive cohort counts, EngagementScore and churn comparison","EngagementScore=50×IsActiveMember+10×min(NumOfProducts,3)+2×Tenure; cohort churn=exits/N_cohort×100"],["08 · Product Intelligence","Product-count distribution, cohort churn, average product depth and index","Product share=N_product/N×100; churn=exits_product/N_product×100; mean depth=ΣNumOfProducts/N; index=mean products retained/mean products exited"],["09 · Financial Overview","Total, average and median customer balance, salary and credit score","Total(X)=ΣX; mean(X)=ΣX/N; median(X)=Q50(X); Qp(X)=pth percentile"],["10 · Premium Intelligence","FinancialValueScore, value segments, segment counts and churn","Score=.50×rank_pct(Balance)+.30×rank_pct(EstimatedSalary)+.20×rank_pct(CreditScore); qcut(score,4)"],["11 · Customer Value","Value-score distribution and segment outcomes","Percentile ranks across full population; equal-frequency quartiles; segment churn=exits_segment/N_segment×100"],["12 · RSI Intelligence","RSI, mean RSI and churn association","RSI=60×IsActiveMember+10×NumOfProducts; mean RSI=ΣRSI/N; cohort churn=exits_group/N_group×100"],["13 · High-Balance Risk","Balance Q75, high-balance count, inactive count, disengagement and cohort churn","Q75=75th percentile(Balance); HighBalance=Balance≥Q75; disengagement=inactive_high_balance/high_balance×100; cohort churn=exits_inactive_high_balance/inactive_high_balance×100"],["14 · Credit Card Analysis","Card-owner/non-owner counts, ownership penetration, churn, retention and stickiness","Penetration=card_owners/N×100; card churn=exits_card/N_card×100; stickiness=(retention_card−retention_noncard)×100 pp"],["15 · Risk Intelligence","Counts and churn for Exited, High-balance inactive, Inactive, Single-product and Monitor flags","Ordered rules: Exited → inactive & HighBalance → Inactive → NumOfProducts=1 → Monitor; cohort churn=exits_flag/N_flag×100"],["16 · Retention Strategy","Priority cohort sizes, exits, churn and intervention success measures","Cohort churn=exits_g/N_g×100; uplift=retention_treatment−retention_control; cost per incremental retained=cost/incremental retained"]]
-        st.dataframe(pd.DataFrame(dashboard_map, columns=["Dashboard section", "Displayed outputs", "Calculation used"]), hide_index=True, use_container_width=True)
+        show_report_table(pd.DataFrame(dashboard_map, columns=["Dashboard section", "Displayed outputs", "Calculation used"]), hide_index=True, use_container_width=True)
         st.caption("Bar-chart height represents customer count and colour represents cohort churn. Tables use the same cohort aggregations. Percentages are rates; percentage-point differences are absolute differences between rates. Empty cohorts are N/A or omitted, not interpreted as zero risk.")
         st.subheader("Output interpretation rules")
         st.markdown("- Counts are customer/row counts in the current filtered view.\n- Rates use the named cohort as denominator unless stated otherwise.\n- Means and medians use selected records.\n- FinancialValueScore, RSI and EngagementScore are exploratory indicators, not profit measures or validated churn probabilities.\n- Statistical and ML metrics are separate from descriptive dashboard KPIs and are documented with their experiment artifacts.")
@@ -183,7 +183,7 @@ def render_research_intelligence():
             ("RQ5", "How do transparent baseline models compare on held-out churn prediction?"),
             ("RQ6", "What explainability, subgroup and calibration checks remain necessary before any operational use?"),
         ]
-        st.dataframe(pd.DataFrame(questions, columns=["ID", "Research question"]), hide_index=True, use_container_width=True)
+        show_report_table(pd.DataFrame(questions, columns=["ID", "Research question"]), hide_index=True, use_container_width=True)
 
     with research_tabs[1]:
         st.subheader("Dataset and validation record")
@@ -207,7 +207,7 @@ def render_research_intelligence():
             ("RSI", "60 × IsActiveMember + 10 × NumOfProducts", "Exploratory relationship-strength proxy; not a retention probability."),
             ("HighBalance", "Balance at or above full-dataset 75th percentile", "Threshold fixed against the full loaded population, not the filtered view."),
         ]
-        st.dataframe(pd.DataFrame(features, columns=["Derived feature", "Operational definition", "Interpretation / limitation"]), hide_index=True, use_container_width=True)
+        show_report_table(pd.DataFrame(features, columns=["Derived feature", "Operational definition", "Interpretation / limitation"]), hide_index=True, use_container_width=True)
         st.caption(
             "The dashboard's KPI formulas are operational implementation definitions where "
             "the project brief names a KPI but does not prescribe a complete mathematical formula."
@@ -220,7 +220,7 @@ def render_research_intelligence():
             ("Credit Card Stickiness Score", "Card-owner retention minus non-owner retention", "+0.63 pp"),
             ("Relationship Strength Index", "Mean of 60 × activity + 10 × product count", "46.21"),
         ]
-        st.dataframe(pd.DataFrame(kpis, columns=["KPI", "Operational definition", "Full-dataset reference"]), hide_index=True, use_container_width=True)
+        show_report_table(pd.DataFrame(kpis, columns=["KPI", "Operational definition", "Full-dataset reference"]), hide_index=True, use_container_width=True)
 
     with research_tabs[2]:
         st.subheader("Statistical hypothesis testing")
@@ -244,14 +244,14 @@ def render_research_intelligence():
                     "Cramer's V": result.get("cramers_v"),
                 })
             if rows:
-                st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+                show_report_table(pd.DataFrame(rows), hide_index=True, use_container_width=True)
             st.markdown("**Selected cohort evidence**")
             for variable in ["IsActiveMember", "Geography", "NumOfProducts", "AgeBand"]:
                 result = stats.get("tests", {}).get(variable, {})
                 groups = result.get("groups", [])
                 if groups:
                     st.markdown(f"**{variable}**")
-                    st.dataframe(pd.DataFrame(groups), hide_index=True, use_container_width=True)
+                    show_report_table(pd.DataFrame(groups), hide_index=True, use_container_width=True)
         st.warning(
             "Statistical significance does not establish causation. Cohort results are unadjusted "
             "for all potential confounders; small cohorts require extra caution."
@@ -279,7 +279,7 @@ def render_research_intelligence():
                         "CV ROC-AUC": cv.get("mean"),
                     })
             if rows:
-                st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+                show_report_table(pd.DataFrame(rows), hide_index=True, use_container_width=True)
             st.caption("This is the separate 80/20 baseline comparison, not the later 400-tree candidate experiment.")
         st.subheader("400-tree candidate — Phase 15.10.3")
         candidate = _load_json("reports/generated/phase_15_10_3_training_results.json")
@@ -314,7 +314,7 @@ def render_research_intelligence():
             )
             importance = explain.get("native_feature_importance", {})
             if importance:
-                st.dataframe(
+                show_report_table(
                     pd.DataFrame([{"Feature": k, "Importance": v} for k, v in importance.items()])
                     .sort_values("Importance", ascending=False),
                     hide_index=True, use_container_width=True,
@@ -346,7 +346,7 @@ def render_research_intelligence():
             ("15.9", "Calibration, threshold and deployment-readiness review", "Multiple distinct experiments documented; production approval pending"),
             ("15.10", "Final project quality and candidate configuration audit", "Documentation baseline present; end-to-end sign-off pending"),
         ]
-        st.dataframe(pd.DataFrame(phases, columns=["Phase", "Workstream", "Evidence status"]), hide_index=True, use_container_width=True)
+        show_report_table(pd.DataFrame(phases, columns=["Phase", "Workstream", "Evidence status"]), hide_index=True, use_container_width=True)
         st.subheader("Repository evidence")
         evidence = [
             ("Dashboard specification", "docs/16_POINT_DASHBOARD_IMPLEMENTATION.md"),
