@@ -1,0 +1,34 @@
+"""Project research, methodology and evidence report page."""
+from __future__ import annotations
+
+import streamlit as st
+
+from src.research_intelligence import render_research_intelligence
+from src.theme import apply_theme
+
+st.set_page_config(
+    page_title="European Bank | Project Reports",
+    page_icon="📑",
+    layout="wide",
+)
+apply_theme()
+
+st.markdown(
+    """
+    <div class="eb-hero">
+      <div class="eb-eyebrow">EUROPEAN BANK · PROJECT DOCUMENTATION</div>
+      <div class="eb-brand">PROJECT REPORTS</div>
+      <div class="eb-hero-title">Research, Methodology & Evidence</div>
+      <div class="eb-hero-copy">Original project scope, completed analytical work, methods, validation and research evidence.</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.info(
+    "This area contains project instructions and detailed research documentation. "
+    "The main Executive Intelligence dashboard is reserved for portfolio data, KPIs, "
+    "charts, cohort summaries and privacy-safe data exports."
+)
+
+render_research_intelligence()
