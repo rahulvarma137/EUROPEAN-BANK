@@ -29,6 +29,57 @@ def apply_theme() -> None:
             --eb-muted: #9EADC1;
             --eb-border: rgba(151, 176, 205, 0.20);
         }
+        .eb-hero {
+            position: relative;
+            overflow: hidden;
+            margin: .15rem 0 1.25rem;
+            padding: clamp(1.35rem, 3vw, 2.4rem);
+            border: 1px solid rgba(198,164,91,.34);
+            border-radius: 20px;
+            background:
+                radial-gradient(ellipse at 88% 18%, rgba(69,184,163,.18), transparent 34%),
+                radial-gradient(ellipse at 8% 100%, rgba(198,164,91,.14), transparent 42%),
+                linear-gradient(120deg, rgba(20,34,56,.98), rgba(8,17,29,.96));
+            box-shadow: 0 18px 48px rgba(0,0,0,.22);
+        }
+        .eb-eyebrow {
+            color: var(--eb-gold);
+            font-size: .69rem;
+            font-weight: 700;
+            letter-spacing: .19em;
+            margin-bottom: .7rem;
+        }
+        .eb-brand {
+            color: var(--eb-text);
+            font-size: clamp(1.7rem, 4vw, 2.65rem);
+            font-weight: 800;
+            letter-spacing: .075em;
+            line-height: 1.08;
+        }
+        .eb-hero-title {
+            color: var(--eb-gold);
+            font-size: clamp(1.05rem, 2.2vw, 1.5rem);
+            font-weight: 600;
+            margin-top: .45rem;
+        }
+        .eb-hero-copy {
+            color: var(--eb-muted);
+            font-size: .96rem;
+            margin-top: .35rem;
+        }
+        .eb-hero-meta {
+            color: var(--eb-text);
+            font-size: .75rem;
+            letter-spacing: .04em;
+            margin-top: 1.15rem;
+        }
+        .eb-hero-meta span {
+            color: var(--eb-muted);
+            font-size: .64rem;
+            font-weight: 700;
+            letter-spacing: .12em;
+        }
+        .eb-meta-divider { padding: 0 .55rem; color: var(--eb-gold) !important; }
         .stApp {
             background:
                 radial-gradient(ellipse at 12% 0%, rgba(37, 70, 102, .42), transparent 42%),
