@@ -156,16 +156,19 @@ def yes_no(value):
     return "Yes" if int(value) == 1 else "No"
 
 def money(value):
-    return f"€{float(value):,.2f}"
+    return f"{float(value):,.2f} source units"
 
 st.markdown("""
 <style>
 @media print {
   [data-testid="stSidebar"], header, footer, [data-testid="stToolbar"],
   [data-testid="stHeaderActionElements"], button, input, .stFileUploader,
-  [data-testid="stForm"] { display: none !important; }
+  [data-testid="stForm"], [data-testid="stPageLink"], a[href] { display: none !important; }
   .block-container { max-width: 100% !important; padding: 0.5rem !important; }
-  body { background: white !important; color: black !important; }
+  body, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: white !important; color: black !important; }
+  [data-testid="stDataFrame"], [data-testid="stTable"] { break-inside: avoid; }
+  h1, h2, h3 { color: #24142d !important; break-after: avoid; }
+  @page { size: A4; margin: 12mm; }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -181,6 +184,13 @@ status_col, exit_col, segment_col = st.columns(3)
 status_col.metric("Relationship activity", "Active" if int(customer["IsActiveMember"]) else "Inactive")
 exit_col.metric("Historical outcome", "Exited" if int(customer["Exited"]) else "Retained")
 segment_col.metric("Customer value segment", str(derived_row["CustomerValueSegment"]))
+
+print_col, note_col = st.columns([1, 2])
+with print_col:
+    if st.button("Print / Save as PDF", type="primary", use_container_width=True):
+        components.html("<script>window.parent.print();</script>", height=0)
+with note_col:
+    st.caption("Read-only customer resume · Use your browser Print dialog and choose Save as PDF.")
 
 st.markdown("### 03 · Personal & relationship profile")
 personal = pd.DataFrame([
@@ -359,12 +369,7 @@ benchmark = pd.DataFrame([
 ], columns=["Benchmark group", "Customer's group", "Group size", "Historical churn rate"])
 st.dataframe(benchmark, hide_index=True, use_container_width=True)
 
-st.markdown("### 11 · Print-only customer resume")
-st.caption("This dossier is read-only. No customer fields can be edited, updated or deleted here.")
-if st.button("Print / Save as PDF", type="primary", use_container_width=True):
-    components.html("<script>window.parent.print();</script>", height=0)
-
-st.markdown("### 09 · Complete source record")
+st.markdown("### 11 · Complete source record")
 st.dataframe(matched[REQUIRED_COLUMNS], hide_index=True, use_container_width=True)
 
 st.caption(
