@@ -104,6 +104,103 @@ def apply_theme() -> None:
             to { opacity: .42; filter: drop-shadow(0 0 30px rgba(244,114,182,.28)); }
         }
         @keyframes eb-orbit { to { transform: rotate(360deg); } }
+
+        /* 3D banking globe placed inside the hero's existing circular frame. */
+        .eb-hero-orb {
+            position: absolute;
+            z-index: 1;
+            right: 8%;
+            top: 12%;
+            width: 190px;
+            height: 190px;
+            display: grid;
+            place-items: center;
+            pointer-events: none;
+            perspective: 700px;
+            transform-style: preserve-3d;
+        }
+        .eb-hero-orb-core {
+            position: relative;
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 1px solid rgba(255,225,242,.8);
+            background:
+                radial-gradient(circle at 31% 25%, rgba(255,241,247,.95) 0 2%, rgba(249,168,212,.75) 5%, transparent 18%),
+                radial-gradient(circle at 34% 30%, #F9A8D4 0%, #BE185D 24%, #581337 57%, #17101F 82%);
+            box-shadow: inset -18px -12px 28px rgba(0,0,0,.7),
+                        inset 9px 7px 20px rgba(255,241,247,.28),
+                        0 0 22px rgba(244,114,182,.62),
+                        0 0 52px rgba(190,24,93,.32);
+            animation: eb-globe-turn 12s linear infinite;
+            transform-style: preserve-3d;
+        }
+        .eb-hero-orb-core::before,
+        .eb-hero-orb-core::after {
+            content: "";
+            position: absolute;
+            inset: -8%;
+            border: 1px solid rgba(255,241,247,.55);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .eb-hero-orb-core::before {
+            transform: rotateY(62deg) scaleX(.42);
+            box-shadow: 0 0 12px rgba(244,114,182,.32);
+        }
+        .eb-hero-orb-core::after {
+            transform: rotateY(-62deg) scaleX(.42);
+            border-color: rgba(249,168,212,.48);
+        }
+        .eb-hero-orb-grid {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background:
+                repeating-linear-gradient(0deg, transparent 0 13px, rgba(255,241,247,.18) 14px, transparent 15px),
+                repeating-linear-gradient(90deg, transparent 0 13px, rgba(255,241,247,.2) 14px, transparent 15px);
+            mask-image: radial-gradient(circle, #000 48%, transparent 73%);
+        }
+        .eb-hero-orb-ring {
+            position: absolute;
+            width: 174px;
+            height: 54px;
+            border: 1px solid rgba(255,225,242,.78);
+            border-radius: 50%;
+            box-shadow: 0 0 12px rgba(244,114,182,.46), inset 0 0 10px rgba(244,114,182,.16);
+            transform: rotateX(68deg) rotateZ(-22deg);
+            animation: eb-globe-ring 8s linear infinite;
+        }
+        .eb-hero-orb-ring-b {
+            width: 160px;
+            height: 68px;
+            border-color: rgba(249,168,212,.58);
+            transform: rotateY(66deg) rotateZ(25deg);
+            animation-duration: 11s;
+            animation-direction: reverse;
+        }
+        .eb-hero-orb-light {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            right: 25px;
+            top: 43px;
+            border-radius: 50%;
+            background: #FFF1F7;
+            box-shadow: 0 0 8px 3px #F472B6, 0 0 22px 8px rgba(244,114,182,.48);
+            animation: eb-globe-spark 2.8s ease-in-out infinite alternate;
+        }
+        @keyframes eb-globe-turn { to { transform: rotateY(360deg) rotateX(8deg); } }
+        @keyframes eb-globe-ring { to { rotate: 360deg; } }
+        @keyframes eb-globe-spark { from { opacity: .55; scale: .8; } to { opacity: 1; scale: 1.25; } }
+        @media (max-width: 600px) {
+            .eb-hero-orb { width: 150px; height: 150px; right: 3%; top: 13%; opacity: .94; }
+            .eb-hero-orb-core { width: 82px; height: 82px; }
+            .eb-hero-orb-ring { width: 142px; height: 44px; }
+            .eb-hero-orb-ring-b { width: 132px; height: 54px; }
+        }
+
         .eb-hero { animation: eb-hero-arrive .85s ease-out both; }
         @keyframes eb-hero-arrive {
             from { opacity: .72; transform: translateY(9px) perspective(900px) rotateX(1.5deg); }
