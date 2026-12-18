@@ -52,3 +52,14 @@ def test_invalid_binary_values_rejected():
 def test_empty_data_rejected():
     with pytest.raises(ValueError, match="empty dataset"):
         calculate_project_kpis(sample().iloc[0:0])
+
+
+
+def test_high_balance_threshold_uses_reference_population():
+    full = sample()
+    filtered = full[full["Balance"].ge(50)].copy()
+    result = calculate_project_kpis(filtered, reference_df=full)
+    assert result["high_balance_threshold"] == 62.5
+    assert result["high_balance_customers"] == 2
+    assert result["high_balance_inactive_customers"] == 1
+    assert result["high_balance_disengagement_rate_pct"] == 50.0
