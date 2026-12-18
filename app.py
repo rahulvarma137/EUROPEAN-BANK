@@ -578,6 +578,102 @@ with analysis_tabs[1]:
             "Country differences are descriptive and may reflect customer mix or unobserved factors."
         )
 
+    st.divider()
+    st.markdown("### Customer Segmentation Intelligence")
+    st.caption("Customer-value, age and gender cohorts are descriptive portfolio views. Segment scores are relative proxies, not verified profitability or official bank tiers.")
+
+    segment_order = ["Low", "Moderate", "High", "Premium"]
+    segment_view = view[view["CustomerValueSegment"].notna()].copy()
+    if not segment_view.empty:
+        segment_summary = (segment_view.groupby("CustomerValueSegment", observed=True)
+            .agg(Customers=("Exited", "size"),
+                 Exited=("Exited", "sum"),
+                 RetentionRate=("Exited", lambda s: (1 - s.mean()) * 100),
+                 ChurnRate=("Exited", lambda s: s.mean() * 100),
+                 AvgBalance=("Balance", "mean"),
+                 AvgSalary=("EstimatedSalary", "mean"),
+                 AvgCreditScore=("CreditScore", "mean"))
+            .reindex(segment_order).dropna(subset=["Customers"]).reset_index())
+        st.markdown("**Customer-value segment overview**")
+        show_table(segment_summary)
+        segment_chart = px.bar(
+            segment_summary, x="CustomerValueSegment", y="Customers",
+            color="ChurnRate", text="Customers",
+            title="Customer distribution by value segment",
+            labels={"CustomerValueSegment":"Value segment","Customers":"Customers","ChurnRate":"Churn (%)"},
+        )
+        st.plotly_chart(apply_plotly_theme(segment_chart), use_container_width=True)
+
+        available_segments = [name for name in segment_order
+                              if segment_view["CustomerValueSegment"].eq(name).any()]
+        selected_segment = st.radio(
+            "Explore a customer-value segment",
+            available_segments,
+            horizontal=True,
+            key="customer_value_segment_deep_dive",
+        )
+        selected_view = segment_view[segment_view["CustomerValueSegment"].eq(selected_segment)]
+        seg_customers = len(selected_view)
+        seg_churn = float(selected_view["Exited"].mean() * 100) if seg_customers else 0.0
+        seg_retention = 100 - seg_churn
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Customers", f"{seg_customers:,}")
+        m2.metric("Exited", f"{int(selected_view['Exited'].sum()):,}")
+        m3.metric("Retention", pct(seg_retention))
+        m4.metric("Average balance", f"{selected_view['Balance'].mean():,.2f}" if seg_customers else "—")
+        st.write(
+            f"{selected_segment} segment profile: average salary "
+            f"{selected_view['EstimatedSalary'].mean():,.2f}, average credit score "
+            f"{selected_view['CreditScore'].mean():,.1f}, and average product count "
+            f"{selected_view['NumOfProducts'].mean():.2f}."
+        )
+    else:
+        st.info("No customer-value segment records are available under the current filters.")
+
+    st.markdown("**Age-cohort comparison**")
+    age_view = view[view["AgeGroup"].notna()]
+    if not age_view.empty:
+        age_summary = (age_view.groupby("AgeGroup", observed=True)
+            .agg(Customers=("Exited", "size"),
+                 Exited=("Exited", "sum"),
+                 ChurnRate=("Exited", lambda s: s.mean() * 100),
+                 RetentionRate=("Exited", lambda s: (1 - s.mean()) * 100))
+            .reset_index())
+        show_table(age_summary)
+        age_chart = px.bar(
+            age_summary, x="AgeGroup", y="ChurnRate", text="ChurnRate",
+            title="Observed churn by age cohort",
+            labels={"AgeGroup":"Age cohort","ChurnRate":"Churn (%)"},
+        )
+        st.plotly_chart(apply_plotly_theme(age_chart), use_container_width=True)
+    else:
+        st.info("No valid age-cohort records are available under the current filters.")
+
+    st.markdown("**Gender cohort monitoring**")
+    gender_summary = (view.groupby("Gender", observed=True)
+        .agg(Customers=("Exited", "size"),
+             Exited=("Exited", "sum"),
+             ChurnRate=("Exited", lambda s: s.mean() * 100),
+             RetentionRate=("Exited", lambda s: (1 - s.mean()) * 100))
+        .reset_index())
+    if not gender_summary.empty:
+        show_table(gender_summary)
+        gender_chart = px.bar(
+            gender_summary, x="Gender", y="ChurnRate", text="ChurnRate",
+            title="Observed churn by recorded gender",
+            labels={"Gender":"Recorded gender","ChurnRate":"Churn (%)"},
+        )
+        st.plotly_chart(apply_plotly_theme(gender_chart), use_container_width=True)
+    else:
+        st.info("No gender-cohort records are available under the current filters.")
+
+    st.caption(
+        "Interpretation guardrails: FinancialValueScore is a weighted percentile-rank proxy "
+        "(50% balance, 30% estimated salary, 20% credit score), not customer lifetime value, "
+        "profitability or an official bank tier. Age and gender comparisons are descriptive "
+        "monitoring only and must not determine eligibility, pricing or differential treatment."
+    )
+
     section(4,"Geography Analysis","Compare customer distribution, retention and engagement across represented countries.","Geography, Exited, Balance, IsActiveMember, NumOfProducts, AgeGroup.","Aggregate customers, exits, retention, churn, activity and average relationship measures by country after applying shared filters.","Country churn = country exits / country customers × 100; country retention = 100 − country churn.",view,"Geography","Country differences are descriptive. They may reflect customer mix or unobserved factors; do not infer a country-level cause.")
 
     section(5,"Gender Analysis","Compare customer population and churn outcomes by recorded gender.","Gender, Exited, Age, IsActiveMember.","Group by Gender; compute customer count and exited share; do not infer individual outcomes.","Gender churn = exits within gender / customers within gender × 100.",view,"Gender","Use subgroup differences for monitoring and further investigation, not for differential treatment of individual customers.")
