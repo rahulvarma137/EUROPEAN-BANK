@@ -1033,6 +1033,77 @@ def apply_theme() -> None:
         @media (max-width: 600px) {
             .eb-nav-star { min-height: 58px; font-size: 1rem; }
         }
+
+        /* Unified rose-lit banking panels: banners, section headers and bordered layouts. */
+        .eb-hero, .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
+        .eb-command-head, .eb-country-plaque, .eb-period-card {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            border: 1px solid rgba(244,114,182,.48) !important;
+            box-shadow: 0 12px 32px rgba(0,0,0,.25), 0 0 0 1px rgba(244,114,182,.08),
+                        0 0 22px rgba(244,114,182,.13), inset 0 1px 0 rgba(255,255,255,.10) !important;
+            background-size: 180% 180%;
+            animation: eb-panel-light-flow 8s ease-in-out infinite alternate;
+        }
+        .eb-hero {
+            border-radius: 22px;
+            box-shadow: 0 20px 48px rgba(0,0,0,.34), 0 0 28px rgba(244,114,182,.18),
+                        inset 0 1px 0 rgba(255,255,255,.12) !important;
+        }
+        .eb-bankbar, .eb-bankbar-main { border-radius: 16px; }
+        .eb-terminal-head, .eb-command-head, .eb-country-plaque, .eb-period-card { border-radius: 13px; }
+        .eb-hero::after, .eb-bankbar::after, .eb-bankbar-main::after,
+        .eb-terminal-head::after, .eb-command-head::after,
+        .eb-country-plaque::after, .eb-period-card::after {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            width: 190px;
+            height: 150px;
+            right: -58px;
+            top: -78px;
+            border-radius: 50%;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(255,190,225,.30) 0%, rgba(244,114,182,.18) 34%, transparent 72%);
+            filter: blur(8px);
+            animation: eb-banner-orb 3.6s ease-in-out infinite alternate;
+        }
+        .eb-hero > *, .eb-bankbar > *, .eb-bankbar-main > *,
+        .eb-terminal-head > *, .eb-command-head > *,
+        .eb-country-plaque > *, .eb-period-card > * {
+            position: relative;
+            z-index: 1;
+        }
+        @keyframes eb-panel-light-flow {
+            0% { background-position: 0% 45%; filter: brightness(.98); }
+            100% { background-position: 100% 55%; filter: brightness(1.08); }
+        }
+        @keyframes eb-banner-orb {
+            from { opacity: .42; transform: scale(.82) translate(-4px, 2px); }
+            to { opacity: .98; transform: scale(1.18) translate(5px, -3px); }
+        }
+        /* KPI-style rose frame for Streamlit bordered layout containers. */
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            border: 1px solid rgba(244,114,182,.34) !important;
+            border-radius: 15px !important;
+            background: radial-gradient(ellipse at 100% 0%, rgba(244,114,182,.10), transparent 42%),
+                        linear-gradient(145deg, rgba(48,32,51,.52), rgba(28,20,34,.58)) !important;
+            box-shadow: 0 9px 24px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.055) !important;
+        }
+        [data-testid="stVerticalBlockBorderWrapper"]:hover {
+            border-color: rgba(244,114,182,.58) !important;
+            box-shadow: 0 13px 30px rgba(0,0,0,.24), 0 0 18px rgba(244,114,182,.10) !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .eb-hero, .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
+            .eb-command-head, .eb-country-plaque, .eb-period-card,
+            .eb-hero::after, .eb-bankbar::after, .eb-bankbar-main::after,
+            .eb-terminal-head::after, .eb-command-head::after,
+            .eb-country-plaque::after, .eb-period-card::after {
+                animation: none !important;
+            }
+        }
 </style>
         """,
         unsafe_allow_html=True,
