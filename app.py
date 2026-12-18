@@ -252,6 +252,10 @@ if active_row is not None and inactive_row is not None:
 else:
     activity_churn_gap = np.nan
 
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Portfolio Performance Terminal</div><div class="eb-terminal-meta">CUSTOMER OUTCOMES · LIVE FILTERED VIEW</div></div>',
+    unsafe_allow_html=True,
+)
 st.markdown("#### Retention & Relationship Signals")
 s1, s2, s3, s4 = st.columns(4)
 s1.metric("Retained Customers", f"{retained_count:,}")
@@ -278,6 +282,10 @@ with overview_right:
 
 st.caption(f"Current view: {selected} | Engagement: {engagement_filter} | Product range: {product_min}–{product_max}. All values update with filters; financial fields are customer-level attributes.")
 
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Relationship Intelligence Suite</div><div class="eb-terminal-meta">5 RESEARCH KPIs · FORMULA-BASED</div></div>',
+    unsafe_allow_html=True,
+)
 st.markdown("### Project KPI Intelligence")
 st.caption("Five documented project KPIs, recalculated for the current filtered view. The high-balance threshold remains anchored to the full loaded dataset.")
 
