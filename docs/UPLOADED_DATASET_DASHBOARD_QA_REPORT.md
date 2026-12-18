@@ -168,6 +168,12 @@ The GitHub Actions workflow now runs both the KPI unit tests and dashboard accep
 
 A source review also caught and corrected malformed escaped line breaks in the High-Value Disengaged Detector block before the acceptance-test commit. The corrected lines were fetched back from GitHub and verified.
 
+## 10. CI failure diagnosis and correction
+
+The first combined KPI + dashboard acceptance run (`5753931`) failed during test collection, before any test executed. GitHub Actions logs identified a Python `SyntaxError` in the multiline function signature in `src/project_kpis.py`: escaped newline characters had been committed literally.
+
+The signature was corrected to use real source-code line breaks in commit `906f026`. The corrected module was fetched back from GitHub and its opening lines verified. A new workflow run for this correction commit was not yet returned at the time of this report update, so the fix is committed but the rerun is not yet confirmed green.
+
 ## 7. Conclusion
 
 The uploaded 2025 source passed the inspected structural and quality checks. Core churn, retention, geography, activity, product-count, high-balance and RSI aggregate calculations were independently recomputed and matched the recorded values. The dashboard's source validation was hardened. The project is **not yet fully QA-approved**: the KPI operational definitions are now documented and automated tests are configured, but test execution, Streamlit runtime startup, and live visual testing remain open.
