@@ -486,6 +486,21 @@ for country_tab, country_name in zip(country_tabs, ["France", "Germany", "Spain"
         if country_view.empty:
             st.info(f"No {country_name} customers match the current portfolio filters. Adjust the Geography or other filters to view this country.")
             continue
+        country_insignia = {"France": "FR", "Germany": "DE", "Spain": "ES"}.get(country_name, "EU")
+        st.markdown(
+            f"""
+            <section class="eb-country-plaque">
+                <div class="eb-country-seal">{plaque}</div>
+                <div class="eb-country-copy">
+                    <div class="eb-country-kicker">EUROPEAN BANK · PRIVATE MARKETS DIVISION</div>
+                    <div class="eb-country-name">{country_name} <span>Relationship Intelligence</span></div>
+                    <div class="eb-country-desc">COUNTRY PORTFOLIO FLOOR&nbsp;&nbsp; / &nbsp;&nbsp;LIVE FILTERED VIEW</div>
+                </div>
+                <div class="eb-country-live"><i></i> ANALYTICS ACTIVE</div>
+            </section>
+            """,
+            unsafe_allow_html=True,
+        )
         country_customers = len(country_view)
         country_exited = int(country_view["Exited"].sum())
         country_retained = country_customers - country_exited
