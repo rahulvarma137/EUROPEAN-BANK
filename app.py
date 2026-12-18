@@ -65,8 +65,11 @@ def prepare(source):
     df["EngagementScore"] = (
         50 * df["IsActiveMember"] + 10 * df["NumOfProducts"].clip(upper=3) + 2 * df["Tenure"]
     )
-    df["CustomerValueSegment"] = pd.qcut(
-        df["FinancialValueScore"], 4, labels=["Low","Moderate","High","Premium"], duplicates="drop"
+    segment_codes = pd.qcut(df["FinancialValueScore"], 4, labels=False, duplicates="drop")
+    segment_count = int(segment_codes.max()) + 1 if segment_codes.notna().any() else 0
+    segment_names = ["Low", "Moderate", "High", "Premium"][:segment_count]
+    df["CustomerValueSegment"] = segment_codes.map(
+        {i: name for i, name in enumerate(segment_names)}
     )
     q75 = df["Balance"].quantile(.75)
     df["HighBalance"] = df["Balance"].ge(q75)
@@ -123,6 +126,8 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
             st.write(f"Highest observed churn: {highest[group]} ({highest['ChurnRate']:.2f}%). Lowest observed churn: {lowest[group]} ({lowest['ChurnRate']:.2f}%).")
         else:
             st.caption("The output above is calculated from the currently selected source records.")
+            st.markdown("**Key Findings**")
+            st.write(f"Customers in view: {len(df):,}; exited: {int(df['Exited'].sum()):,}; retained: {int((df['Exited'] == 0).sum()):,}.")
         st.markdown("**Business Interpretation**")
         st.write(interpretation or "This is a descriptive association in the available 2025 customer sample; it does not establish causality or prove why a customer exited.")
 
