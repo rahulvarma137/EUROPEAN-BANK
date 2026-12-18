@@ -1,0 +1,142 @@
+{
+  "phase": "15.10.3",
+  "status": "trained_and_tested_locally_not_production_approved",
+  "dataset": {
+    "rows": 10000,
+    "columns": 14,
+    "year_values": [
+      2025
+    ],
+    "missing_cells": 0,
+    "duplicate_rows": 0,
+    "duplicate_customer_ids": 0,
+    "sha256": "31be60acb8660d5a343b85debd4ad444953305d855834ea0dd09f11c659002a2"
+  },
+  "target": {
+    "name": "Exited",
+    "churn_rate": 0.2037,
+    "positive_rows": 2037
+  },
+  "features": [
+    "CreditScore",
+    "Age",
+    "Tenure",
+    "Balance",
+    "NumOfProducts",
+    "HasCrCard",
+    "IsActiveMember",
+    "EstimatedSalary",
+    "Geography",
+    "Gender"
+  ],
+  "excluded_columns": [
+    "CustomerId",
+    "Surname",
+    "Year"
+  ],
+  "configuration": {
+    "estimator": "RandomForestClassifier",
+    "n_estimators": 400,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced_subsample",
+    "random_state": 42,
+    "n_jobs": -1,
+    "numeric_imputation": "median",
+    "categorical_imputation": "most_frequent",
+    "categorical_encoding": "OneHotEncoder(handle_unknown=ignore)"
+  },
+  "split": {
+    "strategy": "stratified 60/20/20 train/validation/test",
+    "train_rows": 6000,
+    "validation_rows": 2000,
+    "test_rows": 2000,
+    "train_random_state": 42,
+    "validation_random_state": 43,
+    "holdout_random_state": 42
+  },
+  "cross_validation": {
+    "method": "3-fold stratified ROC-AUC on training partition only",
+    "fold_scores": [
+      0.8432777924303348,
+      0.8339322223864418,
+      0.8585805867573157
+    ],
+    "mean": 0.8452635338580308,
+    "std": 0.012443586432499784
+  },
+  "threshold_selection": {
+    "method": "maximum F1 on validation partition only",
+    "selected_threshold": 0.41436592787374904,
+    "validation_metrics": {
+      "threshold": 0.41436592787374904,
+      "accuracy": 0.8635,
+      "precision_churn": 0.6726804123711341,
+      "recall_churn": 0.6412776412776413,
+      "f1_churn": 0.6566037735849056,
+      "roc_auc": 0.8815934578646444,
+      "average_precision": 0.7075116242967187,
+      "brier_score": 0.10143523725265877,
+      "confusion_matrix": {
+        "tn": 1466,
+        "fp": 127,
+        "fn": 146,
+        "tp": 261
+      }
+    }
+  },
+  "final_test": {
+    "metrics_at_validation_selected_threshold": {
+      "threshold": 0.41436592787374904,
+      "accuracy": 0.843,
+      "precision_churn": 0.6171284634760705,
+      "recall_churn": 0.601965601965602,
+      "f1_churn": 0.6094527363184079,
+      "roc_auc": 0.8585056551158246,
+      "average_precision": 0.6780023545290109,
+      "brier_score": 0.10897246389549477,
+      "confusion_matrix": {
+        "tn": 1441,
+        "fp": 152,
+        "fn": 162,
+        "tp": 245
+      }
+    },
+    "metrics_at_default_threshold_0_50": {
+      "threshold": 0.5,
+      "accuracy": 0.855,
+      "precision_churn": 0.693069306930693,
+      "recall_churn": 0.515970515970516,
+      "f1_churn": 0.5915492957746479,
+      "roc_auc": 0.8585056551158246,
+      "average_precision": 0.6780023545290109,
+      "brier_score": 0.10897246389549477,
+      "confusion_matrix": {
+        "tn": 1500,
+        "fp": 93,
+        "fn": 197,
+        "tp": 210
+      }
+    }
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "package_versions": {
+      "pandas": "2.2.3",
+      "numpy": "2.3.5",
+      "scikit-learn": "1.8.0",
+      "joblib": "1.5.3"
+    },
+    "training_seconds": 2.537
+  },
+  "artifact": {
+    "filename": "european_bank_rf400_pipeline.joblib",
+    "sha256": "d2611f5fc2a8afddf0cfd5bb6716c829e5aa8a5840f4e3a1897d6d52795c7c1a",
+    "storage": "local private runtime only; not committed to GitHub"
+  },
+  "limitations": [
+    "Single supplied retrospective dataset; not evidence of prospective performance.",
+    "Validation F1 threshold is selected on validation data; test partition used once for final evaluation.",
+    "No external temporal validation or independent institution dataset.",
+    "Not approved for automated customer decisions or production deployment."
+  ]
+}
