@@ -1647,6 +1647,79 @@ with analysis_tabs[4]:
     risk_summary = pd.DataFrame(risk_rows)
     show_table(risk_summary)
 
+    st.markdown("#### Risk benchmark & explainability")
+    portfolio_churn = float(view["Exited"].mean() * 100) if len(view) else 0.0
+    benchmark_rows = []
+    for _, risk_row in risk_summary.iterrows():
+        cohort_rate = risk_row["Observed churn (%)"]
+        gap = float(cohort_rate - portfolio_churn) if pd.notna(cohort_rate) else np.nan
+        benchmark_rows.append({
+            "Risk signal": risk_row["Risk signal"],
+            "Customers": int(risk_row["Customers"]),
+            "Observed churn (%)": cohort_rate,
+            "Portfolio churn (%)": round(portfolio_churn, 2),
+            "Gap vs portfolio (pp)": round(gap, 2) if pd.notna(gap) else np.nan,
+            "Exit concentration (%)": round(
+                float(risk_row["Exited"]) / float(view["Exited"].sum()) * 100, 2
+            ) if float(view["Exited"].sum()) > 0 else np.nan,
+        })
+    benchmark_df = pd.DataFrame(benchmark_rows).sort_values(
+        "Gap vs portfolio (pp)", ascending=False, na_position="last"
+    )
+    show_table(benchmark_df)
+    st.caption(
+        "Gap = cohort observed churn minus overall filtered-portfolio churn, in percentage points. "
+        "Exit concentration = exits in that cohort divided by all exits in the filtered view. "
+        "Because signal cohorts overlap, exit-concentration percentages are not additive."
+    )
+
+    explainability = pd.DataFrame([
+        {"Signal": "Inactive", "Transparent rule": "IsActiveMember = 0", "What it indicates": "No active-member flag in the 2025 snapshot."},
+        {"Signal": "High-balance inactive", "Transparent rule": "HighBalance = True AND IsActiveMember = 0", "What it indicates": "Upper-quartile balance cohort with inactive status."},
+        {"Signal": "Single product", "Transparent rule": "NumOfProducts = 1", "What it indicates": "One recorded product in the source snapshot."},
+        {"Signal": "Three or more products", "Transparent rule": "NumOfProducts >= 3", "What it indicates": "Three or more recorded products; review service suitability, not assumed risk."},
+        {"Signal": "Inactive + single product", "Transparent rule": "IsActiveMember = 0 AND NumOfProducts = 1", "What it indicates": "Combined disengagement and limited recorded product depth."},
+        {"Signal": "High-balance active", "Transparent rule": "HighBalance = True AND IsActiveMember = 1", "What it indicates": "Upper-quartile balance cohort with active status."},
+    ])
+    show_table(explainability)
+
+    st.markdown("#### Demographic & geographic outcome review")
+    st.caption(
+        "Descriptive outcome comparisons only. These summaries do not establish discrimination, "
+        "fairness, causality or individual-level risk; small cohorts are suppressed."
+    )
+    fairness_rows = []
+    for dimension, label in [
+        ("Geography", "Geography"),
+        ("Gender", "Gender"),
+        ("AgeGroup", "Age cohort"),
+    ]:
+        grouped = view.groupby(dimension, observed=True, dropna=False)["Exited"].agg(
+            Customers="size", Exited="sum", ChurnRate="mean"
+        ).reset_index()
+        for _, group_row in grouped.iterrows():
+            count = int(group_row["Customers"])
+            if count < 30:
+                continue
+            rate = float(group_row["ChurnRate"] * 100)
+            fairness_rows.append({
+                "Dimension": label,
+                "Cohort": str(group_row[dimension]),
+                "Customers": count,
+                "Exited": int(group_row["Exited"]),
+                "Observed churn (%)": round(rate, 2),
+                "Gap vs portfolio (pp)": round(rate - portfolio_churn, 2),
+            })
+    fairness_df = pd.DataFrame(fairness_rows)
+    if not fairness_df.empty:
+        show_table(fairness_df)
+    else:
+        st.info("No demographic or geographic cohort meets the minimum display size of 30 customers.")
+    st.caption(
+        "Age, gender and geography are shown for aggregate monitoring and research transparency only. "
+        "Do not use these group differences for eligibility, pricing, credit decisions or differential treatment."
+    )
+
     st.markdown("#### Mutually exclusive risk-flag distribution")
     flag_summary = group_table(view, "RiskFlag").rename(columns={
         "RiskFlag": "Flag category",
