@@ -6,14 +6,15 @@ on:
     paths:
       - "app.py"
       - "src/project_kpis.py"
-      - "tests/test_dashboard_acceptance.py"
       - "tests/test_project_kpis.py"
       - "tests/test_dashboard_acceptance.py"
       - ".github/workflows/kpi-tests.yml"
   pull_request:
     paths:
+      - "app.py"
       - "src/project_kpis.py"
       - "tests/test_project_kpis.py"
+      - "tests/test_dashboard_acceptance.py"
       - ".github/workflows/kpi-tests.yml"
 
 jobs:
