@@ -77,19 +77,44 @@ A validation weakness was found: the app displayed quality checks but could cont
 
 The updated `prepare()` now stops analysis when the source contains missing cells, duplicate rows, duplicate customer IDs, a non-2025 year, invalid binary values, or non-numeric/non-finite numeric values. The updated file was fetched from GitHub and the inserted checks were verified.
 
-## 4. KPI coverage still requiring specification
+## 4. KPI operational definitions and recomputed results
 
-The dashboard currently calculates or displays related measures, but the repository search did not locate authoritative formulas for all five named project KPIs. No formula has been invented.
+The supplied project document names each KPI and describes its purpose, but it does not specify a complete mathematical formula for every KPI. To make the dashboard measurable without misrepresenting the source document, the following explicit operational definitions are used in the dashboard. These are implementation definitions, not verbatim formulas supplied by the project document.
 
-| Required KPI | Current dashboard status |
-|---|---|
-| Engagement Retention Ratio | Related retention and activity cohort rates are shown; exact named KPI formula is not established |
-| Product Depth Index | Mean product count is calculated (1.53); named KPI definition is not established |
-| High-Balance Disengagement Rate | Calculated as high-balance inactive / all high-balance customers; 49.88% |
-| Credit Card Stickiness Score | Card ownership and churn cohorts are shown; stickiness formula is not established |
-| Relationship Strength Index | RSI is calculated as 60 × IsActiveMember + 10 × NumOfProducts; historical segment thresholds remain unavailable |
+| Required KPI | Dashboard operational definition | Full-dataset result |
+|---|---|---:|
+| Engagement Retention Ratio | Active-customer retention rate ÷ inactive-customer retention rate | 1.172 |
+| Product Depth Index | Mean product count among retained customers ÷ mean product count among exited customers | 1.047 |
+| High-Balance Disengagement Rate | Inactive customers in the upper balance quartile ÷ all customers in the upper balance quartile | 49.88% |
+| Credit Card Stickiness Score | Card-owner retention rate minus non-owner retention rate, in percentage points | +0.63 pp |
+| Relationship Strength Index | 60 × IsActiveMember + 10 × NumOfProducts; report the population mean | 46.21 |
 
-## 5. QA limitations and next work
+Supporting values:
+- Active retention: 85.73%; inactive retention: 73.15%.
+- Mean products among retained customers: 1.5443; among exited customers: 1.4752.
+- Card-owner retention: 79.82%; non-owner retention: 79.19%.
+- RSI is a transparent proxy, not a validated retention probability. Historical RSI segment thresholds remain unavailable.
+- Product Depth Index is a population-level ratio and should be read alongside the product-count cohort churn table: the 3- and 4-product cohorts are small and have high observed churn. The ratio does not establish that adding products causes retention.
+- Card ownership is not card usage; the source has no card transaction history.
+
+## 5. Project requirement implementation update
+
+The dashboard now includes the four named core modules:
+1. Engagement vs churn overview.
+2. Product utilization impact analysis.
+3. High-value disengaged customer detector.
+4. Retention strength scoring panels.
+
+It also includes the specified user controls:
+- Engagement profile filter.
+- Product count range slider.
+- Minimum balance threshold slider.
+- Minimum estimated salary threshold slider.
+- Geography filter retained as an additional segmentation control.
+
+The code was committed as `8b7839f4a9be2bac7fd2957ba4978c29ee754b51` and fetched back from GitHub to verify the module and filter labels.
+
+## 6. QA limitations and next work
 
 - This was a data-level recomputation and static source review, not a live Streamlit browser session.
 - Streamlit is not installed in the current analysis runtime, so interactive desktop/mobile rendering and app startup were not executed.
@@ -98,6 +123,6 @@ The dashboard currently calculates or displays related measures, but the reposit
 - The five named KPI definitions should be taken from the original approved project instructions before implementing any missing formula.
 - No ML model, deployment, or production approval is claimed by this QA report.
 
-## 6. Conclusion
+## 7. Conclusion
 
 The uploaded 2025 source passed the inspected structural and quality checks. Core churn, retention, geography, activity, product-count, high-balance and RSI aggregate calculations were independently recomputed and matched the recorded values. The dashboard's source validation was hardened. The project is **not yet fully QA-approved**: exact KPI specifications and live visual/runtime testing remain open.
