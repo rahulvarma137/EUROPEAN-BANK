@@ -66,13 +66,14 @@ def render_research_intelligence():
         "statistical evidence, model experiments, governance and documented project work."
     )
 
-    research_tabs = st.tabs([
-        "Instructions & Advanced Work",
-        "Data & Feature Engineering",
-        "Statistical Evidence",
-        "Machine Learning & Governance",
-        "Project Journey & Evidence",
-    ])
+    # Report chapters are stacked vertically for natural top-to-bottom reading.
+    research_tabs = [
+        st.expander("01 · Instructions & Advanced Work", expanded=True),
+        st.expander("02 · Data & Feature Engineering", expanded=False),
+        st.expander("03 · Statistical Evidence", expanded=False),
+        st.expander("04 · Machine Learning & Governance", expanded=False),
+        st.expander("05 · Project Journey & Evidence", expanded=False),
+    ]
 
     with research_tabs[0]:
         st.subheader("Original Instructions + Advanced Work in One Place")
