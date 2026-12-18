@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.data_pipeline import prepare
 from src.theme import apply_theme
@@ -157,6 +158,17 @@ def yes_no(value):
 def money(value):
     return f"€{float(value):,.2f}"
 
+st.markdown("""
+<style>
+@media print {
+  [data-testid="stSidebar"], header, footer, [data-testid="stToolbar"],
+  [data-testid="stHeaderActionElements"], button, input, .stFileUploader,
+  [data-testid="stForm"] { display: none !important; }
+  .block-container { max-width: 100% !important; padding: 0.5rem !important; }
+  body { background: white !important; color: black !important; }
+}
+</style>
+""", unsafe_allow_html=True)
 st.markdown("---")
 st.markdown(
     f'<div class="eb-eyebrow">EXACT SOURCE MATCH · CUSTOMER ID {int(customer["CustomerId"])}</div>'
@@ -240,16 +252,120 @@ action_plan = pd.DataFrame(
 )
 st.dataframe(action_plan, hide_index=True, use_container_width=True)
 
+
+st.markdown("### 09 · 50-point measurable customer intelligence")
+cohort = source.copy()
+idx = matched.index[0]
+
+def pct_rank(column):
+    return float(cohort[column].rank(pct=True, method="average").loc[idx] * 100)
+
+def cohort_stats(mask):
+    group = cohort.loc[mask]
+    if group.empty:
+        return 0, float("nan")
+    return int(len(group)), float(group["Exited"].mean() * 100)
+
+def fmt_pct(value):
+    return "Not measurable" if pd.isna(value) else f"{value:.2f}%"
+
+geo_n, geo_churn = cohort_stats(cohort["Geography"].eq(customer["Geography"]))
+gender_n, gender_churn = cohort_stats(cohort["Gender"].eq(customer["Gender"]))
+age_n, age_churn = cohort_stats(derived["AgeGroup"].eq(derived_row["AgeGroup"]))
+product_n, product_churn = cohort_stats(cohort["NumOfProducts"].eq(customer["NumOfProducts"]))
+active_n, active_churn = cohort_stats(cohort["IsActiveMember"].eq(customer["IsActiveMember"]))
+overall_churn = float(cohort["Exited"].mean() * 100)
+balance_mean = float(cohort["Balance"].mean())
+salary_mean = float(cohort["EstimatedSalary"].mean())
+credit_mean = float(cohort["CreditScore"].mean())
+tenure_mean = float(cohort["Tenure"].mean())
+products_mean = float(cohort["NumOfProducts"].mean())
+rsi_pct = float(derived["RSI"].rank(pct=True, method="average").loc[idx] * 100)
+engagement_pct = float(derived["EngagementScore"].rank(pct=True, method="average").loc[idx] * 100)
+value_pct = float(derived["FinancialValueScore"].rank(pct=True, method="average").loc[idx] * 100)
+balance_ratio = (float(customer["Balance"]) / float(customer["EstimatedSalary"]) * 100) if float(customer["EstimatedSalary"]) else float("nan")
+product_max = float(cohort["NumOfProducts"].max())
+product_capacity = float(customer["NumOfProducts"]) / product_max * 100 if product_max else float("nan")
+
+metrics_50 = [
+    ("01", "Customer ID", str(int(customer["CustomerId"])), "Exact source identifier"),
+    ("02", "Surname", str(customer["Surname"]), "Original CSV"),
+    ("03", "Record year", str(int(customer["Year"])), "Calendar year"),
+    ("04", "Geography", str(customer["Geography"]), "Original CSV"),
+    ("05", "Gender", str(customer["Gender"]), "Original CSV"),
+    ("06", "Age", f"{int(customer['Age'])} years", "Years"),
+    ("07", "Age group", str(derived_row["AgeGroup"]), "Project age bands"),
+    ("08", "Tenure", f"{int(customer['Tenure'])} years", "Years"),
+    ("09", "Tenure percentile", fmt_pct(pct_rank("Tenure")), "Percentile in 10,000-customer cohort"),
+    ("10", "Credit score", f"{int(customer['CreditScore'])}", "Source score"),
+    ("11", "Credit score percentile", fmt_pct(pct_rank("CreditScore")), "Percentile in cohort"),
+    ("12", "Account balance", money(customer["Balance"]), "Source currency units"),
+    ("13", "Balance percentile", fmt_pct(pct_rank("Balance")), "Percentile in cohort"),
+    ("14", "Estimated salary", money(customer["EstimatedSalary"]), "Source currency units"),
+    ("15", "Salary percentile", fmt_pct(pct_rank("EstimatedSalary")), "Percentile in cohort"),
+    ("16", "Number of products", str(int(customer["NumOfProducts"])), "Products"),
+    ("17", "Product depth", str(derived_row["ProductDepth"]), "Project classification"),
+    ("18", "Product-count percentile", fmt_pct(pct_rank("NumOfProducts")), "Percentile in cohort"),
+    ("19", "Credit card", yes_no(customer["HasCrCard"]), "Source 0/1 field"),
+    ("20", "Active member", yes_no(customer["IsActiveMember"]), "Source 0/1 field"),
+    ("21", "Exited label", str(int(customer["Exited"])), "Source 0/1 field"),
+    ("22", "Historical outcome", str(derived_row["ExitStatus"]), "Historical, not forecast"),
+    ("23", "Activity status", str(derived_row["ActivityStatus"]), "Project classification"),
+    ("24", "Financial Value Score", f"{float(derived_row['FinancialValueScore']):.4f}", "50% balance rank + 30% salary rank + 20% credit-score rank"),
+    ("25", "Customer value segment", str(derived_row["CustomerValueSegment"]), "Dataset quartile segment"),
+    ("26", "Financial value percentile", fmt_pct(value_pct), "Rank of Financial Value Score"),
+    ("27", "Relationship Strength Index", f"{float(derived_row['RSI']):.1f}", "60 × active + 10 × product count"),
+    ("28", "RSI percentile", fmt_pct(rsi_pct), "Percentile in cohort"),
+    ("29", "Engagement Score", f"{float(derived_row['EngagementScore']):.1f}", "50 × active + 10 × min(products,3) + 2 × tenure"),
+    ("30", "Engagement percentile", fmt_pct(engagement_pct), "Percentile in cohort"),
+    ("31", "High-balance threshold", money(balance_q75), "Cohort 75th percentile"),
+    ("32", "High-balance flag", "Yes" if bool(derived_row["HighBalance"]) else "No", "Balance ≥ cohort 75th percentile"),
+    ("33", "Rule-based risk flag", str(derived_row["RiskFlag"]), "Priority rule, not validated probability"),
+    ("34", "Geography cohort size", f"{geo_n:,}", "Customers in same geography"),
+    ("35", "Geography churn rate", fmt_pct(geo_churn), "Exited share in same geography"),
+    ("36", "Gender cohort size", f"{gender_n:,}", "Customers in same gender group"),
+    ("37", "Gender churn rate", fmt_pct(gender_churn), "Exited share in same gender group"),
+    ("38", "Age-group cohort size", f"{age_n:,}", "Customers in same age band"),
+    ("39", "Age-group churn rate", fmt_pct(age_churn), "Exited share in same age band"),
+    ("40", "Product cohort size", f"{product_n:,}", "Customers with same product count"),
+    ("41", "Product cohort churn rate", fmt_pct(product_churn), "Exited share with same product count"),
+    ("42", "Activity cohort size", f"{active_n:,}", "Customers with same activity flag"),
+    ("43", "Activity cohort churn rate", fmt_pct(active_churn), "Exited share with same activity flag"),
+    ("44", "Overall cohort churn rate", fmt_pct(overall_churn), "Exited share across full cohort"),
+    ("45", "Overall cohort retention", fmt_pct(100-overall_churn), "1 − overall churn rate"),
+    ("46", "Balance vs cohort mean", money(float(customer["Balance"])-balance_mean), "Customer balance minus cohort mean"),
+    ("47", "Salary vs cohort mean", money(float(customer["EstimatedSalary"])-salary_mean), "Customer salary minus cohort mean"),
+    ("48", "Credit score vs cohort mean", f"{float(customer['CreditScore'])-credit_mean:+.2f}", "Customer score minus cohort mean"),
+    ("49", "Tenure vs cohort mean", f"{float(customer['Tenure'])-tenure_mean:+.2f} years", "Customer tenure minus cohort mean"),
+    ("50", "Product count vs cohort mean", f"{float(customer['NumOfProducts'])-products_mean:+.2f}", "Customer product count minus cohort mean"),
+]
+st.caption("All cohort measurements are calculated from the currently uploaded, validated source file. Percentiles show relative position, not quality grades or approval decisions.")
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("Financial Value", f"{float(derived_row['FinancialValueScore']):.3f}")
+k2.metric("Engagement", f"{float(derived_row['EngagementScore']):.0f}")
+k3.metric("RSI", f"{float(derived_row['RSI']):.0f}")
+k4.metric("Value percentile", f"{value_pct:.1f}%")
+metrics_df = pd.DataFrame(metrics_50, columns=["#", "KPI / Resume point", "Measured result", "Measurement / basis"])
+st.dataframe(metrics_df, hide_index=True, use_container_width=True, height=1050)
+
+st.markdown("### 10 · Cohort benchmark and measurement")
+benchmark = pd.DataFrame([
+    ("Geography", str(customer["Geography"]), geo_n, fmt_pct(geo_churn)),
+    ("Gender", str(customer["Gender"]), gender_n, fmt_pct(gender_churn)),
+    ("Age group", str(derived_row["AgeGroup"]), age_n, fmt_pct(age_churn)),
+    ("Product count", str(int(customer["NumOfProducts"])), product_n, fmt_pct(product_churn)),
+    ("Activity status", str(derived_row["ActivityStatus"]), active_n, fmt_pct(active_churn)),
+    ("Entire cohort", "All customers", len(cohort), fmt_pct(overall_churn)),
+], columns=["Benchmark group", "Customer's group", "Group size", "Historical churn rate"])
+st.dataframe(benchmark, hide_index=True, use_container_width=True)
+
+st.markdown("### 11 · Print-only customer resume")
+st.caption("This dossier is read-only. No customer fields can be edited, updated or deleted here.")
+if st.button("Print / Save as PDF", type="primary", use_container_width=True):
+    components.html("<script>window.parent.print();</script>", height=0)
+
 st.markdown("### 09 · Complete source record")
 st.dataframe(matched[REQUIRED_COLUMNS], hide_index=True, use_container_width=True)
-csv_bytes = matched[REQUIRED_COLUMNS].to_csv(index=False).encode("utf-8-sig")
-st.download_button(
-    "Download this customer profile · CSV",
-    data=csv_bytes,
-    file_name=f"customer_{int(customer['CustomerId'])}_profile.csv",
-    mime="text/csv",
-    use_container_width=True,
-)
 
 st.caption(
     "Method note: CustomerId lookup is exact and unique against the uploaded original CSV. "
