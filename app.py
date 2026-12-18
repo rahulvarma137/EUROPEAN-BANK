@@ -120,7 +120,7 @@ def show_chart(fig, **kwargs):
                         line=dict(color=color) if color else None,
                         marker=dict(color=color) if color else None,
                     ))
-        display_fig.update_layout(fig.layout)
+        display_fig.update_layout(fig.to_dict().get("layout", {}))
         if not display_fig.data:
             display_fig = fig
     st.plotly_chart(display_fig, use_container_width=True,
