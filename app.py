@@ -438,6 +438,43 @@ st.markdown("### 16-Point Analytical Detail")
 st.caption("Browse the full analysis through five focused areas. All 16 points remain available and respond to the shared filters above.")
 analysis_tabs = st.tabs(["01 - Customer & Retention", "02 - Customer Segments", "03 - Engagement & Products", "04 - Financial & Value", "05 - Risk & Strategy"])
 with analysis_tabs[0]:
+    st.markdown("### Customer & Retention Intelligence")
+    st.caption("Portfolio-level retention signals and cohort comparisons for the selected geography and shared filters.")
+
+    retained_view = int((view["Exited"] == 0).sum())
+    exited_view = int(view["Exited"].sum())
+    retention_view = float((view["Exited"] == 0).mean() * 100) if len(view) else np.nan
+    churn_view = float(view["Exited"].mean() * 100) if len(view) else np.nan
+    r1, r2, r3, r4 = st.columns(4)
+    r1.metric("Customers analysed", f"{len(view):,}")
+    r2.metric("Retained customers", f"{retained_view:,}")
+    r3.metric("Retention rate", f"{retention_view:.2f}%" if pd.notna(retention_view) else "N/A")
+    r4.metric("Churn rate", f"{churn_view:.2f}%" if pd.notna(churn_view) else "N/A")
+
+    activity_retention = group_table(view, "ActivityStatus")
+    geography_retention = group_table(view, "Geography")
+    age_retention = group_table(view, "AgeGroup")
+    cohort_left, cohort_right = st.columns(2)
+    with cohort_left:
+        st.markdown("**Retention by engagement status**")
+        show_table(activity_retention[["ActivityStatus", "Customers", "Retained", "ExitedCustomers", "ChurnRate"]]
+                   .rename(columns={"ActivityStatus": "Engagement", "ExitedCustomers": "Exited", "ChurnRate": "Churn (%)"}))
+        chart_group(activity_retention, "ActivityStatus", "Customer count and churn by activity")
+    with cohort_right:
+        st.markdown("**Retention by age cohort**")
+        show_table(age_retention[["AgeGroup", "Customers", "Retained", "ExitedCustomers", "ChurnRate"]]
+                   .rename(columns={"AgeGroup": "Age cohort", "ExitedCustomers": "Exited", "ChurnRate": "Churn (%)"}))
+        chart_group(age_retention, "AgeGroup", "Customer count and churn by age cohort")
+
+    if not geography_retention.empty:
+        highest_churn_country = geography_retention.sort_values(["ChurnRate", "Customers"], ascending=[False, False]).iloc[0]
+        st.info(
+            f"Highest observed country churn in this view: {highest_churn_country['Geography']} "
+            f"({highest_churn_country['ChurnRate']:.2f}% across {int(highest_churn_country['Customers']):,} customers). "
+            "This is a descriptive cohort signal, not an explanation of customer behaviour."
+        )
+    st.caption("Retention = customers with Exited=0 ÷ customers analysed. Churn = customers with Exited=1 ÷ customers analysed. Cohort rates should be read with their customer counts.")
+
     # 01 Customer Overview
     def overview_extra():
         a,b,c = st.columns(3)
