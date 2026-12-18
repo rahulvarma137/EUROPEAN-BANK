@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 
-def calculate_project_kpis(df: pd.DataFrame) -> dict[str, float]:
+def calculate_project_kpis(\n    df: pd.DataFrame, reference_df: pd.DataFrame | None = None\n) -> dict[str, float]:
     """Calculate five documented-project KPIs using explicit operational definitions.
 
     Definitions:
