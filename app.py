@@ -427,6 +427,55 @@ else:
         st.caption("Use the matching country tab below to explore engagement and product details.")
 st.markdown("---")
 
+# Executive comparison desk for the selected European country portfolios.
+st.markdown("### Country Performance Comparison")
+st.caption("Compare customer scale, retention and observed churn across the countries currently represented by the active filters.")
+comparison_data = country_brief.copy()
+if comparison_data.empty:
+    st.info("No country data is available for the current portfolio filters.")
+else:
+    comparison_data["RetentionRate"] = (
+        comparison_data["Retained"] / comparison_data["Customers"] * 100
+    )
+    comparison_left, comparison_right = st.columns(2)
+    with comparison_left:
+        churn_fig = px.bar(
+            comparison_data.sort_values("ChurnRate", ascending=True),
+            x="ChurnRate", y="Geography", orientation="h",
+            text="ChurnRate", color="ChurnRate",
+            color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
+            title="Observed churn rate by country",
+            hover_data={"Customers": True, "ExitedCustomers": True, "ChurnRate": ":.2f"},
+        )
+        churn_fig.update_traces(texttemplate="%{text:.2f}%", textposition="outside", cliponaxis=False)
+        churn_fig.update_layout(
+            xaxis_title="Churn rate (%)", yaxis_title="",
+            margin=dict(l=10, r=25, t=55, b=10), coloraxis_showscale=False,
+            xaxis_range=[0, max(10, float(comparison_data["ChurnRate"].max()) * 1.2)],
+        )
+        st.plotly_chart(apply_plotly_theme(churn_fig), use_container_width=True,
+                        config={"displayModeBar": False})
+    with comparison_right:
+        volume_fig = px.bar(
+            comparison_data.sort_values("Customers", ascending=True),
+            x="Customers", y="Geography", orientation="h",
+            text="Customers", color="Geography",
+            color_discrete_sequence=["#F9A8D4", "#F472B6", "#BE185D"],
+            title="Customer portfolio size by country",
+            hover_data={"Retained": True, "ExitedCustomers": True},
+        )
+        volume_fig.update_traces(texttemplate="%{text:,.0f}", textposition="outside", cliponaxis=False)
+        volume_fig.update_layout(
+            xaxis_title="Customers", yaxis_title="",
+            margin=dict(l=10, r=25, t=55, b=10),
+        )
+        st.plotly_chart(apply_plotly_theme(volume_fig), use_container_width=True,
+                        config={"displayModeBar": False})
+    comparison_table = comparison_data[[
+        "Geography", "Customers", "Retained", "ExitedCustomers", "RetentionRate", "ChurnRate"
+    ]].rename(columns={"RetentionRate": "RetentionRatePct", "ChurnRate": "ChurnRatePct"})
+    show_table(comparison_table.round({"RetentionRatePct": 2, "ChurnRatePct": 2}))
+
 # Country Banking Rooms: focused views for the three markets in this portfolio.
 st.markdown("### Country Banking Rooms")
 st.caption("Country-level relationship intelligence for France, Germany and Spain. Results follow the active portfolio filters.")
