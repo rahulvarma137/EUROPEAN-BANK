@@ -413,6 +413,65 @@ def apply_theme() -> None:
             font-size: clamp(1.35rem, 3vw, 2rem);
             letter-spacing: .16em;
         }
+        /* Signature intro: the bank name is written into view with metallic 3D depth. */
+        .eb-bankbar-main > div {
+            position: relative;
+            z-index: 2;
+        }
+        .eb-bankbar-main .eb-bankbar-brand {
+            display: inline-block;
+            transform-origin: left center;
+            backface-visibility: hidden;
+            animation: eb-brand-write 2.35s cubic-bezier(.18,.78,.22,1) both;
+            text-shadow: 0 1px 0 rgba(255,255,255,.22), 0 3px 0 rgba(131,24,67,.72),
+                         0 6px 14px rgba(0,0,0,.62), 0 0 22px rgba(244,114,182,.32);
+        }
+        @keyframes eb-brand-write {
+            0% {
+                opacity: 0;
+                clip-path: inset(0 100% 0 0);
+                transform: perspective(650px) rotateX(58deg) translateY(10px) translateZ(-28px);
+                filter: blur(5px) brightness(1.8);
+                letter-spacing: .28em;
+            }
+            58% {
+                opacity: 1;
+                clip-path: inset(0 0 0 0);
+                transform: perspective(650px) rotateX(-9deg) translateY(-2px) translateZ(10px);
+                filter: blur(0) brightness(1.45);
+            }
+            78% { transform: perspective(650px) rotateX(3deg) translateY(1px) translateZ(3px); }
+            100% {
+                opacity: 1;
+                clip-path: inset(0 0 0 0);
+                transform: perspective(650px) rotateX(0) translateY(0) translateZ(0);
+                filter: blur(0) brightness(1);
+                letter-spacing: .16em;
+            }
+        }
+        /* A thin laser scans the glass header and blinks like a live security beam. */
+        .eb-bankbar-main::after {
+            content: "";
+            position: absolute;
+            z-index: 1;
+            top: 9%;
+            bottom: 9%;
+            left: -2%;
+            width: 2px;
+            border-radius: 50%;
+            pointer-events: none;
+            background: linear-gradient(180deg, transparent, #FFF1F7 14%, #F472B6 48%, #FFF1F7 84%, transparent);
+            box-shadow: 0 0 5px #FFF1F7, 0 0 12px #F472B6, 0 0 25px rgba(244,114,182,.95);
+            animation: eb-header-laser 5.2s linear infinite;
+        }
+        @keyframes eb-header-laser {
+            0%, 5% { left: -2%; opacity: 0; }
+            8% { opacity: 1; }
+            12%, 16%, 20% { opacity: .22; }
+            14%, 18%, 24% { opacity: 1; }
+            58% { left: 101%; opacity: .95; }
+            62%, 100% { left: 101%; opacity: 0; }
+        }
         .eb-bankbar-main .eb-bankbar-sub {
             font-size: .72rem;
             margin-top: .35rem;
