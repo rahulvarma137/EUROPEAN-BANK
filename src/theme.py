@@ -335,7 +335,18 @@ def apply_theme() -> None:
             color: var(--eb-pearl);
         }
         a { color: var(--eb-rose) !important; }
-        /* Hide Streamlit's side panel completely; use the in-page bank navigation instead. */
+        /* Remove Streamlit's default black top strip, toolbar and status chrome. */
+        [data-testid="stHeader"],
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        [data-testid="stStatusWidget"],
+        #MainMenu,
+        footer {
+            display: none !important;
+            height: 0 !important;
+            visibility: hidden !important;
+        }
+                /* Hide Streamlit's side panel completely; use the in-page bank navigation instead. */
         [data-testid="stSidebar"],
         [data-testid="stSidebarCollapsedControl"],
         [data-testid="stSidebarNav"] {
