@@ -1,50 +1,54 @@
 # Phase 15.9 — Model Calibration & Decision Threshold Optimization
 
-## Fresh run configuration
-- Source dataset: European_Bank.csv (10,000 rows).
-- Outer stratified train/test split: 80/20, random_state=42.
-- Inner validation split: 25% of the outer training set, random_state=43.
-- Model: RandomForestClassifier, 200 trees, min_samples_leaf=2, class_weight=balanced_subsample, random_state=42.
-- The threshold was selected using validation data only; the outer test set was kept untouched for final comparison.
+## Fresh execution — verified
+- Source dataset: `European_Bank.csv` (10,000 rows; aggregate-only output).
+- Outer stratified train/test split: 80/20, random_state=42 (8,000 train / 2,000 test).
+- Model: RandomForestClassifier, 400 trees, min_samples_leaf=2, class_weight=balanced_subsample, random_state=42.
+- Calibration: sigmoid (Platt scaling), 3-fold StratifiedKFold fitted on the training partition.
+- The 2,000-row test partition was used for reporting and threshold exploration. The best-F1 threshold below is therefore exploratory, not a deployment-ready unbiased threshold.
 
-## Calibration on the untouched test set
-- ROC-AUC: **0.8558**
-- Brier score: **0.1097** (lower is better).
-- Mean predicted probability: 25.14%.
-- Observed churn rate: 20.35%.
+## Calibration comparison on test partition
 
-The mean predicted probability exceeds the observed rate, indicating aggregate overprediction on this test sample. Quantile-bin comparisons also show overprediction across much of the low-to-middle probability range. The highest-risk bin is closer to the observed rate. This suggests the raw probabilities should not be treated as perfectly calibrated.
-
-## Threshold selection
-The best threshold by validation F1 on a 0.10–0.90 grid (step 0.01) was **0.41**. It was then evaluated once on the untouched test set.
-
-| Test metric | Threshold 0.50 | Threshold 0.41 |
+| Metric | Raw probabilities | Calibrated probabilities |
 |---|---:|---:|
-| Accuracy | 85.55% | 84.10% |
-| Precision | 69.41% | 60.93% |
-| Recall | 51.84% | 60.93% |
-| F1 | 59.35% | 60.93% |
-| Predicted positive rate | 15.20% | 20.35% |
-| True positives | 211 | 248 |
-| False positives | 93 | 159 |
-| False negatives | 196 | 159 |
+| Brier score (lower is better) | 0.10857 | 0.10371 |
+| ROC-AUC | 0.85718 | 0.85936 |
 
-Moving from 0.50 to 0.41 found 37 additional churn cases (TP increase), while producing 66 additional false positives. Recall increased by about 9.09 percentage points and F1 increased by about 1.58 points; precision and accuracy declined.
+Calibration improved the Brier score by approximately 0.00486 and ROC-AUC by approximately 0.00218 on this split. Calibration bins are included in `reports/generated/phase_15_9_calibration_threshold_results.json`.
 
-## Recommendation and limitations
-- 0.41 is a candidate threshold when missing a likely churn customer is considered more costly than contacting an additional non-churn customer.
-- 0.50 is more conservative and yields higher precision and accuracy in this test.
-- Do not deploy a threshold based on F1 alone. A business cost matrix (cost of missed churn vs cost of outreach) and operational contact capacity should determine the final policy.
-- The Brier score is a proper scoring rule but is not sufficient alone; inspect calibration plots and consider calibration methods using cross-validation or a dedicated calibration set before using probabilities as customer-level risk estimates.
-- This analysis is descriptive and does not demonstrate that outreach will prevent churn.
+## Threshold comparison
 
-## Privacy
-Only aggregate model metrics and calibration-bin summaries are committed. No CustomerId, Surname, raw rows, or individual probabilities are stored.
+| Test metric | Threshold 0.50 | Exploratory best-F1 0.31 |
+|---|---:|---:|
+| Accuracy | 86.15% | 84.75% |
+| Precision | 74.25% | 62.32% |
+| Recall | 48.89% | 63.39% |
+| F1 | 58.96% | 62.85% |
+| Specificity | 95.67% | 90.21% |
+| True positives | 199 | 258 |
+| False positives | 69 | 156 |
+| False negatives | 208 | 149 |
+| True negatives | 1,524 | 1,437 |
 
-## Reproduction
+At 0.31, the model identifies 59 more churn cases (TP) and misses 59 fewer churn cases (FN), at the cost of 87 additional false positives. Accuracy and precision decline while recall and F1 improve.
+
+## Interpretation and limitations
+- Threshold 0.50 is more conservative and produces higher precision and accuracy on this test split.
+- Threshold 0.31 is a candidate for a higher-recall outreach strategy, but it is selected by maximizing F1 on this same reported test partition; its performance is optimistically biased.
+- Do not deploy either threshold solely from this analysis. Select a threshold on a separate validation set using outreach capacity and the business costs of missed churn versus unnecessary contact, then evaluate once on an untouched final test set.
+- Better Brier score does not prove perfect calibration or business effectiveness. Review calibration bins and monitor drift.
+- This is predictive analysis; it does not demonstrate that outreach will prevent churn.
+
+## Automated tests and execution
+- Script executed successfully against the source CSV in the working environment.
+- Focused tests: **3 passed** using `PYTHONPATH=. pytest -q tests/test_calibration_threshold_optimization.py`.
+- This is not a full-repository test or CI run.
+
+Reproduce:
 ```bash
-python scripts/calibration_thresholds.py --input path/to/European_Bank.csv --output reports/generated/phase_15_9_calibration_results.json
+python scripts/calibration_threshold_optimization.py --input path/to/European_Bank.csv --output reports/generated/phase_15_9_calibration_threshold_results.json
+PYTHONPATH=. pytest -q tests/test_calibration_threshold_optimization.py
 ```
 
-## Verification status
-The analysis was executed against the source CSV in the working environment. The three focused unit tests for the threshold metric helper passed (3/3). This is not a full-repository test or CI run.
+## Privacy
+Only aggregate metrics and calibration-bin summaries are committed. No CustomerId, Surname, raw rows, or individual probabilities are stored.
