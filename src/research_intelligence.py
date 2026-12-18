@@ -2,10 +2,17 @@
 from __future__ import annotations
 
 import json
+import io
+import html
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +33,30 @@ def _metric_row(items):
     for col, (label, value) in zip(cols, items):
         col.metric(label, value)
 
+
+_REPORT_TABLE_COUNTER = 0
+
+def show_report_table(data, **kwargs):
+    """Display a report table with per-table CSV and Excel downloads."""
+    global _REPORT_TABLE_COUNTER
+    _REPORT_TABLE_COUNTER += 1
+    table_id = f"research_table_{_REPORT_TABLE_COUNTER}"
+    st.dataframe(data, **kwargs)
+    if isinstance(data, pd.DataFrame) and not data.empty:
+        csv_data = data.to_csv(index=False).encode("utf-8-sig")
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
+            data.to_excel(writer, index=False, sheet_name="Table")
+        left, right = st.columns(2)
+        with left:
+            st.download_button("Download table · CSV", csv_data,
+                file_name=f"{table_id}.csv", mime="text/csv",
+                key=f"{table_id}_csv", use_container_width=True)
+        with right:
+            st.download_button("Download table · Excel", excel_buffer.getvalue(),
+                file_name=f"{table_id}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key=f"{table_id}_xlsx", use_container_width=True)
 
 def render_research_intelligence():
     st.divider()
@@ -349,3 +380,96 @@ def render_research_intelligence():
             "Phase labels summarize the repository's Phase 15 audit sequence; they do not imply that "
             "every workstream is fully signed off. Refer to each linked repository document for its exact scope."
         )
+
+    st.divider()
+    st.subheader("Complete Project Report — View & Download")
+    st.caption(
+        "One consolidated research pack: project instructions, advanced work, feature engineering, "
+        "all dashboard formulas, statistical/ML metric definitions, output-to-formula map and project phases."
+    )
+    report_frames = {}
+    candidate_frames = [
+        ("Instructions", "instruction_matrix", ["Original project instruction", "Advanced work beyond the instruction", "Repository evidence", "Status / limitation"]),
+        ("Formula Library", "formula_rows", ["Metric / feature", "Formula / rule"]),
+        ("Research Formulas", "research_formulas", ["Method / metric", "Formula / definition"]),
+        ("Dashboard Formula Map", "dashboard_map", ["Dashboard section", "Displayed outputs", "Calculation used"]),
+        ("Research Questions", "questions", ["ID", "Research question"]),
+        ("Feature Engineering", "features", ["Derived feature", "Operational definition", "Interpretation / limitation"]),
+        ("Project KPIs", "kpis", ["KPI", "Operational definition", "Full-dataset reference"]),
+        ("Project Phases", "phases", ["Phase", "Workstream", "Evidence status"]),
+    ]
+    local_values = locals()
+    for sheet_name, variable_name, columns in candidate_frames:
+        rows = local_values.get(variable_name)
+        if rows is not None:
+            report_frames[sheet_name] = pd.DataFrame(rows, columns=columns)
+
+    dashboard_pack = st.session_state.get("eb_current_view_report", {})
+    for sheet_name, frame in dashboard_pack.items():
+        if isinstance(frame, pd.DataFrame):
+            report_frames[sheet_name[:31]] = frame.copy()
+
+    workbook_buffer = io.BytesIO()
+    with pd.ExcelWriter(workbook_buffer, engine="openpyxl") as writer:
+        for sheet_name, frame in report_frames.items():
+            frame.to_excel(writer, index=False, sheet_name=sheet_name[:31])
+    pdf_buffer = io.BytesIO()
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle("ReportTitle", parent=styles["Title"], textColor=colors.HexColor("#831843"), fontSize=19, leading=23)
+    heading_style = ParagraphStyle("ReportHeading", parent=styles["Heading2"], textColor=colors.HexColor("#831843"), fontSize=11, leading=14, spaceBefore=9, spaceAfter=5)
+    cell_style = ParagraphStyle("ReportCell", parent=styles["BodyText"], fontSize=6.5, leading=8)
+    story = [
+        Paragraph("EUROPEAN BANK — CUSTOMER RETENTION INTELLIGENCE", title_style),
+        Paragraph("Complete Project Research, Formula & Methodology Report", styles["Heading2"]),
+        Spacer(1, 5*mm),
+        Paragraph("Reporting period: 2025 | Dataset: 10,000 de-identified customer records | Educational analytics demonstration.", styles["BodyText"]),
+        Paragraph("Scope note: retrospective associations are not causal findings. FinancialValueScore, RSI and EngagementScore are exploratory proxies; model experiments are not production-approved.", styles["BodyText"]),
+        Spacer(1, 4*mm),
+    ]
+    for sheet_name, frame in report_frames.items():
+        story.append(Paragraph(html.escape(sheet_name), heading_style))
+        if frame.empty:
+            story.append(Paragraph("No rows available.", styles["BodyText"]))
+            continue
+        headers = [Paragraph(html.escape(str(col)), cell_style) for col in frame.columns]
+        rows = [headers]
+        for row in frame.head(120).itertuples(index=False, name=None):
+            rows.append([Paragraph(html.escape(str(value)), cell_style) for value in row])
+        widths = [landscape(A4)[0] / max(1, len(frame.columns))] * len(frame.columns)
+        tbl = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
+        tbl.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#831843")),
+            ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+            ("GRID", (0,0), (-1,-1), .25, colors.HexColor("#D6B7C7")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.HexColor("#FFF1F7"), colors.white]),
+            ("VALIGN", (0,0), (-1,-1), "TOP"),
+            ("LEFTPADDING", (0,0), (-1,-1), 3),
+            ("RIGHTPADDING", (0,0), (-1,-1), 3),
+            ("TOPPADDING", (0,0), (-1,-1), 3),
+            ("BOTTOMPADDING", (0,0), (-1,-1), 3),
+        ]))
+        story.append(tbl)
+        story.append(Spacer(1, 4*mm))
+    SimpleDocTemplate(pdf_buffer, pagesize=landscape(A4), rightMargin=10*mm,
+        leftMargin=10*mm, topMargin=10*mm, bottomMargin=10*mm).build(story)
+
+    report_left, report_right = st.columns(2)
+    with report_left:
+        st.download_button(
+            "Download complete report · Excel",
+            workbook_buffer.getvalue(),
+            file_name="European_Bank_Complete_Project_Report.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="complete_project_report_xlsx", use_container_width=True,
+        )
+    with report_right:
+        st.download_button(
+            "Download complete report · PDF",
+            pdf_buffer.getvalue(),
+            file_name="European_Bank_Complete_Project_Report.pdf",
+            mime="application/pdf",
+            key="complete_project_report_pdf", use_container_width=True,
+        )
+    with st.expander("Report contents & formula download register", expanded=False):
+        st.write("The Excel workbook contains separate sheets for each available report register. Every table above also has its own CSV and Excel download controls.")
+        st.write("The PDF is print-ready. Long tables are capped at 120 displayed rows per sheet in the PDF; the Excel workbook retains all rows.")
