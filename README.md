@@ -28,8 +28,8 @@ An educational analytics project focused on customer engagement, product utiliza
 └── README.md
 ```
 
-## Data privacy
-Do not commit raw customer-level data, names, customer IDs, account information, credentials, or other personal data. Keep source datasets locally or in an approved private storage location. Publish only aggregated, privacy-reviewed outputs.
+## Public dataset and privacy
+The dashboard automatically loads a public, de-identified 2025 cohort from `data/public_customer_cohort_01.csv` through `data/public_customer_cohort_10.csv`. The published version removes the direct identifiers `CustomerId` and `Surname`; it contains 10,000 analytical records and 12 fields. Do not add names, customer IDs, account details, credentials, or other direct identifiers. This is de-identification, not a guarantee against re-identification from combinations of demographic and financial attributes.
 
 ## Dashboard
 The repository now includes `app.py`, a single-page Executive Analytical Intelligence Report with the 16 requested analysis points in the agreed sequence and one global Geography filter. Each point presents its objective, source fields, preparation, formula, detailed output, visualization (where cohort data is available), key findings, and business interpretation.
@@ -39,7 +39,7 @@ Run locally:
 streamlit run app.py
 ```
 
-Upload the approved `European_Bank.csv` (14 original columns) in the app, or place it at `data/European_Bank.csv`. The app does not write uploaded customer records to disk or display customer IDs and surnames. Keep the source dataset out of Git.
+The dashboard automatically loads the public 12-column dataset from GitHub and caches it for one hour. No CSV upload is required. The public dataset is split into ten numbered CSV parts.
 
 ## Current status
 The repository is the single source of truth. The dashboard implementation is committed; it still requires a local runtime check with the approved dataset and visual review on desktop and mobile before it can be called verified or deployment-ready.
@@ -47,7 +47,7 @@ The repository is the single source of truth. The dashboard implementation is co
 ## Run locally
 1. Create and activate a Python virtual environment.
 2. Install dependencies: `pip install -r requirements.txt`
-3. Add an approved dataset to the local data directory (never commit private records).
+3. The deployed dashboard fetches the approved public dataset from GitHub automatically.
 4. Start the app after `app.py` has been implemented: `streamlit run app.py`
 
 ## Important analytical limitations
