@@ -379,6 +379,44 @@ with brief_right:
     chart_group(product_brief.sort_values("Customers", ascending=False), "NumOfProducts",
                 "Customer distribution and churn by product count")
 
+# Country Banking Rooms: focused views for the three markets in this portfolio.
+st.markdown("### Country Banking Rooms")
+st.caption("Country-level relationship intelligence for France, Germany and Spain. Results follow the active portfolio filters.")
+country_tabs = st.tabs(["🇫🇷 France", "🇩🇪 Germany", "🇪🇸 Spain"])
+for country_tab, country_name in zip(country_tabs, ["France", "Germany", "Spain"]):
+    with country_tab:
+        country_view = view.loc[view["Geography"].astype(str).eq(country_name)].copy()
+        if country_view.empty:
+            st.info(f"No {country_name} customers match the current portfolio filters. Adjust the Geography or other filters to view this country.")
+            continue
+        country_customers = len(country_view)
+        country_exited = int(country_view["Exited"].sum())
+        country_retained = country_customers - country_exited
+        country_churn = country_exited / country_customers * 100
+        country_active = country_view.loc[country_view["IsActiveMember"].eq(1)]
+        country_inactive = country_view.loc[country_view["IsActiveMember"].eq(0)]
+        active_churn = float(country_active["Exited"].mean() * 100) if len(country_active) else np.nan
+        inactive_churn = float(country_inactive["Exited"].mean() * 100) if len(country_inactive) else np.nan
+        st.markdown(f"**{country_name} · Customer Relationship Overview**")
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Customers", f"{country_customers:,}")
+        k2.metric("Retained", f"{country_retained:,}", f"{country_retained/country_customers*100:.2f}%")
+        k3.metric("Exited", f"{country_exited:,}", f"{country_churn:.2f}% churn")
+        k4.metric("Average balance", f"€{country_view['Balance'].mean():,.0f}")
+        left, right = st.columns(2)
+        with left:
+            st.markdown("**Engagement profile**")
+            engagement_country = group_table(country_view.assign(ActivityStatus=np.where(country_view["IsActiveMember"].eq(1), "Active", "Inactive")), "ActivityStatus")
+            show_table(engagement_country)
+            st.caption(f"Active cohort churn: {active_churn:.2f}%" if pd.notna(active_churn) else "Active cohort: no records")
+            st.caption(f"Inactive cohort churn: {inactive_churn:.2f}%" if pd.notna(inactive_churn) else "Inactive cohort: no records")
+        with right:
+            st.markdown("**Product relationship profile**")
+            product_country = group_table(country_view, "NumOfProducts")
+            show_table(product_country)
+            st.metric("Average products per customer", f"{country_view['NumOfProducts'].mean():.2f}")
+        st.caption("Currency symbol is a display convention only; the source dataset does not specify a currency. These are cohort-level descriptive results, not individual customer risk assessments.")
+
 st.info(
     "Executive interpretation: investigate the highest-churn cohorts with their customer counts and "
     "business context. Validate causes through customer research and controlled retention tests before "
