@@ -339,7 +339,6 @@ st.session_state["eb_current_view_report"] = {
     "Gender Summary": group_table(view, "Gender"),
     "Value Summary": group_table(view, "CustomerValueSegment"),
     "Risk Summary": group_table(view, "RiskFlag"),
-    "RSI Summary": group_table(view, "RSI_Segment"),
 }
 
 st.markdown(
