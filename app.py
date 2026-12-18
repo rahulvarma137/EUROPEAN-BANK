@@ -682,6 +682,86 @@ with analysis_tabs[1]:
 
 
 with analysis_tabs[2]:
+    st.markdown("### Engagement & Product Intelligence")
+    st.caption("Explore recorded activity status, tenure, product-count depth and observed retention. These are descriptive signals; the source does not contain transaction, login, channel-use or named-product histories.")
+
+    engagement_summary = (view.groupby("ActivityStatus", observed=True)
+        .agg(Customers=("Exited", "size"),
+             Exited=("Exited", "sum"),
+             ChurnRate=("Exited", lambda s: s.mean() * 100),
+             RetentionRate=("Exited", lambda s: (1 - s.mean()) * 100),
+             AvgTenure=("Tenure", "mean"),
+             AvgProducts=("NumOfProducts", "mean"),
+             AvgEngagementScore=("EngagementScore", "mean"))
+        .reindex(["Active", "Inactive"]).dropna(subset=["Customers"]).reset_index())
+    if not engagement_summary.empty:
+        st.markdown("**Engagement status performance**")
+        show_table(engagement_summary)
+        engagement_chart = px.bar(
+            engagement_summary, x="ActivityStatus", y="ChurnRate",
+            text="ChurnRate", title="Observed churn by activity status",
+            labels={"ActivityStatus":"Recorded activity","ChurnRate":"Churn (%)"},
+        )
+        st.plotly_chart(apply_plotly_theme(engagement_chart), use_container_width=True)
+        active_row = engagement_summary[engagement_summary["ActivityStatus"].eq("Active")]
+        inactive_row = engagement_summary[engagement_summary["ActivityStatus"].eq("Inactive")]
+        if not active_row.empty and not inactive_row.empty:
+            churn_gap = float(inactive_row["ChurnRate"].iloc[0] - active_row["ChurnRate"].iloc[0])
+            st.metric("Inactive vs active churn gap", f"{churn_gap:+.2f} percentage points")
+    else:
+        st.info("No engagement-status records are available under the current filters.")
+
+    st.markdown("**Product-depth portfolio**")
+    product_order = ["Single product", "Two products", "3+ products", "Unknown"]
+    product_summary = (view.groupby("ProductDepth", observed=True)
+        .agg(Customers=("Exited", "size"),
+             Exited=("Exited", "sum"),
+             ChurnRate=("Exited", lambda s: s.mean() * 100),
+             RetentionRate=("Exited", lambda s: (1 - s.mean()) * 100),
+             AvgTenure=("Tenure", "mean"),
+             AvgBalance=("Balance", "mean"))
+        .reindex(product_order).dropna(subset=["Customers"]).reset_index())
+    if not product_summary.empty:
+        show_table(product_summary)
+        product_chart = px.bar(
+            product_summary, x="ProductDepth", y="Customers",
+            color="ChurnRate", text="Customers",
+            title="Customer distribution by product depth",
+            labels={"ProductDepth":"Product depth","Customers":"Customers","ChurnRate":"Churn (%)"},
+        )
+        st.plotly_chart(apply_plotly_theme(product_chart), use_container_width=True)
+        available_depths = [name for name in product_order
+                            if view["ProductDepth"].eq(name).any()]
+        chosen_depth = st.radio(
+            "Explore product depth",
+            available_depths,
+            horizontal=True,
+            key="product_depth_deep_dive",
+        )
+        depth_view = view[view["ProductDepth"].eq(chosen_depth)]
+        depth_count = len(depth_view)
+        depth_churn = float(depth_view["Exited"].mean() * 100) if depth_count else 0.0
+        d1, d2, d3, d4 = st.columns(4)
+        d1.metric("Customers", f"{depth_count:,}")
+        d2.metric("Exited", f"{int(depth_view['Exited'].sum()):,}")
+        d3.metric("Churn", pct(depth_churn))
+        d4.metric("Average products", f"{depth_view['NumOfProducts'].mean():.2f}" if depth_count else "—")
+        st.write(
+            f"{chosen_depth} cohort averages: tenure "
+            f"{depth_view['Tenure'].mean():.2f} years, balance "
+            f"{depth_view['Balance'].mean():,.2f}, and engagement score "
+            f"{depth_view['EngagementScore'].mean():.2f}."
+        )
+    else:
+        st.info("No product-depth records are available under the current filters.")
+
+    st.caption(
+        "EngagementScore = 50×activity flag + 10×min(product count, 3) + 2×tenure. "
+        "It is an exploratory formula, not a validated engagement measure or churn probability. "
+        "ProductDepth is based only on NumOfProducts; actual product names, combinations, "
+        "usage and product profitability are not present in the source."
+    )
+
     section(7,"Engagement Analysis","Assess the relationship between activity status, tenure, product depth and observed churn.","IsActiveMember, Tenure, NumOfProducts, Exited; derived EngagementScore.","Create Active/Inactive and product-depth groups. EngagementScore is a transparent exploratory formula, not a validated behavioural measure.","EngagementScore = 50×IsActiveMember + 10×min(NumOfProducts,3) + 2×Tenure.",view,"ActivityStatus","Inactive customers show disengagement signals in the available fields. The dataset lacks login, transaction and channel activity, so this is not a complete digital-engagement measure.")
 
     section(8,"Product Intelligence","Measure product-count distribution and churn by product depth.","NumOfProducts, Exited.","Group customers by number of products and add descriptive product-depth labels; actual product names are not supplied.","Product depth index = mean(NumOfProducts); product cohort churn = exits / customers × 100.",view,"ProductDepth","The source only gives a product count. It does not identify product types, combinations, usage or profitability.")
