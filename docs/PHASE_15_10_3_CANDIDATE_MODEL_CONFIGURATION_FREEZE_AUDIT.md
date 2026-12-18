@@ -4,11 +4,11 @@
 **Repository:** rahulvarma137/EUROPEAN-BANK  
 **Branch:** main  
 **Audit date:** 2026-12-18  
-**Status:** CONFIGURATION BASELINE DOCUMENTED — FINAL MODEL FREEZE PENDING REPRODUCIBLE VALIDATION
+**Status:** REPRODUCIBLE CANDIDATE TRAINING COMPLETED LOCALLY — FINAL MODEL FREEZE / PRODUCTION APPROVAL PENDING
 
 ## 1. Objective
 
-Record one traceable candidate configuration for the next validation stages, and identify conflicting historical experiment settings. This is a configuration audit, not a fresh model training run, a serialized model artifact, or production approval.
+Record one traceable candidate configuration and validate it through a reproducible train/validation/test process. This is a controlled educational model evaluation, not production approval.
 
 ## 2. Evidence reviewed
 
@@ -20,12 +20,12 @@ Record one traceable candidate configuration for the next validation stages, and
 - `reports/generated/phase_15_9_calibration_threshold_results.json`
 - `docs/PHASE_15_10_1_FINAL_MODEL_COMPARISON.md`
 - `docs/PHASE_15_10_2_BEST_MODEL_SELECTION.md`
+- `scripts/train_candidate_model.py`
+- `reports/generated/phase_15_10_3_training_results.json`
 
-## 3. Selected candidate baseline from Phase 15.10.1–15.10.2
+## 3. Frozen candidate configuration for this validation run
 
-The provisional leading candidate is the Random Forest pipeline in `scripts/ml_revalidation.py`:
-
-| Setting | Recorded baseline |
+| Setting | Configuration |
 |---|---|
 | Estimator | RandomForestClassifier |
 | Trees | 400 |
@@ -38,46 +38,98 @@ The provisional leading candidate is the Random Forest pipeline in `scripts/ml_r
 | Numeric imputation | Median |
 | Categorical imputation | Most frequent |
 | Categorical encoding | OneHotEncoder(handle_unknown="ignore") |
-| Split | Stratified 80/20, random_state=42 |
-| CV | 3-fold stratified on training partition only |
-| Default evaluation threshold | 0.50 |
+| Target | Exited |
+| Excluded fields | CustomerId, Surname, Year |
 
-Excluded fields: CustomerId, Surname and Year. Target: Exited.
+## 4. Source dataset validation
 
-## 4. Conflicting experiment configurations identified
+The supplied source file was checked locally before training:
 
-The repository contains separate Phase 15.9 experiments that must not be merged as if they were the same fitted model:
+| Check | Observed |
+|---|---:|
+| Rows / columns | 10,000 / 14 |
+| Dataset year | 2025 |
+| Missing cells | 0 |
+| Duplicate rows | 0 |
+| Duplicate CustomerId values | 0 |
+| Exited positive rows | 2,037 |
+| Historical target rate | 20.37% |
 
-1. `scripts/calibration_thresholds.py` uses a 200-tree Random Forest and an inner validation split (random_state=43) to select a threshold.
-2. `scripts/calibration_threshold_optimization.py` uses a 400-tree Random Forest with sigmoid calibration and reports an exploratory threshold sweep on the outer holdout. Its own warning states that the best-F1 threshold is selected on the holdout and is optimistic.
-3. The Phase 15.10.1 comparison uses the uncalibrated 400-tree Random Forest baseline at threshold 0.50.
+Source SHA-256: `31be60acb8660d5a343b85debd4ad444953305d855834ea0dd09f11c659002a2`
 
-Therefore, the 200-tree calibrated results, 400-tree calibrated results and uncalibrated comparison metrics are distinct experiments. Their metrics cannot be combined into one model card or used to claim a single frozen model has passed every validation.
+The fingerprint identifies the exact source file used and does not expose customer records.
 
-## 5. Configuration decision
+## 5. Reproducible split and validation method
 
-**Provisional candidate for the next controlled validation run:** the 400-tree uncalibrated Random Forest baseline specified in Section 3.
+A stratified 60/20/20 split was used:
 
-This choice follows the Phase 15.10.2 provisional selection. It does not mean the model has been frozen as a deployable artifact. The exact final candidate must be re-run from the approved source data with a single documented split and preprocessing pipeline before downstream calibration, explainability and subgroup evaluation are considered aligned.
+- Training: 6,000 rows (random_state=42)
+- Validation: 2,000 rows (random_state=43 on the remaining 80%)
+- Final test: 2,000 rows (isolated first; random_state=42)
 
-## 6. Required freeze evidence
+Three-fold stratified ROC-AUC cross-validation was run on the training partition only. Preprocessing and estimator are contained in one scikit-learn Pipeline. The F1-maximizing classification threshold was selected on the validation partition only. The final test partition was evaluated after threshold selection and was not used to tune the model.
 
-The following evidence is still required before the model can be marked frozen:
+## 6. Results
 
-- [ ] Re-run the selected candidate from the approved source dataset and record its file fingerprint/version without publishing the dataset.
-- [ ] Confirm the exact package versions and runtime environment.
-- [ ] Save the complete fitted preprocessing + estimator pipeline as one versioned artifact in approved private storage; do not commit customer data or unreviewed binary artifacts.
-- [ ] Record a model configuration file, artifact checksum and training-code commit.
-- [ ] Use a validation partition for calibration/threshold selection and reserve an untouched final test partition for one-time evaluation.
-- [ ] Re-run explainability and subgroup analysis against this exact candidate and split.
-- [ ] Record limitations, intended use, human oversight and explicit non-production status.
+### Training-only cross-validation
 
-## 7. Privacy and responsible-use controls
+- Fold ROC-AUC: 0.84328, 0.83393, 0.85858
+- Mean ROC-AUC: **0.84526**
+- Standard deviation: 0.01244
 
-Do not commit raw customer records, CustomerIds, surnames, row-level predictions, credentials or secrets. This educational churn model must not be used as the sole basis for consequential customer decisions. Any future retention outreach requires human review, privacy controls and a documented customer-treatment policy.
+### Validation-selected threshold
 
-## 8. Point 3 decision
+- Selection rule: maximum validation F1
+- Selected threshold: **0.41437**
+- Validation F1: 0.65660
+- Validation ROC-AUC: 0.88159
 
-**PARTIALLY COMPLETE — PROVISIONAL CONFIGURATION RECORDED; MODEL FREEZE NOT YET VERIFIED.**
+### Untouched final test results at the validation-selected threshold
 
-The repository evidence supports identifying a provisional 400-tree Random Forest candidate. It does not support claiming that a final fitted artifact, unified calibration, final threshold, or production-ready model exists.
+| Metric | Result |
+|---|---:|
+| Accuracy | 84.30% |
+| Precision (churn) | 61.71% |
+| Recall (churn) | 60.20% |
+| F1 (churn) | 0.60945 |
+| ROC-AUC | 0.85851 |
+| Average precision | 0.67800 |
+| Brier score | 0.10897 |
+
+At the default 0.50 threshold, final test F1 was 0.59155, precision 69.31%, and recall 51.60%. The selected threshold therefore increases recall/F1 in this test sample while reducing precision. Threshold choice is a business trade-off, not an automatic approval.
+
+## 7. Runtime and artifact integrity
+
+Observed local runtime versions:
+
+- Python 3.13.5
+- pandas 2.2.3
+- NumPy 2.3.5
+- scikit-learn 1.8.0
+- joblib 1.5.3
+
+Training duration observed: approximately 2.54 seconds.
+
+A fitted preprocessing-plus-estimator pipeline was serialized to the private local runtime, not committed to GitHub.
+
+Artifact SHA-256: `d2611f5fc2a8afddf0cfd5bb6716c829e5aa8a5840f4e3a1897d6d52795c7c1a`
+
+The artifact is not present in the repository. The script requires an explicit artifact path so a model binary is not accidentally written to a public repository.
+
+## 8. Privacy and responsible-use controls
+
+No raw customer rows, names, CustomerIds, row-level predictions, credentials, or model binary are included in the committed results. Only aggregate metrics and a one-way source/artifact fingerprint are recorded. This model must not be used as the sole basis for consequential customer decisions.
+
+## 9. Remaining limitations
+
+- One retrospective 2025 dataset only; no independent temporal or external validation.
+- Validation threshold selection and final test evaluation are separated, but the final threshold still requires business review.
+- No prospective pilot or operational monitoring evidence.
+- No production deployment approval.
+- Explainability and subgroup analyses must be reconciled to this exact trained pipeline and split before any stronger model-freeze claim.
+
+## 10. Point 3 decision
+
+**TRAINING AND LOCAL ARTIFACT INTEGRITY CHECK COMPLETED. FINAL MODEL FREEZE / PRODUCTION APPROVAL REMAINS PENDING.**
+
+The candidate training process is now reproducible from the committed script. The private fitted artifact remains outside GitHub. The result JSON contains aggregate metrics only.
