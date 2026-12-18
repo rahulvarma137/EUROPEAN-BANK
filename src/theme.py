@@ -937,7 +937,44 @@ def apply_theme() -> None:
             .eb-lobby-base { font-size: .38rem; }
         }
 
-        </style>
+                /* Explicit rotating EB seal: spin the logo itself inside the fixed orbital rings. */
+        .eb-lobby-seal {
+            transform-origin: 50% 50%;
+            animation: eb-seal-spin 8s linear infinite, eb-seal-glow 2.8s ease-in-out infinite alternate !important;
+            backface-visibility: visible;
+        }
+        @keyframes eb-seal-spin {
+            from { transform: translateX(-50%) translateZ(70px) rotateY(0deg); }
+            to   { transform: translateX(-50%) translateZ(70px) rotateY(360deg); }
+        }
+        /* Stars are real middle columns, not pseudo-elements positioned on the row. */
+        div[data-testid="stHorizontalBlock"]:has(.eb-nav-star)::before,
+        div[data-testid="stHorizontalBlock"]:has(.eb-nav-star)::after { content: none !important; display: none !important; }
+        .eb-nav-star {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 66px;
+            width: 100%;
+            color: #FFF1F7;
+            font-size: clamp(1.15rem, 2vw, 1.55rem);
+            line-height: 1;
+            text-shadow: 0 0 5px #FFF1F7, 0 0 12px #F472B6, 0 0 24px #EC4899, 0 0 38px rgba(244,114,182,.95);
+            filter: drop-shadow(0 0 8px rgba(244,114,182,.95));
+            animation: eb-nav-star-pulse 1.8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.eb-nav-star) [data-testid="column"]:nth-child(4) .eb-nav-star {
+            animation-delay: .9s;
+        }
+        @keyframes eb-nav-star-pulse {
+            0%, 100% { opacity: .45; transform: scale(.72) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1.28) rotate(22deg); }
+        }
+        @media (max-width: 600px) {
+            .eb-nav-star { min-height: 58px; font-size: 1rem; }
+        }
+</style>
         """,
         unsafe_allow_html=True,
     )
