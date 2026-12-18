@@ -448,7 +448,8 @@ def render_research_intelligence():
         rows = [headers]
         for row in frame.head(120).itertuples(index=False, name=None):
             rows.append([Paragraph(html.escape(pdf_text(value)), cell_style) for value in row])
-        widths = [landscape(A4)[0] / max(1, len(frame.columns))] * len(frame.columns)
+        available_width = landscape(A4)[0] - 20*mm
+        widths = [available_width / max(1, len(frame.columns))] * len(frame.columns)
         tbl = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
         tbl.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#831843")),
