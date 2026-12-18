@@ -216,6 +216,49 @@ def apply_theme() -> None:
             color: var(--eb-rose);
             border-bottom-color: var(--eb-rose);
         }
+        .eb-bankbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin: 0 0 1rem;
+            padding: .8rem 1.1rem;
+            border: 1px solid rgba(244,114,182,.24);
+            border-radius: 13px;
+            background: linear-gradient(100deg, rgba(48,32,51,.94), rgba(25,18,31,.94));
+            box-shadow: 0 8px 24px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.045);
+        }
+        .eb-bankbar-brand {
+            color: var(--eb-pearl);
+            font-size: .88rem;
+            font-weight: 850;
+            letter-spacing: .13em;
+        }
+        .eb-bankbar-sub {
+            color: var(--eb-rose);
+            font-size: .61rem;
+            font-weight: 750;
+            letter-spacing: .16em;
+            margin-top: .18rem;
+        }
+        .eb-bankbar-status {
+            color: var(--eb-muted);
+            font-size: .68rem;
+            letter-spacing: .07em;
+            text-align: right;
+        }
+        .eb-bankbar-status strong { color: var(--eb-rose); font-weight: 800; }
+        [data-testid="stPageLink"] a {
+            border: 1px solid rgba(244,114,182,.25);
+            border-radius: 10px;
+            background: rgba(48,32,51,.58);
+            padding: .45rem .7rem;
+            transition: transform .2s ease, background .2s ease;
+        }
+        [data-testid="stPageLink"] a:hover {
+            background: rgba(244,114,182,.13);
+            transform: translateY(-2px);
+        }
         [data-testid="stPlotlyChart"] {
             border: 1px solid rgba(244,114,182,.13);
             border-radius: 14px;
@@ -230,6 +273,8 @@ def apply_theme() -> None:
         @media (max-width: 600px) {
             .block-container { padding: .8rem .65rem 1.5rem; }
             .eb-hero { min-height: 170px; }
+            .eb-bankbar { align-items: flex-start; padding: .7rem .8rem; }
+            .eb-bankbar-status { font-size: .59rem; }
             .eb-hero::before { width: 58%; right: -8%; opacity: .12; }
             .eb-hero::after { width: 110px; height: 110px; right: 4%; }
             h1 { font-size: 1.65rem !important; }
