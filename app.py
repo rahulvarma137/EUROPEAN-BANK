@@ -46,8 +46,22 @@ def prepare(source):
     if len(source.columns) != 14:
         raise ValueError(f"Expected exactly 14 original columns; received {len(source.columns)}.")
     df = source.copy()
+    if df.isna().any().any():
+        raise ValueError("Source contains missing values; resolve them before analysis.")
+    if df.duplicated().any():
+        raise ValueError("Source contains duplicate rows; resolve them before analysis.")
+    if df["CustomerId"].duplicated().any():
+        raise ValueError("CustomerId values must be unique.")
+    if set(df["Year"].unique()) != {2025}:
+        raise ValueError("This dashboard expects the 2025 source cohort only.")
     for col in NUMERIC:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
+        converted = pd.to_numeric(df[col], errors="coerce")
+        if converted.isna().any() or not np.isfinite(converted.to_numpy(dtype=float)).all():
+            raise ValueError(f"Column {col} contains non-numeric or non-finite values.")
+        df[col] = converted
+    for col in ["HasCrCard", "IsActiveMember", "Exited"]:
+        if not set(df[col].unique()).issubset({0, 1}):
+            raise ValueError(f"Column {col} must contain only 0/1 values.")
     df["AgeGroup"] = pd.cut(df["Age"], [0,25,35,45,55,65,np.inf],
                             labels=["18–25","26–35","36–45","46–55","56–65","66+"], include_lowest=True)
     df["ActivityStatus"] = np.where(df["IsActiveMember"].eq(1), "Active", "Inactive")
