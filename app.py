@@ -23,7 +23,7 @@ PUBLIC_DATA_BASE = "https://raw.githubusercontent.com/rahulvarma137/EUROPEAN-BAN
 @st.cache_data(ttl=3600, show_spinner="Loading the public European Bank dataset…")
 def load_public_data():
     frames = []
-    for part in range(1, 11):
+    for part in range(1, 12):
         url = f"{PUBLIC_DATA_BASE}{part:02d}.csv"
         if part == 1:
             frame = pd.read_csv(url)
