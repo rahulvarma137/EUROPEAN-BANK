@@ -13,12 +13,14 @@ env/
 # Private / raw customer data — NEVER commit
 data/*
 !data/.gitkeep
-!data/public_customer_cohort_*.csv
 *.csv
 *.csv.gz
 *.xlsx
 *.xls
 *.parquet
+
+# Explicitly tracked, de-identified public dashboard data
+!data/public_customer_cohort_*.csv
 
 # Model artifacts and generated outputs
 models/*
