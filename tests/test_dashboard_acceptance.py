@@ -28,7 +28,7 @@ def test_four_required_core_dashboard_modules_exist():
 
 def test_all_sixteen_analytical_sections_are_defined_once():
     text = source()
-    matches = re.findall(r'^section\((\d+),', text, flags=re.MULTILINE)
+    matches = re.findall(r'^\s*section\((\d+),', text, flags=re.MULTILINE)
     assert [int(value) for value in matches] == list(range(1, 17))
 
 
