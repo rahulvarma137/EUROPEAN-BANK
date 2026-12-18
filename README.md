@@ -31,8 +31,18 @@ An educational analytics project focused on customer engagement, product utiliza
 ## Data privacy
 Do not commit raw customer-level data, names, customer IDs, account information, credentials, or other personal data. Keep source datasets locally or in an approved private storage location. Publish only aggregated, privacy-reviewed outputs.
 
+## Dashboard
+The repository now includes `app.py`, a single-page Executive Analytical Intelligence Report with the 16 requested analysis points in the agreed sequence and one global Geography filter. Each point presents its objective, source fields, preparation, formula, detailed output, visualization (where cohort data is available), key findings, and business interpretation.
+
+Run locally:
+```bash
+streamlit run app.py
+```
+
+Upload the approved `European_Bank.csv` (14 original columns) in the app, or place it at `data/European_Bank.csv`. The app does not write uploaded customer records to disk or display customer IDs and surnames. Keep the source dataset out of Git.
+
 ## Current status
-This repository is being established as the single source of truth. The initial structure and documentation are being added before application code and verified analysis artifacts.
+The repository is the single source of truth. The dashboard implementation is committed; it still requires a local runtime check with the approved dataset and visual review on desktop and mobile before it can be called verified or deployment-ready.
 
 ## Run locally
 1. Create and activate a Python virtual environment.
