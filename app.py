@@ -122,11 +122,11 @@ with nav_status:
 st.markdown(
     """
     <div class="eb-hero">
-      <div class="eb-eyebrow">PRIVATE BANKING · CUSTOMER INTELLIGENCE</div>
+      <div class="eb-eyebrow">PRIVATE BANKING · CUSTOMER INTELLIGENCE · ANALYTICS ENVIRONMENT</div>
       <div class="eb-brand">EUROPEAN BANK</div>
       <div class="eb-hero-title">Executive Intelligence</div>
       <div class="eb-hero-copy">Customer Engagement &amp; Product Utilization Analytics</div>
-      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> 2025 <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Live filtered portfolio</div>
+      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> 2025 <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> DEMONSTRATION PLATFORM</div>
     </div>
     """,
     unsafe_allow_html=True,
