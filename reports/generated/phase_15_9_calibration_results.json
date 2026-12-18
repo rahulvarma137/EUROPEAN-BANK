@@ -1,0 +1,114 @@
+{
+  "phase": "15.9",
+  "dataset_rows": 10000,
+  "split": {
+    "outer_test_size": 0.2,
+    "outer_random_state": 42,
+    "threshold_validation_fraction_of_train": 0.25,
+    "inner_random_state": 43
+  },
+  "model": {
+    "type": "RandomForestClassifier",
+    "n_estimators": 200,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced_subsample",
+    "random_state": 42
+  },
+  "calibration_test": {
+    "roc_auc": 0.855814211746415,
+    "brier_score": 0.10968392006988129,
+    "mean_predicted_probability": 0.25136137161307975,
+    "observed_churn_rate": 0.2035,
+    "quantile_bins": [
+      {
+        "predicted_mean": 0.023258284978945457,
+        "observed_rate": 0.02,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.050798146294584366,
+        "observed_rate": 0.025,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.07899358082222586,
+        "observed_rate": 0.04,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.11480224336744817,
+        "observed_rate": 0.055,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.15599241789081447,
+        "observed_rate": 0.11,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.20502342844528534,
+        "observed_rate": 0.135,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.2653532870296764,
+        "observed_rate": 0.16,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.35461828132024836,
+        "observed_rate": 0.265,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.5065626810562432,
+        "observed_rate": 0.44,
+        "n": 200
+      },
+      {
+        "predicted_mean": 0.7582113649253261,
+        "observed_rate": 0.785,
+        "n": 200
+      }
+    ]
+  },
+  "threshold_selection": "Maximum validation F1 on thresholds 0.10 to 0.90 at 0.01 increments; evaluated on untouched outer test set.",
+  "validation_best_threshold": {
+    "threshold": 0.41,
+    "precision": 0.6615776081424937,
+    "recall": 0.6388206388206388,
+    "f1": 0.65,
+    "accuracy": 0.86,
+    "predicted_positive_rate": 0.1965
+  },
+  "test_at_0_50": {
+    "threshold": 0.5,
+    "accuracy": 0.8555,
+    "precision": 0.694078947368421,
+    "recall": 0.5184275184275184,
+    "f1": 0.5935302390998594,
+    "predicted_positive_rate": 0.152,
+    "tp": 211,
+    "fp": 93,
+    "tn": 1500,
+    "fn": 196
+  },
+  "test_at_validation_selected_threshold": {
+    "threshold": 0.41,
+    "accuracy": 0.841,
+    "precision": 0.6093366093366094,
+    "recall": 0.6093366093366094,
+    "f1": 0.6093366093366094,
+    "predicted_positive_rate": 0.2035,
+    "tp": 248,
+    "fp": 159,
+    "tn": 1434,
+    "fn": 159
+  },
+  "cautions": [
+    "Threshold selected on validation data, not test data.",
+    "Threshold is a decision policy, not a calibrated probability.",
+    "Lower threshold increased recall but also increased false positives.",
+    "No customer-level predictions or identifiers are stored."
+  ]
+}
