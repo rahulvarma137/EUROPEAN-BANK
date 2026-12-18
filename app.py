@@ -8,7 +8,6 @@ import numpy as np
 import plotly.express as px
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
-from src.research_intelligence import render_research_intelligence
 from src.theme import apply_plotly_theme, apply_theme
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="🏦", layout="wide")
@@ -109,15 +108,11 @@ data = load_data(uploaded)
 if data is None:
     st.warning("Dataset not found. Upload the approved European_Bank.csv to load the 16-point analysis. Customer-level data stays in memory and is never written to this repository.")
     st.markdown("**Expected source fields:** Year, CustomerId, Surname, CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary, Exited.")
-    st.info("Research & Project Intelligence remains available below without loading customer-level data.")
-    render_research_intelligence()
     st.stop()
 try:
     df, q75 = prepare(data)
 except Exception as exc:
     st.error(f"Dataset validation failed: {exc}")
-    st.info("You can still review Research & Project Intelligence while the dataset issue is being corrected.")
-    render_research_intelligence()
     st.stop()
 
 # Data-quality gate before displaying analytical outputs.
@@ -1105,6 +1100,3 @@ st.caption(
 )
 
 
-
-# Research methods, statistical evidence, model audits and project history.
-render_research_intelligence()
