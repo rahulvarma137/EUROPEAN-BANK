@@ -399,6 +399,105 @@ def apply_theme() -> None:
             border-color: rgba(244,114,182,.32);
             box-shadow: 0 14px 32px rgba(0,0,0,.2), 0 0 18px rgba(244,114,182,.06);
         }
+        .eb-bankbar-main {
+            min-height: 92px;
+            margin: 0 0 .7rem;
+            padding: 1.15rem 1.45rem;
+            border-radius: 16px;
+            background:
+                radial-gradient(ellipse at 86% 40%, rgba(244,114,182,.20), transparent 30%),
+                linear-gradient(105deg, rgba(62,25,52,.98), rgba(25,18,32,.98));
+            box-shadow: 0 13px 34px rgba(0,0,0,.24), 0 0 24px rgba(244,114,182,.07);
+        }
+        .eb-bankbar-main .eb-bankbar-brand {
+            font-size: clamp(1.35rem, 3vw, 2rem);
+            letter-spacing: .16em;
+        }
+        .eb-bankbar-main .eb-bankbar-sub {
+            font-size: .72rem;
+            margin-top: .35rem;
+        }
+        .eb-bankbar-main .eb-bankbar-status {
+            font-size: .76rem;
+            line-height: 1.65;
+        }
+        [data-testid="stPageLink"] {
+            width: 100%;
+        }
+        [data-testid="stPageLink"] a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 66px;
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid rgba(244,114,182,.38);
+            border-top: 2px solid #F472B6;
+            border-radius: 13px;
+            padding: .85rem 1rem;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(244,114,182,.16), transparent 62%),
+                linear-gradient(135deg, rgba(57,28,51,.96), rgba(28,20,36,.98));
+            box-shadow: 0 8px 22px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.05);
+            color: #FFF1F7 !important;
+            font-size: 1.02rem;
+            font-weight: 850;
+            letter-spacing: .045em;
+            transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+        }
+        [data-testid="stPageLink"] a:hover {
+            border-color: rgba(244,114,182,.78);
+            background: linear-gradient(135deg, rgba(131,24,67,.72), rgba(48,32,51,.98));
+            box-shadow: 0 12px 28px rgba(0,0,0,.26), 0 0 20px rgba(244,114,182,.16);
+            transform: translateY(-3px);
+        }
+        .eb-period-card {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            min-height: 66px;
+            box-sizing: border-box;
+            border: 1px solid rgba(244,114,182,.38);
+            border-top: 2px solid #F472B6;
+            border-radius: 13px;
+            padding: .7rem 1rem;
+            background: linear-gradient(135deg, rgba(57,28,51,.96), rgba(28,20,36,.98));
+            box-shadow: 0 8px 22px rgba(0,0,0,.2);
+        }
+        .eb-period-card span {
+            color: #F9A8D4;
+            font-size: .65rem;
+            font-weight: 850;
+            letter-spacing: .12em;
+        }
+        .eb-period-card strong {
+            color: #FFF1F7;
+            font-size: 1.25rem;
+            font-weight: 900;
+        }
+        @media (max-width: 600px) {
+            .eb-bankbar-main {
+                min-height: 78px;
+                padding: .9rem .85rem;
+            }
+            .eb-bankbar-main .eb-bankbar-brand { font-size: 1.12rem; }
+            .eb-bankbar-main .eb-bankbar-sub { font-size: .52rem; letter-spacing: .1em; }
+            .eb-bankbar-main .eb-bankbar-status { font-size: .55rem; }
+            [data-testid="stPageLink"] a {
+                min-height: 58px;
+                padding: .6rem .35rem;
+                font-size: .78rem;
+            }
+            .eb-period-card {
+                min-height: 58px;
+                flex-direction: column;
+                gap: .1rem;
+                padding: .4rem .2rem;
+            }
+            .eb-period-card span { font-size: .48rem; }
+            .eb-period-card strong { font-size: .95rem; }
+        }
         .eb-bankbar {
             display: flex;
             align-items: center;
