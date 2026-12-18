@@ -224,9 +224,16 @@ st.markdown(
       <div class="eb-hero-copy">Customer Engagement &amp; Product Utilization Analytics</div>
       <div class="eb-hero-meta"><span>REPORTING PERIOD</span> 2025 <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> DEMONSTRATION PLATFORM</div>
       <div class="eb-lobby-architecture" aria-hidden="true">
-        <div class="eb-lobby-columns"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="eb-lobby-pediment"></div>
-        <div class="eb-lobby-seal"><span>EB</span><small>EST. · ANALYTICS</small></div>
+        <div class="eb-lobby-halo"></div>
+        <div class="eb-lobby-orbit eb-lobby-orbit-a"></div>
+        <div class="eb-lobby-orbit eb-lobby-orbit-b"></div>
+        <div class="eb-lobby-rotator">
+          <div class="eb-lobby-dome"></div>
+          <div class="eb-lobby-pillars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="eb-lobby-ring eb-lobby-ring-top"></div>
+          <div class="eb-lobby-ring eb-lobby-ring-bottom"></div>
+        </div>
+        <div class="eb-lobby-seal"><span>EB</span><small>PRIVATE BANKING</small></div>
         <div class="eb-lobby-base">EUROPEAN BANK&nbsp; / &nbsp;EXECUTIVE FLOOR</div>
       </div>
     </div>
