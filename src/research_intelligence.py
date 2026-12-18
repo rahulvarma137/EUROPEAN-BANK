@@ -387,7 +387,16 @@ def render_research_intelligence():
         "One consolidated research pack: project instructions, advanced work, feature engineering, "
         "all dashboard formulas, statistical/ML metric definitions, output-to-formula map and project phases."
     )
-    report_frames = {}
+    report_frames = {
+        "Executive Summary": pd.DataFrame([
+            {"Topic": "Research question", "Report detail": "How are customer engagement signals and recorded product depth associated with customer exits, and which cohorts merit further retention investigation?"},
+            {"Topic": "Dataset", "Report detail": "10,000 de-identified customer records; reporting year 2025; 12 public source fields."},
+            {"Topic": "Methods", "Report detail": "Data validation, feature engineering, descriptive cohort analysis, statistical hypothesis testing, baseline ML experiments, explainability and subgroup review."},
+            {"Topic": "Key limitation", "Report detail": "The source is a retrospective snapshot; it has no transaction history, service contacts, campaign exposure or exit reasons."},
+            {"Topic": "Responsible use", "Report detail": "Exploratory scores and historical associations are not validated probabilities, causal effects or approved adverse-decision tools."},
+            {"Topic": "Completion boundary", "Report detail": "Exact frozen-candidate explainability/fairness reruns, production approval and final end-to-end release QA remain closure items."},
+        ])
+    }
     candidate_frames = [
         ("Instructions", "instruction_matrix", ["Original project instruction", "Advanced work beyond the instruction", "Repository evidence", "Status / limitation"]),
         ("Formula Library", "formula_rows", ["Metric / feature", "Formula / rule"]),
