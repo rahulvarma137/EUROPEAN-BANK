@@ -121,6 +121,16 @@ except Exception as exc:
     st.stop()
 
 # Data-quality gate before displaying analytical outputs.
+expected_risk_flag = np.select(
+    [
+        df["Exited"].eq(1),
+        df["IsActiveMember"].eq(0) & df["HighBalance"],
+        df["IsActiveMember"].eq(0),
+        df["NumOfProducts"].eq(1),
+    ],
+    ["Exited", "High-balance inactive", "Inactive", "Single-product"],
+    default="Monitor",
+)
 checks = {
     "10,000 rows": len(df) == 10_000,
     "14 source columns": len(data.columns) == 14,
@@ -129,10 +139,16 @@ checks = {
     "Unique customer IDs": not data["CustomerId"].duplicated().any(),
     "Year is 2025": set(data["Year"].dropna().unique()) == {2025},
     "Binary fields valid": all(set(data[c].dropna().unique()).issubset({0,1}) for c in ["HasCrCard","IsActiveMember","Exited"]),
+    "RSI formula consistent": bool(df["RSI"].eq(60 * df["IsActiveMember"] + 10 * df["NumOfProducts"]).all()),
+    "Engagement score consistent": bool(df["EngagementScore"].eq(50 * df["IsActiveMember"] + 10 * df["NumOfProducts"].clip(upper=3) + 2 * df["Tenure"]).all()),
+    "High-balance flag matches full-population Q75": bool(df["HighBalance"].eq(df["Balance"].ge(q75)).all()),
+    "Risk flag precedence consistent": bool(df["RiskFlag"].astype(str).eq(expected_risk_flag).all()),
+    "Financial value score within 0–1": bool(df["FinancialValueScore"].between(0, 1).all()),
+    "Value segments use approved labels": set(df["CustomerValueSegment"].dropna().astype(str).unique()).issubset({"Low","Moderate","High","Premium"}),
 }
 with st.expander("Dataset validation and scope", expanded=False):
     show_table(pd.DataFrame({"Validation":list(checks.keys()),"Pass":[ "PASS" if v else "CHECK" for v in checks.values()]}))
-    st.caption("Source fields are preserved. CustomerId and Surname are used only for structural validation and are never displayed.")
+    st.caption("Source-data quality and derived-feature formula checks run on each load. CustomerId and Surname are used only for structural validation and are never displayed.")
     if not all(checks.values()):
         st.warning("One or more expected quality checks did not pass. Review the source before interpreting results.")
 
