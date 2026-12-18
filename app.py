@@ -912,9 +912,9 @@ with analysis_tabs[4]:
     st.markdown("#### Retention action prioritisation")
     st.caption("Suggested tests are hypotheses, not proven interventions. Prioritisation considers both cohort size and observed churn.")
     action_rows = [
-        ("Inactive customers", "Service check-in; understand disengagement", "Reactivation and incremental retention"),
+        ("Inactive", "Service check-in; understand disengagement", "Reactivation and incremental retention"),
         ("High-balance inactive", "Permission-checked, service-led relationship review", "Retention uplift; complaints and opt-outs"),
-        ("Single-product customers", "Needs-based product-fit conversation; no forced cross-sell", "Suitable engagement; incremental retention"),
+        ("Single product", "Needs-based product-fit conversation; no forced cross-sell", "Suitable engagement; incremental retention"),
         ("Inactive + single product", "Small controlled pilot with a holdout group", "Treatment vs control retention difference"),
         ("Three or more products", "Review service experience and product suitability", "Service issues; complaints; retention"),
     ]
