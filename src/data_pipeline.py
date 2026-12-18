@@ -5,9 +5,9 @@ import numpy as np
 import pandas as pd
 
 REQUIRED = [
-    "Year", "CustomerId", "Surname", "CreditScore", "Geography", "Gender",
-    "Age", "Tenure", "Balance", "NumOfProducts", "HasCrCard",
-    "IsActiveMember", "EstimatedSalary", "Exited",
+    "Year", "CreditScore", "Geography", "Gender", "Age", "Tenure",
+    "Balance", "NumOfProducts", "HasCrCard", "IsActiveMember",
+    "EstimatedSalary", "Exited",
 ]
 NUMERIC = [
     "CreditScore", "Age", "Tenure", "Balance", "NumOfProducts",
@@ -16,13 +16,13 @@ NUMERIC = [
 
 
 def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
-    """Validate the original 14-column source and derive documented features."""
+    """Validate the public 12-column de-identified source and derive documented features."""
     missing = [column for column in REQUIRED if column not in source.columns]
     if missing:
         raise ValueError("Required source columns are missing: " + ", ".join(missing))
-    if len(source.columns) != 14:
+    if len(source.columns) != 12:
         raise ValueError(
-            f"Expected exactly 14 original columns; received {len(source.columns)}."
+            f"Expected exactly 12 de-identified source columns; received {len(source.columns)}."
         )
 
     df = source.copy()
@@ -30,8 +30,6 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
         raise ValueError("Source contains missing values; resolve them before analysis.")
     if df.duplicated().any():
         raise ValueError("Source contains duplicate rows; resolve them before analysis.")
-    if df["CustomerId"].duplicated().any():
-        raise ValueError("CustomerId values must be unique.")
     if set(df["Year"].unique()) != {2025}:
         raise ValueError("This dashboard expects the 2025 source cohort only.")
 
