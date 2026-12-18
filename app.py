@@ -202,7 +202,7 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
         st.markdown("**Business Interpretation**")
         st.write(interpretation or "This is a descriptive association in the available 2025 customer sample; it does not establish causality or prove why a customer exited.")
 
-nav_left, nav_portfolio, nav_status = st.columns([3.0, 1.35, 1.65])
+nav_left, nav_portfolio, nav_reports, nav_status = st.columns([2.6, 1.25, 1.15, 1.5])
 with nav_left:
     st.markdown(
         '<div class="eb-bankbar"><div><div class="eb-bankbar-brand">EUROPEAN BANK</div><div class="eb-bankbar-sub">PRIVATE BANKING · INTELLIGENCE DIVISION</div></div><div class="eb-bankbar-status">CLIENT PORTFOLIO<br><strong>INSTITUTIONAL VIEW</strong></div></div>',
@@ -210,6 +210,8 @@ with nav_left:
     )
 with nav_portfolio:
     st.page_link("app.py", label="Portfolio", icon=":material/account_balance:")
+with nav_reports:
+    st.page_link("pages/02_Project_Reports.py", label="Reports", icon=":material/description:")
 with nav_status:
     st.caption("REPORTING PERIOD · 2025")
 
@@ -1947,19 +1949,6 @@ with analysis_tabs[4]:
     st.caption("Methodology note: all metrics are descriptive and update with the geography filter. Customer-level records are processed in memory only; identifiers are never rendered. Derived scores are exploratory. This dashboard is not a bank balance sheet or a production decision system.")
 
 
-# Integrated Research & Project Reports — final area of the Portfolio.
-st.divider()
-st.markdown(
-    '<div class="eb-terminal-head"><div class="eb-terminal-title">Research & Project Reports</div><div class="eb-terminal-meta">FINAL PORTFOLIO AREA · METHODS · FORMULAS · EVIDENCE</div></div>',
-    unsafe_allow_html=True,
-)
-st.caption(
-    "The complete project report is integrated below the portfolio analytics. "
-    "It includes the original instructions, advanced work, data and feature engineering, "
-    "statistical evidence, machine-learning governance, project history and downloadable report packs."
-)
-from src.research_intelligence import render_research_intelligence
-render_research_intelligence()
-
+# Reports are opened from the Reports item in the top banking navigation.
 st.divider()
 st.caption("Privacy boundary: customer-level records and direct identifiers are not displayed or exported. Research scores are exploratory and are not approved for automated customer decisions.")
