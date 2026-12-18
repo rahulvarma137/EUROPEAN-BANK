@@ -158,6 +158,32 @@ def apply_theme() -> None:
         h1, h2 { text-shadow: 0 2px 18px rgba(244,114,182,.10); }
         p, label, [data-testid="stMarkdownContainer"] { color: var(--eb-text); }
         small, .stCaption, [data-testid="stCaptionContainer"] { color: var(--eb-muted) !important; }
+        .eb-terminal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin: 1.25rem 0 .65rem;
+            padding: .72rem 1rem;
+            border: 1px solid rgba(244,114,182,.26);
+            border-left: 3px solid var(--eb-rose);
+            border-radius: 11px;
+            background: linear-gradient(100deg, rgba(131,24,67,.22), rgba(33,24,39,.72));
+        }
+        .eb-terminal-title {
+            color: var(--eb-pearl);
+            font-size: .78rem;
+            font-weight: 850;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+        }
+        .eb-terminal-meta {
+            color: var(--eb-rose);
+            font-size: .62rem;
+            font-weight: 750;
+            letter-spacing: .12em;
+            text-align: right;
+        }
         [data-testid="stMetric"] {
             position: relative;
             overflow: hidden;
@@ -169,8 +195,14 @@ def apply_theme() -> None:
             border-radius: 16px;
             padding: 16px 17px;
             box-shadow: 0 10px 28px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.055);
+            background-size: 160% 160%;
+            animation: eb-card-breathe 9s ease-in-out infinite alternate;
             transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
             transform-style: preserve-3d;
+        }
+        @keyframes eb-card-breathe {
+            from { background-position: 0% 35%; }
+            to { background-position: 100% 65%; }
         }
         [data-testid="stMetric"]:hover {
             transform: translateY(-4px) perspective(700px) rotateX(1deg);
@@ -288,6 +320,8 @@ def apply_theme() -> None:
             .eb-hero { min-height: 170px; }
             .eb-bankbar { align-items: flex-start; padding: .7rem .8rem; }
             .eb-bankbar-status { font-size: .59rem; }
+            .eb-terminal-head { align-items: flex-start; flex-direction: column; gap: .25rem; }
+            .eb-terminal-meta { text-align: left; }
             .eb-hero::before { width: 58%; right: -8%; opacity: .12; }
             .eb-hero::after { width: 110px; height: 110px; right: 4%; }
             h1 { font-size: 1.65rem !important; }
