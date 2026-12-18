@@ -123,6 +123,19 @@ The code was committed as `8b7839f4a9be2bac7fd2957ba4978c29ee754b51` and fetched
 - The five named KPI definitions should be taken from the original approved project instructions before implementing any missing formula.
 - No ML model, deployment, or production approval is claimed by this QA report.
 
+## 7. Reusable KPI module and automated test setup
+
+A reusable implementation was added at `src/project_kpis.py`. The four KPI ratio/impact calculations and RSI mean are now called by the dashboard's core module panels rather than being separately re-implemented in those panels.
+
+Unit tests were added at `tests/test_project_kpis.py` for:
+- presence of the five KPI outputs and expected high-balance cohort calculation on a synthetic fixture;
+- rejection of missing required columns;
+- rejection of missing values;
+- rejection of invalid binary values;
+- rejection of an empty input.
+
+A GitHub Actions workflow was added at `.github/workflows/kpi-tests.yml` to run those tests on relevant pushes and pull requests. The workflow file was fetched back and verified. At the time of this report update, no workflow run was returned for the workflow-creation commit, so **automated test execution is pending and is not claimed as passed**.
+
 ## 7. Conclusion
 
-The uploaded 2025 source passed the inspected structural and quality checks. Core churn, retention, geography, activity, product-count, high-balance and RSI aggregate calculations were independently recomputed and matched the recorded values. The dashboard's source validation was hardened. The project is **not yet fully QA-approved**: exact KPI specifications and live visual/runtime testing remain open.
+The uploaded 2025 source passed the inspected structural and quality checks. Core churn, retention, geography, activity, product-count, high-balance and RSI aggregate calculations were independently recomputed and matched the recorded values. The dashboard's source validation was hardened. The project is **not yet fully QA-approved**: the KPI operational definitions are now documented and automated tests are configured, but test execution, Streamlit runtime startup, and live visual testing remain open.
