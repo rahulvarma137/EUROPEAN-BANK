@@ -45,3 +45,6 @@ Only aggregate model metrics and calibration-bin summaries are committed. No Cus
 ```bash
 python scripts/calibration_thresholds.py --input path/to/European_Bank.csv --output reports/generated/phase_15_9_calibration_results.json
 ```
+
+## Verification status
+The analysis was executed against the source CSV in the working environment. The three focused unit tests for the threshold metric helper passed (3/3). This is not a full-repository test or CI run.
