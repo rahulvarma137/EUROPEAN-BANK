@@ -106,9 +106,10 @@ def show_chart(fig, **kwargs):
             elif choice in ("Bar", "Line", "Area", "Scatter") and trace.type in ("bar", "scatter"):
                 color = None
                 try:
-                    color = trace.marker.color if trace.type == "bar" else trace.line.color
+                    candidate_color = trace.marker.color if trace.type == "bar" else trace.line.color
+                    color = candidate_color if isinstance(candidate_color, str) else None
                 except Exception:
-                    pass
+                    color = None
                 if choice == "Bar":
                     display_fig.add_trace(go.Bar(x=trace.x, y=trace.y, name=name, marker_color=color))
                 else:
