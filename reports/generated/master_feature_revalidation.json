@@ -1,0 +1,18 @@
+{
+  "source_rows": 10000,
+  "derived_columns": ["FinancialValueScore", "CustomerValueSegment", "RSI", "RSI_Segment", "EngagementScore"],
+  "checks": {
+    "five_expected_derived_columns_documented": true,
+    "financial_score_within_0_1": true,
+    "customer_value_segments_all_present": true,
+    "rsi_matches_formula": true,
+    "engagement_matches_formula": true,
+    "rsi_segment_thresholds_verified": false,
+    "historical_master_row_level_match_verified": false
+  },
+  "customer_value_segment_counts": {"Low": 2500, "Moderate": 2500, "High": 2500, "Premium": 2500},
+  "financial_value_score": {"min": 0.09287, "max": 0.97997, "mean": 0.50005},
+  "rsi": {"min": 10, "max": 100, "mean": 46.208},
+  "engagement_score": {"min": 10, "max": 100, "mean": 51.0226},
+  "status": "PARTIAL: formula reconstruction performed; historical RSI segment thresholds and original master file comparison remain unverified"
+}
