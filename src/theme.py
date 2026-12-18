@@ -346,6 +346,107 @@ def apply_theme() -> None:
             padding: 4px;
             background: rgba(33,24,39,.34);
         }
+        .eb-country-plaque {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            overflow: hidden;
+            margin: .35rem 0 1.15rem;
+            padding: 1rem 1.15rem;
+            border: 1px solid rgba(244,114,182,.38);
+            border-left: 4px solid var(--eb-rose);
+            border-radius: 15px;
+            background:
+                radial-gradient(ellipse at 88% 45%, rgba(244,114,182,.20), transparent 32%),
+                linear-gradient(112deg, rgba(61,26,51,.96), rgba(24,17,31,.98) 72%);
+            box-shadow: 0 13px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.07);
+            transform-style: preserve-3d;
+            animation: eb-plaque-enter .65s ease-out both;
+        }
+        .eb-country-plaque::after {
+            content: "";
+            position: absolute;
+            right: 7%;
+            top: -65%;
+            width: 180px;
+            height: 220px;
+            border: 1px solid rgba(244,114,182,.18);
+            border-radius: 50%;
+            box-shadow: 0 0 0 18px rgba(244,114,182,.035), 0 0 34px rgba(244,114,182,.13);
+            pointer-events: none;
+            animation: eb-plaque-orbit 18s linear infinite;
+        }
+        .eb-country-seal {
+            display: grid;
+            place-items: center;
+            flex: 0 0 54px;
+            width: 54px;
+            height: 54px;
+            border: 1px solid rgba(255,241,247,.55);
+            border-radius: 50%;
+            color: var(--eb-pearl);
+            background: linear-gradient(145deg, #BE185D, #4A1238);
+            box-shadow: 0 0 0 5px rgba(244,114,182,.08), 0 7px 20px rgba(0,0,0,.28);
+            font-size: .86rem;
+            font-weight: 900;
+            letter-spacing: .08em;
+        }
+        .eb-country-copy { min-width: 0; flex: 1; }
+        .eb-country-kicker {
+            color: var(--eb-rose);
+            font-size: .59rem;
+            font-weight: 850;
+            letter-spacing: .16em;
+        }
+        .eb-country-name {
+            color: var(--eb-pearl);
+            font-size: clamp(1.12rem, 2.3vw, 1.52rem);
+            font-weight: 850;
+            line-height: 1.25;
+            margin: .16rem 0;
+            text-shadow: 0 2px 18px rgba(244,114,182,.16);
+        }
+        .eb-country-name span {
+            color: #F9A8D4;
+            font-size: .78rem;
+            font-weight: 600;
+            letter-spacing: .025em;
+        }
+        .eb-country-desc {
+            color: var(--eb-muted);
+            font-size: .58rem;
+            font-weight: 750;
+            letter-spacing: .13em;
+        }
+        .eb-country-live {
+            position: relative;
+            z-index: 1;
+            color: var(--eb-rose);
+            font-size: .58rem;
+            font-weight: 850;
+            letter-spacing: .1em;
+            white-space: nowrap;
+        }
+        .eb-country-live i {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            margin-right: .35rem;
+            border-radius: 50%;
+            background: #F472B6;
+            box-shadow: 0 0 0 4px rgba(244,114,182,.12), 0 0 12px rgba(244,114,182,.8);
+            animation: eb-live-pulse 1.8s ease-in-out infinite;
+        }
+        @keyframes eb-plaque-enter {
+            from { opacity: .55; transform: translateY(7px) perspective(700px) rotateX(2deg); }
+            to { opacity: 1; transform: translateY(0) perspective(700px) rotateX(0); }
+        }
+        @keyframes eb-plaque-orbit { to { transform: rotate(360deg); } }
+        @keyframes eb-live-pulse {
+            0%, 100% { opacity: .75; box-shadow: 0 0 0 3px rgba(244,114,182,.10), 0 0 8px rgba(244,114,182,.55); }
+            50% { opacity: 1; box-shadow: 0 0 0 6px rgba(244,114,182,.05), 0 0 16px rgba(244,114,182,.9); }
+        }
         @media (max-width: 900px) {
             .block-container { padding: 1.1rem .9rem 2rem; }
             [data-testid="stMetric"] { padding: 12px; }
