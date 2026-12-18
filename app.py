@@ -862,6 +862,90 @@ with analysis_tabs[3]:
 
 
 with analysis_tabs[4]:
+    st.markdown("### Risk Signals & Retention Priorities")
+    st.caption(
+        "Portfolio-level monitoring built from observable fields. Cohorts below are calculated independently, "
+        "so a customer can belong to more than one signal group; counts must not be added together."
+    )
+
+    risk_cohorts = [
+        ("Inactive", view["IsActiveMember"].eq(0)),
+        ("High-balance inactive", view["HighBalance"] & view["IsActiveMember"].eq(0)),
+        ("Single product", view["NumOfProducts"].eq(1)),
+        ("Three or more products", view["NumOfProducts"].ge(3)),
+        ("Inactive + single product", view["IsActiveMember"].eq(0) & view["NumOfProducts"].eq(1)),
+        ("High-balance active", view["HighBalance"] & view["IsActiveMember"].eq(1)),
+    ]
+    risk_rows = []
+    for cohort_name, cohort_mask in risk_cohorts:
+        cohort = view[cohort_mask]
+        count = len(cohort)
+        exits = int(cohort["Exited"].sum()) if count else 0
+        risk_rows.append({
+            "Risk signal": cohort_name,
+            "Customers": count,
+            "Exited": exits,
+            "Observed churn (%)": round(exits / count * 100, 2) if count else np.nan,
+            "Observed retention (%)": round((count - exits) / count * 100, 2) if count else np.nan,
+        })
+    risk_summary = pd.DataFrame(risk_rows)
+    show_table(risk_summary)
+
+    risk_chart_data = risk_summary[risk_summary["Customers"].gt(0)].sort_values(
+        "Observed churn (%)", ascending=False
+    )
+    if not risk_chart_data.empty:
+        risk_fig = px.bar(
+            risk_chart_data,
+            x="Risk signal",
+            y="Observed churn (%)",
+            hover_data=["Customers", "Exited"],
+            title="Observed churn across overlapping risk-signal cohorts",
+            text="Observed churn (%)",
+        )
+        risk_fig.update_layout(xaxis_title="", yaxis_title="Observed churn (%)")
+        risk_fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside", cliponaxis=False)
+        st.plotly_chart(apply_plotly_theme(risk_fig), use_container_width=True)
+    else:
+        st.info("Risk-signal cohorts are unavailable for the current filtered population.")
+
+    st.markdown("#### Retention action prioritisation")
+    st.caption("Suggested tests are hypotheses, not proven interventions. Prioritisation considers both cohort size and observed churn.")
+    action_rows = [
+        ("Inactive customers", "Service check-in; understand disengagement", "Reactivation and incremental retention"),
+        ("High-balance inactive", "Permission-checked, service-led relationship review", "Retention uplift; complaints and opt-outs"),
+        ("Single-product customers", "Needs-based product-fit conversation; no forced cross-sell", "Suitable engagement; incremental retention"),
+        ("Inactive + single product", "Small controlled pilot with a holdout group", "Treatment vs control retention difference"),
+        ("Three or more products", "Review service experience and product suitability", "Service issues; complaints; retention"),
+    ]
+    action_df = pd.DataFrame(action_rows, columns=["Cohort","Suggested test","Measure"])
+    action_df = action_df.merge(
+        risk_summary[["Risk signal","Customers","Exited","Observed churn (%)"]],
+        left_on="Cohort", right_on="Risk signal", how="left"
+    ).drop(columns=["Risk signal"])
+    show_table(action_df)
+
+    st.markdown("#### Experiment measurement standard")
+    experiment_checks = pd.DataFrame({
+        "Measurement": [
+            "Primary outcome", "Incrementality", "Customer safeguards",
+            "Operational efficiency", "Decision rule"
+        ],
+        "Recommended approach": [
+            "Compare retention/reactivation at a pre-defined follow-up window",
+            "Randomly assign eligible customers to treatment and holdout groups",
+            "Track complaints, opt-outs, contact permissions and suitability",
+            "Track cost per incremental retained customer",
+            "Scale only when uplift is credible and safeguards remain acceptable"
+        ]
+    })
+    show_table(experiment_checks)
+    st.caption(
+        "Risk-signal cohorts overlap and are not additive. Observed churn is retrospective association, "
+        "not a probability forecast or evidence that a signal caused exit. Do not use these indicators "
+        "for credit eligibility, pricing, fraud, AML, regulatory grading or other adverse decisions."
+    )
+
     section(12,"RSI Intelligence","Review the exploratory Relationship Strength Index and its association with churn.","IsActiveMember, NumOfProducts, RSI, Exited.","Reconstruct RSI from documented formula; do not invent historical RSI segment cut-points.","RSI = 60×IsActiveMember + 10×NumOfProducts.",view,"RSI","RSI is a simple proxy based on two fields. Historical RSI_Segment thresholds are unavailable, and the score is not a validated probability of retention.")
 
     def high_balance_extra():
