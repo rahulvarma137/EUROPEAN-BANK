@@ -1,0 +1,93 @@
+{
+  "project": "European Bank Customer Retention Analytics",
+  "phase": "15.7",
+  "dataset_rows": 10000,
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratified": true
+  },
+  "model": {
+    "type": "RandomForestClassifier",
+    "n_estimators": 200,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced_subsample",
+    "random_state": 42,
+    "n_jobs": 1,
+    "explanation": "200 trees used for this explainability run; not an exact reproduction of the Phase 15.6 400-tree model."
+  },
+  "test_roc_auc": 0.8562136867221614,
+  "native_feature_importance": {
+    "Age": 0.2695586168208677,
+    "NumOfProducts": 0.1402651186159088,
+    "Balance": 0.1368771156207518,
+    "EstimatedSalary": 0.12389959016626916,
+    "CreditScore": 0.12133378921987713,
+    "Tenure": 0.07575414199196252,
+    "Geography": 0.052543661237438866,
+    "IsActiveMember": 0.04062320806532232,
+    "Gender": 0.022702879187611304,
+    "HasCrCard": 0.016441879073990463
+  },
+  "permutation_importance_roc_auc": {
+    "Age": {
+      "mean": 0.1277981371201711,
+      "std_approx": 0.005692084115858426
+    },
+    "NumOfProducts": {
+      "mean": 0.1133794811760914,
+      "std_approx": 0.009484319590605066
+    },
+    "Balance": {
+      "mean": 0.040408821764754056,
+      "std_approx": 0.006371109033069689
+    },
+    "IsActiveMember": {
+      "mean": 0.030641735726481635,
+      "std_approx": 0.0028477539608495967
+    },
+    "Geography": {
+      "mean": 0.011262263804636819,
+      "std_approx": 0.0039648116404586275
+    },
+    "Gender": {
+      "mean": 0.0018510035459188834,
+      "std_approx": 0.002200607317453635
+    },
+    "EstimatedSalary": {
+      "mean": 0.0010927722792130612,
+      "std_approx": 0.0026959063015706505
+    },
+    "Tenure": {
+      "mean": 0.0004250783911801337,
+      "std_approx": 0.0012781044035464542
+    },
+    "CreditScore": {
+      "mean": 0.00008004923259351837,
+      "std_approx": 0.001598366187341534
+    },
+    "HasCrCard": {
+      "mean": -0.002239527663256413,
+      "std_approx": 0.0013026266534015643
+    }
+  },
+  "shap": {
+    "status": "success",
+    "sample_size": 200,
+    "mean_abs_shap_by_feature": {
+      "Age": 0.14496264491019023,
+      "NumOfProducts": 0.09624150192323697,
+      "IsActiveMember": 0.06500831432122271,
+      "Geography": 0.05696337894496957,
+      "Balance": 0.04459524792425789,
+      "Gender": 0.03940099385746631,
+      "EstimatedSalary": 0.03232749430077679,
+      "CreditScore": 0.029620906995287202,
+      "Tenure": 0.020392988623567455,
+      "HasCrCard": 0.007179201347654302
+    }
+  },
+  "privacy_note": "Aggregate feature-level importance only; no customer identifiers or row-level explanations are included."
+}
