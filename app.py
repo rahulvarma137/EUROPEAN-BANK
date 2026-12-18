@@ -236,6 +236,52 @@ with overview_right:
 
 st.caption(f"Current view: {selected} | Engagement: {engagement_filter} | Product range: {product_min}–{product_max}. All values update with filters; financial fields are customer-level attributes.")
 
+st.markdown("### Executive Decision Brief")
+st.caption("Three descriptive cohort lenses to help prioritize further investigation. These are associations, not causal explanations or automated customer decisions.")
+
+country_brief = group_table(view, "Geography").sort_values(["ChurnRate", "Customers"], ascending=[False, False])
+product_brief = group_table(view, "NumOfProducts").sort_values(["ChurnRate", "Customers"], ascending=[False, False])
+inactive_high_balance = view[view["IsActiveMember"].eq(0) & view["HighBalance"]]
+brief_cols = st.columns(3)
+
+with brief_cols[0]:
+    if not country_brief.empty:
+        row = country_brief.iloc[0]
+        st.metric("Highest-churn country in view", str(row["Geography"]), f"{row['ChurnRate']:.2f}% churn")
+        st.caption(f"{int(row['Customers']):,} customers · {int(row['ExitedCustomers']):,} exited")
+    else:
+        st.metric("Highest-churn country in view", "N/A")
+
+with brief_cols[1]:
+    if not product_brief.empty:
+        row = product_brief.iloc[0]
+        st.metric("Highest-churn product-count cohort", f"{row['NumOfProducts']} products", f"{row['ChurnRate']:.2f}% churn")
+        st.caption(f"{int(row['Customers']):,} customers · {int(row['ExitedCustomers']):,} exited")
+    else:
+        st.metric("Highest-churn product-count cohort", "N/A")
+
+with brief_cols[2]:
+    high_inactive_churn = float(inactive_high_balance["Exited"].mean() * 100) if len(inactive_high_balance) else np.nan
+    st.metric("High-balance inactive cohort", f"{len(inactive_high_balance):,} customers",
+              f"{high_inactive_churn:.2f}% churn" if pd.notna(high_inactive_churn) else "No cohort")
+    st.caption(f"Exited: {int(inactive_high_balance['Exited'].sum()):,}" if len(inactive_high_balance) else "No customers in this cohort under current filters.")
+
+brief_left, brief_right = st.columns([1.15, 1])
+with brief_left:
+    st.markdown("**Country performance**")
+    chart_group(country_brief.sort_values("Customers", ascending=False), "Geography",
+                "Customer distribution and churn by country")
+with brief_right:
+    st.markdown("**Product-count performance**")
+    chart_group(product_brief.sort_values("Customers", ascending=False), "NumOfProducts",
+                "Customer distribution and churn by product count")
+
+st.info(
+    "Executive interpretation: investigate the highest-churn cohorts with their customer counts and "
+    "business context. Validate causes through customer research and controlled retention tests before "
+    "changing service, pricing or eligibility decisions."
+)
+
 # Four core modules required by the project documentation.
 module_tabs = st.tabs([
     "Engagement vs Churn",
