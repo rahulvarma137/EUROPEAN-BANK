@@ -136,6 +136,23 @@ Unit tests were added at `tests/test_project_kpis.py` for:
 
 A GitHub Actions workflow was added at `.github/workflows/kpi-tests.yml` to run those tests on relevant pushes and pull requests. The workflow file was fetched back and verified. At the time of this report update, no workflow run was returned for the workflow-creation commit, so **automated test execution is pending and is not claimed as passed**.
 
+## 8. Filter-consistency acceptance review
+
+A source-level acceptance review identified a threshold-consistency issue: high-balance and upper-quartile customer-value thresholds could shift when dashboard filters changed. This would make cohort comparisons across filter selections inconsistent.
+
+The implementation has been corrected:
+- The high-balance Q75 threshold is now calculated from the full loaded dataset and passed as the reference population to the reusable KPI module. The selected dashboard view is then assessed against that fixed threshold.
+- The upper-quartile FinancialValueScore threshold is now anchored to the full loaded dataset, rather than recalculated within the filtered view.
+- The High-Balance Disengagement KPI is displayed in the High-Value Disengaged Detector module with its fixed threshold and filtered cohort count.
+- A regression unit test was added to verify that a filtered subset retains the full-population balance threshold.
+
+Relevant commits:
+- KPI threshold fix: `70c3420`
+- Dashboard threshold consistency: `dc9bd43`
+- Regression test: `d08b49a`
+
+The changed files were fetched back from GitHub and checked for the expected code. GitHub Actions has not yet returned a workflow run for the test commit, so execution remains pending. No browser-level or responsive visual test is claimed.
+
 ## 7. Conclusion
 
 The uploaded 2025 source passed the inspected structural and quality checks. Core churn, retention, geography, activity, product-count, high-balance and RSI aggregate calculations were independently recomputed and matched the recorded values. The dashboard's source validation was hardened. The project is **not yet fully QA-approved**: the KPI operational definitions are now documented and automated tests are configured, but test execution, Streamlit runtime startup, and live visual testing remain open.
