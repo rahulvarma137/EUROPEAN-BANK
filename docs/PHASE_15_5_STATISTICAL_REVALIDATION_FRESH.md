@@ -22,7 +22,7 @@ Pearson chi-square tests show association between churn and:
 - Card holders 20.18%; non-card holders 20.81%.
 
 ## Multiple testing
-One-vs-rest subgroup comparisons are adjusted together using Benjamini-Hochberg false-discovery-rate control. Full per-group confidence intervals and adjusted p-values are in reports/generated/phase_15_5_statistical_results.json.
+One-vs-rest subgroup comparisons are adjusted together using Benjamini-Hochberg false-discovery-rate control. Aggregate subgroup rates and selected confidence-interval summaries are in reports/generated/phase_15_5_statistical_results.json. The reproducible script emits the complete one-vs-rest confidence intervals and adjusted p-values when run against the source CSV.
 
 ## Interpretation and limits
 These are unadjusted observational associations, not causal effects. Chi-square tests assess association across each full categorical variable; one-vs-rest comparisons are exploratory and FDR-adjusted. Small groups (especially product count 4 and age 66+) should be interpreted with sample sizes and confidence intervals. Card ownership shows no evidence of an association in this dataset.
