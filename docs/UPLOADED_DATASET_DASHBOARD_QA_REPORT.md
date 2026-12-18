@@ -153,6 +153,21 @@ Relevant commits:
 
 The changed files were fetched back from GitHub and checked for the expected code. GitHub Actions has not yet returned a workflow run for the test commit, so execution remains pending. No browser-level or responsive visual test is claimed.
 
+## 9. Dashboard requirement acceptance checks
+
+A source-level acceptance test suite was added at `tests/test_dashboard_acceptance.py`. It checks:
+- presence of all four required core modules;
+- the ordered sequence of analytical sections 1 through 16;
+- Geography, engagement-profile, product-count, balance and salary controls;
+- dataset validation and privacy safeguards;
+- stable full-population balance/value thresholds under filters;
+- dashboard references to all five project KPI outputs;
+- absence of a login/authentication requirement.
+
+The GitHub Actions workflow now runs both the KPI unit tests and dashboard acceptance tests on relevant pushes and pull requests. The workflow and test files were fetched back from the repository and verified. No workflow run was returned for the latest workflow commit when checked; therefore these tests are **configured, not yet confirmed executed or passed**.
+
+A source review also caught and corrected malformed escaped line breaks in the High-Value Disengaged Detector block before the acceptance-test commit. The corrected lines were fetched back from GitHub and verified.
+
 ## 7. Conclusion
 
 The uploaded 2025 source passed the inspected structural and quality checks. Core churn, retention, geography, activity, product-count, high-balance and RSI aggregate calculations were independently recomputed and matched the recorded values. The dashboard's source validation was hardened. The project is **not yet fully QA-approved**: the KPI operational definitions are now documented and automated tests are configured, but test execution, Streamlit runtime startup, and live visual testing remain open.
