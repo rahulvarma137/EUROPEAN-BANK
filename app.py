@@ -891,6 +891,37 @@ with analysis_tabs[4]:
     risk_summary = pd.DataFrame(risk_rows)
     show_table(risk_summary)
 
+    st.markdown("#### Mutually exclusive risk-flag distribution")
+    flag_summary = group_table(view, "RiskFlag").rename(columns={
+        "RiskFlag": "Flag category",
+        "ExitedCustomers": "Exited customers",
+        "ChurnRate": "Observed churn (%)",
+        "Retained": "Retained customers",
+    })
+    flag_summary = flag_summary[[
+        "Flag category", "Customers", "Exited customers",
+        "Retained customers", "Observed churn (%)"
+    ]]
+    show_table(flag_summary)
+    flag_chart_data = flag_summary.sort_values("Customers", ascending=False)
+    if not flag_chart_data.empty:
+        flag_fig = px.bar(
+            flag_chart_data,
+            x="Flag category",
+            y="Customers",
+            color="Observed churn (%)",
+            hover_data=["Exited customers", "Retained customers"],
+            title="Customer distribution across exclusive risk-flag categories",
+            color_continuous_scale="Tealgrn",
+        )
+        flag_fig.update_layout(xaxis_title="", yaxis_title="Customers")
+        st.plotly_chart(apply_plotly_theme(flag_fig), use_container_width=True)
+    st.caption(
+        "RiskFlag is a mutually exclusive descriptive label. The 'Exited' category records an "
+        "already-observed outcome and is not a forward-looking warning signal; the other labels "
+        "are exploratory monitoring groups, not validated churn predictions."
+    )
+
     risk_chart_data = risk_summary[risk_summary["Customers"].gt(0)].sort_values(
         "Observed churn (%)", ascending=False
     )
