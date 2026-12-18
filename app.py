@@ -491,7 +491,94 @@ with analysis_tabs[0]:
 
 
 with analysis_tabs[1]:
-    section(4,"Geography Analysis","Compare customer distribution and churn across represented countries.","Geography, Exited, Balance, IsActiveMember.","Group by country; retain customer count, exits, retention and churn rates.","Country churn = country exits / country customers × 100.",view,"Geography","Country differences are descriptive. They may reflect customer mix or unobserved factors; do not infer a country-level cause.")
+    st.markdown("### Geography Intelligence")
+    st.caption("Country-level portfolio performance. The global Geography filter controls which countries are available in this section; other shared filters remain applied.")
+
+    country_summary = (view.groupby("Geography", observed=True)
+                       .agg(Customers=("Exited", "size"),
+                            Exited=("Exited", "sum"),
+                            RetentionRate=("Exited", lambda s: (1 - s.mean()) * 100),
+                            ChurnRate=("Exited", lambda s: s.mean() * 100),
+                            ActiveRate=("IsActiveMember", "mean"),
+                            AvgBalance=("Balance", "mean"),
+                            AvgProducts=("NumOfProducts", "mean"))
+                       .reset_index())
+    country_summary["Retained"] = country_summary["Customers"] - country_summary["Exited"]
+    country_summary["ActiveRate"] = country_summary["ActiveRate"] * 100
+    country_summary["RetentionRate"] = country_summary["RetentionRate"].round(2)
+    country_summary["ChurnRate"] = country_summary["ChurnRate"].round(2)
+    country_summary["ActiveRate"] = country_summary["ActiveRate"].round(2)
+    country_summary["AvgBalance"] = country_summary["AvgBalance"].round(2)
+    country_summary["AvgProducts"] = country_summary["AvgProducts"].round(2)
+
+    st.markdown("#### Country comparison")
+    show_table(country_summary.rename(columns={
+        "Geography": "Country", "Exited": "Exited customers",
+        "RetentionRate": "Retention (%)", "ChurnRate": "Churn (%)",
+        "ActiveRate": "Active customers (%)", "AvgBalance": "Average balance",
+        "AvgProducts": "Average products",
+    }))
+    country_chart_left, country_chart_right = st.columns(2)
+    with country_chart_left:
+        chart_group(country_summary.rename(columns={"Geography": "Country"}), "Country",
+                    "Customer distribution and churn by country")
+    with country_chart_right:
+        if not country_summary.empty:
+            country_churn_fig = px.bar(
+                country_summary, x="Geography", y="RetentionRate",
+                title="Observed retention rate by country",
+                text="RetentionRate", template="plotly_dark",
+                labels={"Geography": "Country", "RetentionRate": "Retention (%)"},
+            )
+            country_churn_fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+            country_churn_fig.update_layout(
+                yaxis_title="Retention (%)", yaxis_range=[0, 105],
+                paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                margin=dict(l=10, r=10, t=55, b=10),
+            )
+            st.plotly_chart(apply_plotly_theme(country_churn_fig), use_container_width=True)
+
+    available_countries = sorted(view["Geography"].dropna().astype(str).unique().tolist())
+    if available_countries:
+        st.markdown("#### Country deep dive")
+        detail_country = st.radio(
+            "Select a country to load its portfolio profile",
+            available_countries,
+            horizontal=True,
+            key="geography_country_deep_dive",
+        )
+        country_view = view[view["Geography"].astype(str).eq(detail_country)]
+        country_customers = len(country_view)
+        country_exits = int(country_view["Exited"].sum())
+        country_retention = (1 - country_view["Exited"].mean()) * 100
+        country_active = int(country_view["IsActiveMember"].sum())
+        country_metrics = st.columns(4)
+        country_metrics[0].metric("Customers", f"{country_customers:,}")
+        country_metrics[1].metric("Retention", f"{country_retention:.2f}%")
+        country_metrics[2].metric("Exited", f"{country_exits:,}")
+        country_metrics[3].metric("Active customers", f"{country_active:,}")
+
+        profile_left, profile_right = st.columns(2)
+        with profile_left:
+            st.markdown("**Age profile**")
+            age_country = group_table(country_view, "AgeGroup")
+            show_table(age_country.rename(columns={
+                "AgeGroup": "Age cohort", "ExitedCustomers": "Exited",
+                "ChurnRate": "Churn (%)",
+            }))
+        with profile_right:
+            st.markdown("**Engagement profile**")
+            activity_country = group_table(country_view, "ActivityStatus")
+            show_table(activity_country.rename(columns={
+                "ActivityStatus": "Engagement", "ExitedCustomers": "Exited",
+                "ChurnRate": "Churn (%)",
+            }))
+        st.caption(
+            f"{detail_country} deep dive uses {country_customers:,} customers after the current shared filters. "
+            "Country differences are descriptive and may reflect customer mix or unobserved factors."
+        )
+
+    section(4,"Geography Analysis","Compare customer distribution, retention and engagement across represented countries.","Geography, Exited, Balance, IsActiveMember, NumOfProducts, AgeGroup.","Aggregate customers, exits, retention, churn, activity and average relationship measures by country after applying shared filters.","Country churn = country exits / country customers × 100; country retention = 100 − country churn.",view,"Geography","Country differences are descriptive. They may reflect customer mix or unobserved factors; do not infer a country-level cause.")
 
     section(5,"Gender Analysis","Compare customer population and churn outcomes by recorded gender.","Gender, Exited, Age, IsActiveMember.","Group by Gender; compute customer count and exited share; do not infer individual outcomes.","Gender churn = exits within gender / customers within gender × 100.",view,"Gender","Use subgroup differences for monitoring and further investigation, not for differential treatment of individual customers.")
 
