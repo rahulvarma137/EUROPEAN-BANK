@@ -319,6 +319,29 @@ retention = 100-churn
 active_count = int(view["IsActiveMember"].sum())
 inactive_count = n - active_count
 
+# Store aggregate-only current-view outputs for the consolidated Reports page.
+# No individual customer rows or direct identifiers are placed in session state.
+st.session_state["eb_current_view_report"] = {
+    "Filtered KPIs": pd.DataFrame([
+        {"Metric": "Customers in view", "Value": n, "Unit": "customers"},
+        {"Metric": "Retained customers", "Value": retained_count, "Unit": "customers"},
+        {"Metric": "Exited customers", "Value": exited_count, "Unit": "customers"},
+        {"Metric": "Retention rate", "Value": round(retention, 2), "Unit": "percent"},
+        {"Metric": "Churn rate", "Value": round(churn, 2), "Unit": "percent"},
+        {"Metric": "Active customers", "Value": active_count, "Unit": "customers"},
+        {"Metric": "Inactive customers", "Value": inactive_count, "Unit": "customers"},
+        {"Metric": "Average products", "Value": round(float(view["NumOfProducts"].mean()), 2), "Unit": "products"},
+    ]),
+    "Country Summary": group_table(view, "Geography"),
+    "Engagement Summary": group_table(view, "ActivityStatus"),
+    "Product Summary": group_table(view, "NumOfProducts"),
+    "Age Summary": group_table(view, "AgeGroup"),
+    "Gender Summary": group_table(view, "Gender"),
+    "Value Summary": group_table(view, "CustomerValueSegment"),
+    "Risk Summary": group_table(view, "RiskFlag"),
+    "RSI Summary": group_table(view, "RSI_Segment"),
+}
+
 st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Executive Portfolio Overview</div><div class="eb-terminal-meta">RELATIONSHIP PERFORMANCE · 2025</div></div>',
     unsafe_allow_html=True,
