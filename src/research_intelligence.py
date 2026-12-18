@@ -36,7 +36,7 @@ def render_research_intelligence():
     )
 
     research_tabs = st.tabs([
-        "Research Foundation",
+        "Instructions & Advanced Work",
         "Data & Feature Engineering",
         "Statistical Evidence",
         "Machine Learning & Governance",
@@ -44,6 +44,12 @@ def render_research_intelligence():
     ])
 
     with research_tabs[0]:
+        st.subheader("Original Instructions + Advanced Work in One Place")
+        st.write("Each original project requirement is paired with the additional research or engineering performed beyond the brief, its repository evidence, and an honest completion status.")
+        instruction_matrix = [["Customer engagement analysis","EngagementScore, RSI, retention-ratio analysis and inactive high-balance cohort research","Feature register, KPI outputs and statistical results","Complete for retrospective analysis"],["Product utilization analysis","Product Depth Index, product-count cohort validation and product-depth comparisons","KPI specification and cohort outputs","Partial — product identities and actual usage unavailable"],["Customer behaviour analysis","Behavioural segmentation, value segments and relationship-strength indicators","Master-feature revalidation and feature definitions","Complete for available fields"],["Demographic analysis","Age-band and gender cohort research with subgroup comparisons","EDA/KPI and statistical audit records","Complete for descriptive analysis"],["Geographic analysis","Country-level cohort comparison and geographic risk investigation","Country summaries and statistical results","Complete for available countries"],["Financial profile analysis","FinancialValueScore, percentile ranking and high-balance disengagement research","Feature engineering audit and master-feature artifact","Complete as exploratory proxy"],["Customer segmentation","Quartile-based value segments, RSI segments and engagement groups","Feature definitions and master-feature validation","Complete for project-defined segments"],["Churn and retention analysis","Retention-strength indicators, cohort risk comparisons and churn-rate validation","KPI verification and statistical revalidation","Complete for historical outcomes"],["High-value customer analysis","High-balance inactive cohort analysis and relative financial-value scoring","High-balance KPI and feature evidence","Partial — not validated customer lifetime value"],["Statistical analysis","Hypothesis testing, effect-size review, multiple-testing correction and fresh revalidation","Phase 15.5 audit and generated statistical results","Complete for documented tests"],["Root-cause investigation","Risk-cohort exploration and limitation-aware interpretation","Research findings and cohort evidence","Partial — no exit reasons or service history"],["Machine learning","Logistic Regression and Random Forest baseline plus frozen candidate experiment","ML revalidation and candidate training artifacts","Complete for experiments; not production approved"],["Model optimization","Cross-validation, candidate configuration, calibration and threshold experiments","Phase 15.9 and 15.10 audit records","Partial — final operational sign-off pending"],["Customer retention strategy","Evidence-led cohort priorities and retention intervention recommendations","Research report and dashboard insights","Partial — interventions not experimentally tested"],["Business impact analysis","Business-priority cohorts and decision-support interpretation","Executive KPI and cohort summaries","Partial — financial impact not causally measured"],["Research documentation","Explainability, fairness, reproducibility, technical audits and automated tests","Docs, scripts, generated JSON artifacts and test modules","Partial — exact-candidate explainability/fairness reruns pending"]]
+        st.dataframe(pd.DataFrame(instruction_matrix, columns=["Original project instruction", "Advanced work beyond the instruction", "Repository evidence", "Status / limitation"]), hide_index=True, use_container_width=True)
+        st.caption("Product count is not actual product usage; FinancialValueScore is not CLV; historical associations are not causal; model experiments are not production approval.")
+        st.divider()
         st.subheader("Business problem and research objectives")
         st.markdown(
             """
