@@ -233,75 +233,86 @@ with module_tabs[3]:
     st.caption("Operational definition for card stickiness: card-owner retention rate minus non-owner retention rate, in percentage points. Card ownership is not card usage. RSI uses the documented formula in this dashboard.")
 
 st.markdown("### 16-Point Analytical Detail")
+st.caption("Browse the full analysis through five focused areas. All 16 points remain available and respond to the shared filters above.")
+analysis_tabs = st.tabs(["01 - Customer & Retention", "02 - Customer Segments", "03 - Engagement & Products", "04 - Financial & Value", "05 - Risk & Strategy"])
+with analysis_tabs[0]:
+    # 01 Customer Overview
+    def overview_extra():
+        a,b,c = st.columns(3)
+        a.metric("Exited", f"{int(view['Exited'].sum()):,}")
+        b.metric("Retained", f"{int((view['Exited']==0).sum()):,}")
+        c.metric("Countries", f"{view['Geography'].nunique()}")
+        st.write("Age, tenure, balance, estimated salary and credit-score summaries")
+        show_table(view[["Age","Tenure","Balance","EstimatedSalary","CreditScore"]].describe().T.reset_index().rename(columns={"index":"Measure"}))
+    section(1,"Customer Overview","Establish the size and profile of the selected customer population.","Year, Geography, Age, Gender, Tenure, Balance, EstimatedSalary, CreditScore, NumOfProducts.","Validate required fields; apply the global country filter; aggregate records without exposing customer identifiers.","Customer count = number of records; average metric = sum(metric) / customer count.",view,interpretation="Use this as the baseline population profile. Customer balances and salaries are customer-level attributes, not bank assets or revenue.",extra=overview_extra)
 
-# 01 Customer Overview
-def overview_extra():
-    a,b,c = st.columns(3)
-    a.metric("Exited", f"{int(view['Exited'].sum()):,}")
-    b.metric("Retained", f"{int((view['Exited']==0).sum()):,}")
-    c.metric("Countries", f"{view['Geography'].nunique()}")
-    st.write("Age, tenure, balance, estimated salary and credit-score summaries")
-    show_table(view[["Age","Tenure","Balance","EstimatedSalary","CreditScore"]].describe().T.reset_index().rename(columns={"index":"Measure"}))
-section(1,"Customer Overview","Establish the size and profile of the selected customer population.","Year, Geography, Age, Gender, Tenure, Balance, EstimatedSalary, CreditScore, NumOfProducts.","Validate required fields; apply the global country filter; aggregate records without exposing customer identifiers.","Customer count = number of records; average metric = sum(metric) / customer count.",view,interpretation="Use this as the baseline population profile. Customer balances and salaries are customer-level attributes, not bank assets or revenue.",extra=overview_extra)
+    section(2,"Retention Intelligence","Quantify retained and exited customers and compare retention across customer cohorts.","Exited, Geography, Gender, Age, IsActiveMember, NumOfProducts.","Define Exited=0 as retained and Exited=1 as exited; calculate cohort rates on filtered records.","Retention rate = (1 − mean(Exited)) × 100; churn rate = mean(Exited) × 100.",view,"ActivityStatus", "Retention is the observed non-exit share in this dataset. It is not evidence that a particular product or campaign caused retention.")
 
-section(2,"Retention Intelligence","Quantify retained and exited customers and compare retention across customer cohorts.","Exited, Geography, Gender, Age, IsActiveMember, NumOfProducts.","Define Exited=0 as retained and Exited=1 as exited; calculate cohort rates on filtered records.","Retention rate = (1 − mean(Exited)) × 100; churn rate = mean(Exited) × 100.",view,"ActivityStatus", "Retention is the observed non-exit share in this dataset. It is not evidence that a particular product or campaign caused retention.")
+    section(3,"Churn Intelligence","Identify how churn differs across customer groups and quantify churn burden.","Exited, IsActiveMember, Geography, Age, NumOfProducts, Tenure.","Use consistent cohort definitions and calculate exits and customer denominators for each group.","Cohort churn = exited customers in cohort / all customers in cohort × 100.",view,"ProductDepth","Prioritize investigation of cohorts with high observed churn, but validate sample size and business context before allocating interventions.")
 
-section(3,"Churn Intelligence","Identify how churn differs across customer groups and quantify churn burden.","Exited, IsActiveMember, Geography, Age, NumOfProducts, Tenure.","Use consistent cohort definitions and calculate exits and customer denominators for each group.","Cohort churn = exited customers in cohort / all customers in cohort × 100.",view,"ProductDepth","Prioritize investigation of cohorts with high observed churn, but validate sample size and business context before allocating interventions.")
 
-section(4,"Geography Analysis","Compare customer distribution and churn across represented countries.","Geography, Exited, Balance, IsActiveMember.","Group by country; retain customer count, exits, retention and churn rates.","Country churn = country exits / country customers × 100.",view,"Geography","Country differences are descriptive. They may reflect customer mix or unobserved factors; do not infer a country-level cause.")
+with analysis_tabs[1]:
+    section(4,"Geography Analysis","Compare customer distribution and churn across represented countries.","Geography, Exited, Balance, IsActiveMember.","Group by country; retain customer count, exits, retention and churn rates.","Country churn = country exits / country customers × 100.",view,"Geography","Country differences are descriptive. They may reflect customer mix or unobserved factors; do not infer a country-level cause.")
 
-section(5,"Gender Analysis","Compare customer population and churn outcomes by recorded gender.","Gender, Exited, Age, IsActiveMember.","Group by Gender; compute customer count and exited share; do not infer individual outcomes.","Gender churn = exits within gender / customers within gender × 100.",view,"Gender","Use subgroup differences for monitoring and further investigation, not for differential treatment of individual customers.")
+    section(5,"Gender Analysis","Compare customer population and churn outcomes by recorded gender.","Gender, Exited, Age, IsActiveMember.","Group by Gender; compute customer count and exited share; do not infer individual outcomes.","Gender churn = exits within gender / customers within gender × 100.",view,"Gender","Use subgroup differences for monitoring and further investigation, not for differential treatment of individual customers.")
 
-section(6,"Age Cohort Analysis","Identify age cohorts with different retention patterns.","Age, AgeGroup, Exited, Tenure, NumOfProducts.","Create fixed age bands 18–25, 26–35, 36–45, 46–55, 56–65 and 66+; exclude invalid age values from cohort calculations.","Age-band churn = exits in age band / customers in age band × 100.",view,"AgeGroup","Age bands can help describe portfolio composition. They should not be used as the sole basis for customer eligibility or treatment.")
+    section(6,"Age Cohort Analysis","Identify age cohorts with different retention patterns.","Age, AgeGroup, Exited, Tenure, NumOfProducts.","Create fixed age bands 18–25, 26–35, 36–45, 46–55, 56–65 and 66+; exclude invalid age values from cohort calculations.","Age-band churn = exits in age band / customers in age band × 100.",view,"AgeGroup","Age bands can help describe portfolio composition. They should not be used as the sole basis for customer eligibility or treatment.")
 
-section(7,"Engagement Analysis","Assess the relationship between activity status, tenure, product depth and observed churn.","IsActiveMember, Tenure, NumOfProducts, Exited; derived EngagementScore.","Create Active/Inactive and product-depth groups. EngagementScore is a transparent exploratory formula, not a validated behavioural measure.","EngagementScore = 50×IsActiveMember + 10×min(NumOfProducts,3) + 2×Tenure.",view,"ActivityStatus","Inactive customers show disengagement signals in the available fields. The dataset lacks login, transaction and channel activity, so this is not a complete digital-engagement measure.")
 
-section(8,"Product Intelligence","Measure product-count distribution and churn by product depth.","NumOfProducts, Exited.","Group customers by number of products and add descriptive product-depth labels; actual product names are not supplied.","Product depth index = mean(NumOfProducts); product cohort churn = exits / customers × 100.",view,"ProductDepth","The source only gives a product count. It does not identify product types, combinations, usage or profitability.")
+with analysis_tabs[2]:
+    section(7,"Engagement Analysis","Assess the relationship between activity status, tenure, product depth and observed churn.","IsActiveMember, Tenure, NumOfProducts, Exited; derived EngagementScore.","Create Active/Inactive and product-depth groups. EngagementScore is a transparent exploratory formula, not a validated behavioural measure.","EngagementScore = 50×IsActiveMember + 10×min(NumOfProducts,3) + 2×Tenure.",view,"ActivityStatus","Inactive customers show disengagement signals in the available fields. The dataset lacks login, transaction and channel activity, so this is not a complete digital-engagement measure.")
 
-def financial_extra():
-    metrics = pd.DataFrame({"Measure":["Total customer balance","Average customer balance","Median customer balance","Average estimated salary","Average credit score"],
-        "Value":[view["Balance"].sum(),view["Balance"].mean(),view["Balance"].median(),view["EstimatedSalary"].mean(),view["CreditScore"].mean()]})
-    show_table(metrics)
-section(9,"Financial Overview","Describe customer-level balance, salary and credit-score distributions.","Balance, EstimatedSalary, CreditScore.","Calculate totals, means, medians and distribution summaries within the selected geography.","Average balance = sum(Balance)/customers; financial summary uses customer-level source fields.",view,interpretation="These are customer-level indicators only. They must not be presented as bank revenue, profit, assets, deposits or investment holdings.",extra=financial_extra)
+    section(8,"Product Intelligence","Measure product-count distribution and churn by product depth.","NumOfProducts, Exited.","Group customers by number of products and add descriptive product-depth labels; actual product names are not supplied.","Product depth index = mean(NumOfProducts); product cohort churn = exits / customers × 100.",view,"ProductDepth","The source only gives a product count. It does not identify product types, combinations, usage or profitability.")
 
-section(10,"Premium Intelligence","Examine higher customer-value segments and their observed churn.","Balance, EstimatedSalary, CreditScore, FinancialValueScore, CustomerValueSegment, Exited.","Calculate documented weighted percentile-rank score and equal-frequency quartiles on the currently loaded population.","FinancialValueScore = 0.50×rankpct(Balance) + 0.30×rankpct(EstimatedSalary) + 0.20×rankpct(CreditScore); qcut into four segments.",view,"CustomerValueSegment","The segment is a relative exploratory score, not verified profitability, customer lifetime value or an official bank tier.")
 
-section(11,"Customer Value","Compare the financial-value score and customer-value segment distribution.","FinancialValueScore, CustomerValueSegment, Balance, EstimatedSalary, CreditScore, Exited.","Use the documented rank-based composite score and quartiles calculated once on the full loaded dataset; the global Geography filter then selects the relevant country slice without recalculating customer scores.","Financial value score = weighted average of percentile ranks (50% balance, 30% salary, 20% credit score).",view,"CustomerValueSegment","A higher score means a higher relative position on the selected customer attributes, not higher contribution margin or revenue.")
+with analysis_tabs[3]:
+    def financial_extra():
+        metrics = pd.DataFrame({"Measure":["Total customer balance","Average customer balance","Median customer balance","Average estimated salary","Average credit score"],
+            "Value":[view["Balance"].sum(),view["Balance"].mean(),view["Balance"].median(),view["EstimatedSalary"].mean(),view["CreditScore"].mean()]})
+        show_table(metrics)
+    section(9,"Financial Overview","Describe customer-level balance, salary and credit-score distributions.","Balance, EstimatedSalary, CreditScore.","Calculate totals, means, medians and distribution summaries within the selected geography.","Average balance = sum(Balance)/customers; financial summary uses customer-level source fields.",view,interpretation="These are customer-level indicators only. They must not be presented as bank revenue, profit, assets, deposits or investment holdings.",extra=financial_extra)
 
-section(12,"RSI Intelligence","Review the exploratory Relationship Strength Index and its association with churn.","IsActiveMember, NumOfProducts, RSI, Exited.","Reconstruct RSI from documented formula; do not invent historical RSI segment cut-points.","RSI = 60×IsActiveMember + 10×NumOfProducts.",view,"RSI","RSI is a simple proxy based on two fields. Historical RSI_Segment thresholds are unavailable, and the score is not a validated probability of retention.")
+    section(10,"Premium Intelligence","Examine higher customer-value segments and their observed churn.","Balance, EstimatedSalary, CreditScore, FinancialValueScore, CustomerValueSegment, Exited.","Calculate documented weighted percentile-rank score and equal-frequency quartiles on the currently loaded population.","FinancialValueScore = 0.50×rankpct(Balance) + 0.30×rankpct(EstimatedSalary) + 0.20×rankpct(CreditScore); qcut into four segments.",view,"CustomerValueSegment","The segment is a relative exploratory score, not verified profitability, customer lifetime value or an official bank tier.")
 
-def high_balance_extra():
-    high = view[view["HighBalance"]]
-    inactive = high[high["IsActiveMember"].eq(0)]
-    a,b,c = st.columns(3)
-    a.metric("Balance Q75 threshold", f"{q75:,.2f}")
-    b.metric("High-balance customers", f"{len(high):,}")
-    c.metric("High-balance inactive", f"{len(inactive):,}")
-    show_table(pd.DataFrame({"Measure":["Inactive share among high-balance","Churn among high-balance inactive","High-balance inactive exits"],
-        "Value":[pct((len(inactive)/len(high)*100) if len(high) else 0),pct(inactive["Exited"].mean()*100 if len(inactive) else 0),f"{int(inactive['Exited'].sum()):,}"]}))
-section(13,"High-Balance Risk","Detect customers in the upper balance quartile who are also inactive.","Balance, IsActiveMember, Exited.","Define high balance at the 75th percentile of the loaded source; calculate inactive share and churn among high-balance inactive customers.","High-balance disengagement = high-balance inactive customers / all high-balance customers × 100.",view,interpretation="This is a prioritization signal only. A high customer balance is not a bank asset, and inactivity does not prove intent to leave.",extra=high_balance_extra)
+    section(11,"Customer Value","Compare the financial-value score and customer-value segment distribution.","FinancialValueScore, CustomerValueSegment, Balance, EstimatedSalary, CreditScore, Exited.","Use the documented rank-based composite score and quartiles calculated once on the full loaded dataset; the global Geography filter then selects the relevant country slice without recalculating customer scores.","Financial value score = weighted average of percentile ranks (50% balance, 30% salary, 20% credit score).",view,"CustomerValueSegment","A higher score means a higher relative position on the selected customer attributes, not higher contribution margin or revenue.")
 
-section(14,"Credit Card Analysis","Measure card ownership penetration and compare churn by card ownership.","HasCrCard, Exited.","Treat HasCrCard as ownership (0/1), not card usage; compare cohort counts and churn.","Card ownership penetration = customers with HasCrCard=1 / all customers × 100.",view,"HasCrCard","The dataset has no transaction or card-spend history. Ownership must not be described as usage or product stickiness.")
 
-section(15,"Risk Intelligence","Summarize observable customer-level risk signals for monitoring.","Exited, IsActiveMember, Balance, NumOfProducts, CreditScore, Geography, Age.","Create transparent flags for exited, high-balance inactive, inactive and single-product records; do not present flags as causal or regulated risk grades.","Risk flags: Exited; High-balance inactive; Inactive; Single-product; otherwise Monitor.",view,"RiskFlag","These are descriptive monitoring flags, not credit default, fraud, AML, regulatory or institutional risk measures.")
+with analysis_tabs[4]:
+    section(12,"RSI Intelligence","Review the exploratory Relationship Strength Index and its association with churn.","IsActiveMember, NumOfProducts, RSI, Exited.","Reconstruct RSI from documented formula; do not invent historical RSI segment cut-points.","RSI = 60×IsActiveMember + 10×NumOfProducts.",view,"RSI","RSI is a simple proxy based on two fields. Historical RSI_Segment thresholds are unavailable, and the score is not a validated probability of retention.")
 
-def strategy_extra():
-    cohorts = [
-        ("Inactive customers",view["IsActiveMember"].eq(0)),
-        ("Single-product customers",view["NumOfProducts"].eq(1)),
-        ("High-balance inactive",view["HighBalance"] & view["IsActiveMember"].eq(0)),
-        ("All customers",pd.Series(True,index=view.index)),
-    ]
-    rows=[]
-    for label,mask in cohorts:
-        part=view[mask]
-        rows.append({"Cohort":label,"Customers":len(part),"Exited":int(part["Exited"].sum()),
-                     "ChurnRate":round(part["Exited"].mean()*100,2) if len(part) else np.nan})
-    show_table(pd.DataFrame(rows))
-section(16,"Retention Strategy","Translate observed cohort patterns into testable, measurable retention priorities.","Activity, product count, balance, geography, age and Exited.","Rank descriptive cohorts by churn rate and size; propose controlled tests rather than claiming campaign impact.","Priority evidence = cohort size + observed churn rate; campaign uplift must be measured against a control group.",view,interpretation="Suggested actions: validate contact permissions; test a low-cost service check-in for inactive customers; review product-fit needs for single-product customers; use controlled holdout groups; measure incremental retention, cost per retained customer and complaints. No intervention effect can be claimed without a campaign experiment.",extra=strategy_extra)
+    def high_balance_extra():
+        high = view[view["HighBalance"]]
+        inactive = high[high["IsActiveMember"].eq(0)]
+        a,b,c = st.columns(3)
+        a.metric("Balance Q75 threshold", f"{q75:,.2f}")
+        b.metric("High-balance customers", f"{len(high):,}")
+        c.metric("High-balance inactive", f"{len(inactive):,}")
+        show_table(pd.DataFrame({"Measure":["Inactive share among high-balance","Churn among high-balance inactive","High-balance inactive exits"],
+            "Value":[pct((len(inactive)/len(high)*100) if len(high) else 0),pct(inactive["Exited"].mean()*100 if len(inactive) else 0),f"{int(inactive['Exited'].sum()):,}"]}))
+    section(13,"High-Balance Risk","Detect customers in the upper balance quartile who are also inactive.","Balance, IsActiveMember, Exited.","Define high balance at the 75th percentile of the loaded source; calculate inactive share and churn among high-balance inactive customers.","High-balance disengagement = high-balance inactive customers / all high-balance customers × 100.",view,interpretation="This is a prioritization signal only. A high customer balance is not a bank asset, and inactivity does not prove intent to leave.",extra=high_balance_extra)
 
-st.divider()
-st.caption("Methodology note: all metrics are descriptive and update with the geography filter. Customer-level records are processed in memory only; identifiers are never rendered. Derived scores are exploratory. This dashboard is not a bank balance sheet or a production decision system.")
+    section(14,"Credit Card Analysis","Measure card ownership penetration and compare churn by card ownership.","HasCrCard, Exited.","Treat HasCrCard as ownership (0/1), not card usage; compare cohort counts and churn.","Card ownership penetration = customers with HasCrCard=1 / all customers × 100.",view,"HasCrCard","The dataset has no transaction or card-spend history. Ownership must not be described as usage or product stickiness.")
+
+    section(15,"Risk Intelligence","Summarize observable customer-level risk signals for monitoring.","Exited, IsActiveMember, Balance, NumOfProducts, CreditScore, Geography, Age.","Create transparent flags for exited, high-balance inactive, inactive and single-product records; do not present flags as causal or regulated risk grades.","Risk flags: Exited; High-balance inactive; Inactive; Single-product; otherwise Monitor.",view,"RiskFlag","These are descriptive monitoring flags, not credit default, fraud, AML, regulatory or institutional risk measures.")
+
+    def strategy_extra():
+        cohorts = [
+            ("Inactive customers",view["IsActiveMember"].eq(0)),
+            ("Single-product customers",view["NumOfProducts"].eq(1)),
+            ("High-balance inactive",view["HighBalance"] & view["IsActiveMember"].eq(0)),
+            ("All customers",pd.Series(True,index=view.index)),
+        ]
+        rows=[]
+        for label,mask in cohorts:
+            part=view[mask]
+            rows.append({"Cohort":label,"Customers":len(part),"Exited":int(part["Exited"].sum()),
+                         "ChurnRate":round(part["Exited"].mean()*100,2) if len(part) else np.nan})
+        show_table(pd.DataFrame(rows))
+    section(16,"Retention Strategy","Translate observed cohort patterns into testable, measurable retention priorities.","Activity, product count, balance, geography, age and Exited.","Rank descriptive cohorts by churn rate and size; propose controlled tests rather than claiming campaign impact.","Priority evidence = cohort size + observed churn rate; campaign uplift must be measured against a control group.",view,interpretation="Suggested actions: validate contact permissions; test a low-cost service check-in for inactive customers; review product-fit needs for single-product customers; use controlled holdout groups; measure incremental retention, cost per retained customer and complaints. No intervention effect can be claimed without a campaign experiment.",extra=strategy_extra)
+
+    st.divider()
+    st.caption("Methodology note: all metrics are descriptive and update with the geography filter. Customer-level records are processed in memory only; identifiers are never rendered. Derived scores are exploratory. This dashboard is not a bank balance sheet or a production decision system.")
+
 
 
 # Research methods, statistical evidence, model audits and project history.
