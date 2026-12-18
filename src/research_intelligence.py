@@ -418,23 +418,36 @@ def render_research_intelligence():
     title_style = ParagraphStyle("ReportTitle", parent=styles["Title"], textColor=colors.HexColor("#831843"), fontSize=19, leading=23)
     heading_style = ParagraphStyle("ReportHeading", parent=styles["Heading2"], textColor=colors.HexColor("#831843"), fontSize=11, leading=14, spaceBefore=9, spaceAfter=5)
     cell_style = ParagraphStyle("ReportCell", parent=styles["BodyText"], fontSize=6.5, leading=8)
+    def pdf_text(value):
+        text_value = str(value)
+        substitutions = {
+            "—": "-", "–": "-", "×": " x ", "÷": " / ", "≥": ">=",
+            "≤": "<=", "−": "-", "χ²": "chi-square", "χ": "chi",
+            "√": "sqrt", "Σ": "sum", "∑": "sum", "α": "alpha",
+            "→": "->", "∩": " AND ", "∈": " in ", "’": "'",
+            "“": '"', "”": '"', "·": " | ",
+        }
+        for source_char, replacement_char in substitutions.items():
+            text_value = text_value.replace(source_char, replacement_char)
+        return text_value.encode("ascii", "replace").decode("ascii")
+
     story = [
-        Paragraph("EUROPEAN BANK — CUSTOMER RETENTION INTELLIGENCE", title_style),
-        Paragraph("Complete Project Research, Formula & Methodology Report", styles["Heading2"]),
+        Paragraph(html.escape(pdf_text("EUROPEAN BANK — CUSTOMER RETENTION INTELLIGENCE")), title_style),
+        Paragraph(pdf_text("Complete Project Research, Formula & Methodology Report"), styles["Heading2"]),
         Spacer(1, 5*mm),
-        Paragraph("Reporting period: 2025 | Dataset: 10,000 de-identified customer records | Educational analytics demonstration.", styles["BodyText"]),
-        Paragraph("Scope note: retrospective associations are not causal findings. FinancialValueScore, RSI and EngagementScore are exploratory proxies; model experiments are not production-approved.", styles["BodyText"]),
+        Paragraph(pdf_text("Reporting period: 2025 | Dataset: 10,000 de-identified customer records | Educational analytics demonstration."), styles["BodyText"]),
+        Paragraph(pdf_text("Scope note: retrospective associations are not causal findings. FinancialValueScore, RSI and EngagementScore are exploratory proxies; model experiments are not production-approved."), styles["BodyText"]),
         Spacer(1, 4*mm),
     ]
     for sheet_name, frame in report_frames.items():
-        story.append(Paragraph(html.escape(sheet_name), heading_style))
+        story.append(Paragraph(html.escape(pdf_text(sheet_name)), heading_style))
         if frame.empty:
             story.append(Paragraph("No rows available.", styles["BodyText"]))
             continue
-        headers = [Paragraph(html.escape(str(col)), cell_style) for col in frame.columns]
+        headers = [Paragraph(html.escape(pdf_text(col)), cell_style) for col in frame.columns]
         rows = [headers]
         for row in frame.head(120).itertuples(index=False, name=None):
-            rows.append([Paragraph(html.escape(str(value)), cell_style) for value in row])
+            rows.append([Paragraph(html.escape(pdf_text(value)), cell_style) for value in row])
         widths = [landscape(A4)[0] / max(1, len(frame.columns))] * len(frame.columns)
         tbl = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
         tbl.setStyle(TableStyle([
