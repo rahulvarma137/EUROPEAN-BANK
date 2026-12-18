@@ -6,6 +6,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+from src.project_kpis import calculate_project_kpis
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="🏦", layout="wide")
 
@@ -239,6 +240,7 @@ view = base[mask]
 if view.empty:
     st.warning("No customers match the selected filters. Widen one or more filters.")
     st.stop()
+project_kpis = calculate_project_kpis(view)
 
 n = len(view)
 churn = view["Exited"].mean()*100
@@ -263,20 +265,16 @@ with module_tabs[0]:
     engagement_table = group_table(view, "ActivityStatus")
     show_table(engagement_table)
     chart_group(engagement_table, "ActivityStatus", "Retention and churn by engagement status")
-    active_ret = 1 - view.loc[view["IsActiveMember"].eq(1), "Exited"].mean() if view["IsActiveMember"].eq(1).any() else np.nan
-    inactive_ret = 1 - view.loc[view["IsActiveMember"].eq(0), "Exited"].mean() if view["IsActiveMember"].eq(0).any() else np.nan
     st.metric("Engagement Retention Ratio (active retention ÷ inactive retention)",
-              f"{active_ret / inactive_ret:.3f}" if pd.notna(active_ret) and pd.notna(inactive_ret) and inactive_ret else "N/A")
+              f"{project_kpis['engagement_retention_ratio']:.3f}" if np.isfinite(project_kpis["engagement_retention_ratio"]) else "N/A")
     st.caption("Operational definition: active-customer retention rate divided by inactive-customer retention rate. Above 1 means the active cohort has higher observed retention.")
 with module_tabs[1]:
     st.markdown("**Product utilization impact analysis**")
     product_table = group_table(view, "NumOfProducts")
     show_table(product_table)
     chart_group(product_table, "NumOfProducts", "Customer count and churn by product count")
-    retained_depth = view.loc[view["Exited"].eq(0), "NumOfProducts"].mean()
-    exited_depth = view.loc[view["Exited"].eq(1), "NumOfProducts"].mean()
     st.metric("Product Depth Index (retained avg. products ÷ exited avg. products)",
-              f"{retained_depth / exited_depth:.3f}" if pd.notna(retained_depth) and pd.notna(exited_depth) and exited_depth else "N/A")
+              f"{project_kpis['product_depth_index']:.3f}" if np.isfinite(project_kpis["product_depth_index"]) else "N/A")
     st.caption("Operational definition: mean product count among retained customers divided by mean product count among exited customers. Product names and actual usage are not present in the source.")
 with module_tabs[2]:
     st.markdown("**High-value disengaged customer detector**")
@@ -291,11 +289,9 @@ with module_tabs[2]:
     st.caption("Value score is the documented exploratory weighted percentile-rank score. The detector shows aggregate counts only; no customer identifiers are displayed.")
 with module_tabs[3]:
     st.markdown("**Retention strength scoring panels**")
-    card_ret = 1 - view.loc[view["HasCrCard"].eq(1), "Exited"].mean() if view["HasCrCard"].eq(1).any() else np.nan
-    no_card_ret = 1 - view.loc[view["HasCrCard"].eq(0), "Exited"].mean() if view["HasCrCard"].eq(0).any() else np.nan
-    card_impact = (card_ret - no_card_ret) * 100 if pd.notna(card_ret) and pd.notna(no_card_ret) else np.nan
+    card_impact = project_kpis["credit_card_stickiness_score_pp"]
     a,b,c = st.columns(3)
-    a.metric("Average Relationship Strength Index", f"{view['RSI'].mean():.2f}")
+    a.metric("Average Relationship Strength Index", f"{project_kpis['relationship_strength_index_mean']:.2f}")
     b.metric("Card ownership retention impact", f"{card_impact:+.2f} pp" if pd.notna(card_impact) else "N/A")
     c.metric("Average Engagement Score", f"{view['EngagementScore'].mean():.2f}")
     st.caption("Operational definition for card stickiness: card-owner retention rate minus non-owner retention rate, in percentage points. Card ownership is not card usage. RSI uses the documented formula in this dashboard.")
