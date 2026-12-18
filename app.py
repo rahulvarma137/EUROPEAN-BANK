@@ -13,14 +13,30 @@ from src.theme import apply_plotly_theme, apply_theme
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="🏦", layout="wide")
 apply_theme()
 
-def load_data(uploaded):
-    if uploaded is not None:
-        return pd.read_csv(uploaded)
-    candidates = [Path("data/European_Bank.csv"), Path("European_Bank.csv"), Path("data/european_bank.csv")]
-    for path in candidates:
-        if path.exists():
-            return pd.read_csv(path)
-    return None
+PUBLIC_COLUMNS = [
+    "Year", "CreditScore", "Geography", "Gender", "Age", "Tenure",
+    "Balance", "NumOfProducts", "HasCrCard", "IsActiveMember",
+    "EstimatedSalary", "Exited",
+]
+PUBLIC_DATA_BASE = "https://raw.githubusercontent.com/rahulvarma137/EUROPEAN-BANK/main/data/public_customer_cohort_"
+
+@st.cache_data(ttl=3600, show_spinner="Loading the public European Bank dataset…")
+def load_public_data():
+    frames = []
+    for part in range(1, 11):
+        url = f"{PUBLIC_DATA_BASE}{part:02d}.csv"
+        if part == 1:
+            frame = pd.read_csv(url)
+        else:
+            frame = pd.read_csv(url, header=None, names=PUBLIC_COLUMNS)
+        frames.append(frame)
+    data = pd.concat(frames, ignore_index=True)
+    if len(data) != 10_000:
+        raise ValueError(f"Expected 10,000 public records; received {len(data):,}.")
+    return data
+
+def load_data():
+    return load_public_data()
 
 def pct(x):
     return f"{x:.2f}%"
@@ -103,11 +119,10 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-uploaded = st.file_uploader("Load approved European_Bank.csv (14 original columns)", type=["csv"])
-data = load_data(uploaded)
+data = load_data()
 if data is None:
-    st.warning("Dataset not found. Upload the approved European_Bank.csv to load the 16-point analysis. Customer-level data stays in memory and is never written to this repository.")
-    st.markdown("**Expected source fields:** Year, CustomerId, Surname, CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary, Exited.")
+    st.warning("The public dataset could not be loaded from GitHub. Please try again shortly.")
+    st.markdown("**Expected public fields:** Year, CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary, Exited.")
     st.stop()
 try:
     df, q75 = prepare(data)
@@ -128,10 +143,9 @@ expected_risk_flag = np.select(
 )
 checks = {
     "10,000 rows": len(df) == 10_000,
-    "14 source columns": len(data.columns) == 14,
+    "12 de-identified source columns": len(data.columns) == 12,
     "No missing cells": int(data.isna().sum().sum()) == 0,
     "No duplicate rows": int(data.duplicated().sum()) == 0,
-    "Unique customer IDs": not data["CustomerId"].duplicated().any(),
     "Year is 2025": set(data["Year"].dropna().unique()) == {2025},
     "Binary fields valid": all(set(data[c].dropna().unique()).issubset({0,1}) for c in ["HasCrCard","IsActiveMember","Exited"]),
     "RSI formula consistent": bool(df["RSI"].eq(60 * df["IsActiveMember"] + 10 * df["NumOfProducts"]).all()),
@@ -143,7 +157,7 @@ checks = {
 }
 with st.expander("Dataset validation and scope", expanded=False):
     show_table(pd.DataFrame({"Validation":list(checks.keys()),"Pass":[ "PASS" if v else "CHECK" for v in checks.values()]}))
-    st.caption("Source-data quality and derived-feature formula checks run on each load. CustomerId and Surname are used only for structural validation and are never displayed.")
+    st.caption("Source-data quality and derived-feature formula checks run on each load. The public dataset excludes the direct identifiers CustomerId and Surname.")
     if not all(checks.values()):
         st.warning("One or more expected quality checks did not pass. Review the source before interpreting results.")
 
