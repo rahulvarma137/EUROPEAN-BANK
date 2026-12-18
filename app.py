@@ -397,6 +397,125 @@ with ops_right:
         st.caption("Balance values are shown in original dataset units; the source does not specify a currency.")
     else:
         st.info("Balance data is not available in the current view.")
+# Product relationship intelligence: portfolio depth and ownership context.
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Product Relationship Intelligence</div><div class="eb-terminal-meta">PORTFOLIO DEPTH · ENGAGEMENT · CARD OWNERSHIP</div></div>',
+    unsafe_allow_html=True,
+)
+st.markdown("### Product Portfolio Observatory")
+st.caption("Analyse recorded product-count cohorts and card ownership. The source contains product counts and a card-ownership flag, not product names, transactions, usage frequency or spend.")
+product_summary = (
+    view.groupby("NumOfProducts", dropna=False)
+    .agg(
+        Customers=("Exited", "size"),
+        Exited=("Exited", "sum"),
+        ActiveCustomers=("IsActiveMember", "sum"),
+        AverageTenure=("Tenure", "mean"),
+        AverageEngagementScore=("EngagementScore", "mean"),
+        CardOwners=("HasCrCard", "sum"),
+    )
+    .reset_index()
+    .sort_values("NumOfProducts")
+)
+product_summary["Retained"] = product_summary["Customers"] - product_summary["Exited"]
+product_summary["Observed churn (%)"] = (
+    product_summary["Exited"] / product_summary["Customers"] * 100
+).round(2)
+product_summary["Active share (%)"] = (
+    product_summary["ActiveCustomers"] / product_summary["Customers"] * 100
+).round(2)
+product_summary["Card ownership (%)"] = (
+    product_summary["CardOwners"] / product_summary["Customers"] * 100
+).round(2)
+product_summary = product_summary.rename(columns={
+    "NumOfProducts": "Recorded product count",
+    "AverageTenure": "Average tenure (years)",
+    "AverageEngagementScore": "Average engagement score",
+})
+prod_left, prod_right = st.columns(2)
+with prod_left:
+    st.markdown("**Customer portfolio depth**")
+    product_count_fig = px.bar(
+        product_summary, x="Recorded product count", y="Customers",
+        text="Customers", color="Recorded product count",
+        color_discrete_sequence=["#F9A8D4", "#F472B6", "#BE185D", "#831843"],
+    )
+    product_count_fig.update_traces(texttemplate="%{text:,.0f}", textposition="outside", cliponaxis=False)
+    product_count_fig.update_layout(
+        showlegend=False, xaxis_title="Number of recorded products",
+        yaxis_title="Customers", margin=dict(l=8, r=18, t=16, b=8), height=300,
+    )
+    st.plotly_chart(apply_plotly_theme(product_count_fig), use_container_width=True,
+                    config={"displayModeBar": False})
+with prod_right:
+    st.markdown("**Observed churn by portfolio depth**")
+    product_churn_fig = px.bar(
+        product_summary, x="Recorded product count", y="Observed churn (%)",
+        text="Observed churn (%)", color="Observed churn (%)",
+        color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
+        hover_data=["Customers", "Exited", "Retained"],
+    )
+    product_churn_fig.update_traces(texttemplate="%{text:.2f}%", textposition="outside", cliponaxis=False)
+    product_churn_fig.update_layout(
+        showlegend=False, coloraxis_showscale=False,
+        xaxis_title="Number of recorded products", yaxis_title="Observed churn (%)",
+        margin=dict(l=8, r=18, t=16, b=8), height=300,
+        yaxis_range=[0, max(10, float(product_summary["Observed churn (%)"].max()) * 1.2)],
+    )
+    st.plotly_chart(apply_plotly_theme(product_churn_fig), use_container_width=True,
+                    config={"displayModeBar": False})
+show_table(product_summary[[
+    "Recorded product count", "Customers", "Retained", "Exited",
+    "Observed churn (%)", "Active share (%)", "Card ownership (%)",
+    "Average tenure (years)", "Average engagement score",
+]].round(2))
+
+st.markdown("**Product depth × engagement matrix**")
+product_activity = (
+    view.assign(
+        Engagement=np.where(view["IsActiveMember"].eq(1), "Active", "Inactive")
+    )
+    .groupby(["NumOfProducts", "Engagement"], observed=True)
+    .agg(Customers=("Exited", "size"), Exited=("Exited", "sum"))
+    .reset_index()
+)
+product_activity["Observed churn (%)"] = (
+    product_activity["Exited"] / product_activity["Customers"] * 100
+).round(2)
+product_activity = product_activity.rename(columns={
+    "NumOfProducts": "Recorded product count",
+    "Engagement": "Engagement status",
+})
+show_table(product_activity)
+
+st.markdown("**Card ownership context**")
+card_summary = (
+    view.groupby("HasCrCard", dropna=False)
+    .agg(Customers=("Exited", "size"), Exited=("Exited", "sum"),
+         AverageProducts=("NumOfProducts", "mean"),
+         ActiveCustomers=("IsActiveMember", "sum"))
+    .reset_index()
+)
+card_summary["Retained"] = card_summary["Customers"] - card_summary["Exited"]
+card_summary["Observed churn (%)"] = (
+    card_summary["Exited"] / card_summary["Customers"] * 100
+).round(2)
+card_summary["Card ownership group"] = card_summary["HasCrCard"].map({
+    0: "No recorded card", 1: "Recorded card owner"
+}).fillna("Unknown")
+show_table(card_summary[[
+    "Card ownership group", "Customers", "Retained", "Exited",
+    "Observed churn (%)", "AverageProducts", "ActiveCustomers",
+]].rename(columns={
+    "AverageProducts": "Average product count",
+    "ActiveCustomers": "Active customers",
+}).round(2))
+st.caption(
+    "Interpretation guardrail: product count is portfolio depth, not proof of product utilisation. "
+    "Card ownership is not card activation or spending. Cohort churn is retrospective association, "
+    "not evidence that holding more products or a card causes retention."
+)
+
 # Customer lifecycle intelligence: tenure cohorts and age-tenure interaction.
 st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Customer Lifecycle Intelligence</div><div class="eb-terminal-meta">TENURE · AGE COHORT · RELATIONSHIP MATURITY</div></div>',
