@@ -389,6 +389,26 @@ def apply_theme() -> None:
             padding: 4px;
             background: rgba(33,24,39,.34);
         }
+        .eb-command-head {
+            display:flex; align-items:center; justify-content:space-between; gap:1rem;
+            margin:1.1rem 0 .75rem; padding:1rem 1.2rem;
+            border:1px solid rgba(244,114,182,.34); border-radius:15px;
+            border-left:4px solid #F472B6;
+            background:radial-gradient(ellipse at 90% 45%,rgba(244,114,182,.18),transparent 34%),
+                       linear-gradient(110deg,rgba(55,23,46,.98),rgba(24,17,31,.98));
+            box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06);
+        }
+        .eb-command-head span {display:block;color:#F472B6;font-size:.58rem;font-weight:850;letter-spacing:.16em;}
+        .eb-command-head strong {display:block;color:#FFF1F7;font-size:clamp(1.05rem,2.2vw,1.42rem);font-weight:850;margin:.16rem 0;}
+        .eb-command-head small {display:block;color:#D6B7C7;font-size:.58rem;font-weight:750;letter-spacing:.12em;}
+        .eb-command-seal {
+            display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;
+            border:1px solid rgba(255,241,247,.48);border-radius:50%;
+            color:#FFF1F7;background:linear-gradient(145deg,#BE185D,#351126);
+            box-shadow:0 0 0 5px rgba(244,114,182,.07),0 0 22px rgba(244,114,182,.18);
+            font-weight:900;letter-spacing:.08em;
+        }
+        .eb-command-seal i {color:#F9A8D4;font-size:.48rem;font-style:normal;}
         .eb-country-plaque {
             position: relative;
             display: flex;
