@@ -76,11 +76,13 @@ def apply_theme() -> None:
             transform: perspective(700px) rotateY(-24deg) rotateX(4deg);
             transform-origin: bottom;
             background:
-                repeating-linear-gradient(90deg, transparent 0 13%, rgba(255,241,247,.42) 13.3% 13.8%, transparent 14.2% 25%),
-                linear-gradient(180deg, rgba(244,114,182,.16), rgba(131,24,67,.02));
+                repeating-linear-gradient(90deg, transparent 0 11%, rgba(255,241,247,.38) 11.25% 11.8%, transparent 12.1% 22%),
+                repeating-linear-gradient(0deg, transparent 0 17%, rgba(244,114,182,.24) 17.3% 17.8%, transparent 18.2% 34%),
+                linear-gradient(180deg, rgba(244,114,182,.22), rgba(131,24,67,.025));
             border: 1px solid rgba(255,241,247,.2);
             clip-path: polygon(12% 0, 100% 12%, 100% 100%, 0 100%, 0 9%);
             filter: drop-shadow(0 0 22px rgba(244,114,182,.18));
+            animation: eb-building-glow 8s ease-in-out infinite alternate;
             pointer-events: none;
         }
         .eb-hero::after {
@@ -94,7 +96,18 @@ def apply_theme() -> None:
             border: 1px solid rgba(244,114,182,.25);
             border-radius: 50%;
             box-shadow: 0 0 0 22px rgba(244,114,182,.035), 0 0 0 46px rgba(244,114,182,.025), 0 0 48px rgba(244,114,182,.12);
+            animation: eb-orbit 28s linear infinite;
             pointer-events: none;
+        }
+        @keyframes eb-building-glow {
+            from { opacity: .19; filter: drop-shadow(0 0 12px rgba(244,114,182,.10)); }
+            to { opacity: .42; filter: drop-shadow(0 0 30px rgba(244,114,182,.28)); }
+        }
+        @keyframes eb-orbit { to { transform: rotate(360deg); } }
+        .eb-hero { animation: eb-hero-arrive .85s ease-out both; }
+        @keyframes eb-hero-arrive {
+            from { opacity: .72; transform: translateY(9px) perspective(900px) rotateX(1.5deg); }
+            to { opacity: 1; transform: translateY(0) perspective(900px) rotateX(0); }
         }
         .eb-eyebrow {
             color: var(--eb-rose);
