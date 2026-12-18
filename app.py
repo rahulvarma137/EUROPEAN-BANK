@@ -512,6 +512,44 @@ for country_tab, country_name in zip(country_tabs, ["France", "Germany", "Spain"
             product_country = group_table(country_view, "NumOfProducts")
             show_table(product_country)
             st.metric("Average products per customer", f"{country_view['NumOfProducts'].mean():.2f}")
+
+        # Executive signals are descriptive cohort comparisons, not causal explanations.
+        st.markdown("**Executive Country Signals**")
+        signal_a, signal_b, signal_c = st.columns(3)
+        engagement_gap = inactive_churn - active_churn if pd.notna(inactive_churn) and pd.notna(active_churn) else np.nan
+        signal_a.metric(
+            "Inactive vs active churn gap",
+            f"{engagement_gap:+.2f} pp" if pd.notna(engagement_gap) else "N/A",
+            help="Difference between observed inactive-cohort and active-cohort churn rates.",
+        )
+        product_signal = (
+            country_view.groupby("NumOfProducts", dropna=False)["Exited"]
+            .agg(Customers="size", Exited="sum", ChurnRate="mean")
+            .reset_index()
+        )
+        product_signal["ChurnRate"] = product_signal["ChurnRate"] * 100
+        if not product_signal.empty:
+            highest_product = product_signal.sort_values(
+                ["ChurnRate", "Customers"], ascending=[False, False]
+            ).iloc[0]
+            signal_b.metric(
+                "Highest-churn product cohort",
+                f"{highest_product['NumOfProducts']:g} product(s)",
+                f"{highest_product['ChurnRate']:.2f}% · n={int(highest_product['Customers']):,}",
+                help="Highest observed churn rate among product-count cohorts in this country.",
+            )
+            signal_c.metric(
+                "Customers in that cohort",
+                f"{int(highest_product['Customers']):,}",
+                f"{int(highest_product['Exited']):,} exited",
+            )
+        else:
+            signal_b.metric("Highest-churn product cohort", "N/A")
+            signal_c.metric("Customers in that cohort", "N/A")
+        st.caption(
+            "Signals are descriptive and based on the current filtered country cohort. "
+            "Small cohort sizes should be interpreted cautiously; these patterns do not establish causation."
+        )
         st.caption("The source dataset does not specify a currency, so balances are shown in original dataset units. These are cohort-level descriptive results, not individual customer risk assessments.")
 
 st.info(
