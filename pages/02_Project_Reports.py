@@ -13,7 +13,7 @@ st.set_page_config(
 )
 apply_theme()
 
-nav_left, nav_portfolio, nav_reports, nav_status = st.columns([2.6, 1.25, 1.15, 1.5])
+nav_left, nav_portfolio, nav_customer, nav_reports, nav_status = st.columns([2.15, 1, 1.25, 1, 1.2])
 with nav_left:
     st.markdown(
         '<div class="eb-bankbar"><div><div class="eb-bankbar-brand">EUROPEAN BANK</div><div class="eb-bankbar-sub">PRIVATE BANKING · INTELLIGENCE DIVISION</div></div><div class="eb-bankbar-status">RESEARCH OFFICE<br><strong>METHOD & EVIDENCE</strong></div></div>',
@@ -21,6 +21,8 @@ with nav_left:
     )
 with nav_portfolio:
     st.page_link("app.py", label="Portfolio", icon=":material/account_balance:")
+with nav_customer:
+    st.page_link("pages/03_Customer_360.py", label="Customer 360", icon=":material/person_search:")
 with nav_reports:
     st.page_link("pages/02_Project_Reports.py", label="Reports", icon=":material/description:")
 with nav_status:
