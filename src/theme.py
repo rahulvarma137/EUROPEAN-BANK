@@ -109,6 +109,49 @@ def apply_theme() -> None:
             from { opacity: .72; transform: translateY(9px) perspective(900px) rotateX(1.5deg); }
             to { opacity: 1; transform: translateY(0) perspective(900px) rotateX(0); }
         }
+        .eb-lobby-architecture {
+            position: absolute; z-index: -1; right: clamp(1rem, 5vw, 5rem);
+            top: 12%; width: min(38%, 430px); height: 82%; min-height: 155px;
+            opacity: .82; pointer-events: none; perspective: 850px; transform-style: preserve-3d;
+        }
+        .eb-lobby-columns {
+            position: absolute; inset: 22% 4% 12%; display: flex; align-items: stretch;
+            justify-content: space-around; padding: 0 7%;
+            border: 1px solid rgba(255,241,247,.25); border-bottom: 5px solid rgba(244,114,182,.48);
+            background: linear-gradient(90deg, rgba(244,114,182,.08), rgba(17,16,27,.15), rgba(244,114,182,.08));
+            transform: rotateY(-15deg) rotateX(2deg);
+            box-shadow: 14px 15px 28px rgba(0,0,0,.23), inset 0 0 24px rgba(244,114,182,.08);
+        }
+        .eb-lobby-columns i {
+            display: block; width: 9%; height: 100%; border: 1px solid rgba(255,241,247,.37);
+            border-top: 3px solid rgba(255,241,247,.56);
+            background: linear-gradient(90deg, rgba(131,24,67,.5), rgba(244,114,182,.24), rgba(17,16,27,.6));
+            box-shadow: 0 0 15px rgba(244,114,182,.13);
+        }
+        .eb-lobby-pediment {
+            position: absolute; left: 0; right: 0; top: 9%; height: 19%;
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+            background: linear-gradient(145deg, rgba(255,241,247,.42), rgba(131,24,67,.38));
+            filter: drop-shadow(0 7px 12px rgba(0,0,0,.3));
+        }
+        .eb-lobby-seal {
+            position: absolute; top: 31%; left: 50%; display: grid; place-items: center;
+            width: 68px; height: 68px; border: 1px solid rgba(255,241,247,.58); border-radius: 50%;
+            color: var(--eb-pearl); background: radial-gradient(circle at 35% 25%, #BE185D, #351126 75%);
+            box-shadow: 0 0 0 6px rgba(244,114,182,.07), 0 0 30px rgba(244,114,182,.22);
+            transform: translateX(-50%) translateZ(24px);
+            animation: eb-seal-glow 4.5s ease-in-out infinite alternate;
+        }
+        .eb-lobby-seal span { font-size: 1.25rem; font-weight: 900; letter-spacing: .08em; }
+        .eb-lobby-seal small { color: #F9A8D4; font-size: .42rem; font-weight: 800; letter-spacing: .12em; }
+        .eb-lobby-base {
+            position: absolute; bottom: 0; right: 0; color: rgba(255,241,247,.75);
+            font-size: .48rem; font-weight: 800; letter-spacing: .13em; text-align: right;
+        }
+        @keyframes eb-seal-glow {
+            from { box-shadow: 0 0 0 5px rgba(244,114,182,.05), 0 0 16px rgba(244,114,182,.12); }
+            to { box-shadow: 0 0 0 9px rgba(244,114,182,.04), 0 0 32px rgba(244,114,182,.28); }
+        }
         .eb-eyebrow {
             color: var(--eb-rose);
             font-size: .69rem;
