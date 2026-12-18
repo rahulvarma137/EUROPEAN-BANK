@@ -29,7 +29,7 @@ An educational analytics project focused on customer engagement, product utiliza
 ```
 
 ## Public dataset and privacy
-The dashboard automatically loads a public, de-identified 2025 cohort from `data/public_customer_cohort_01.csv` through `data/public_customer_cohort_10.csv`. The published version removes the direct identifiers `CustomerId` and `Surname`; it contains 10,000 analytical records and 12 fields. Do not add names, customer IDs, account details, credentials, or other direct identifiers. This is de-identification, not a guarantee against re-identification from combinations of demographic and financial attributes.
+The dashboard automatically loads a public, de-identified 2025 cohort from `data/public_customer_cohort_01.csv` through `data/public_customer_cohort_11.csv`. The published version removes the direct identifiers `CustomerId` and `Surname`; it contains 10,000 analytical records and 12 fields. Do not add names, customer IDs, account details, credentials, or other direct identifiers. This is de-identification, not a guarantee against re-identification from combinations of demographic and financial attributes.
 
 ## Dashboard
 The repository now includes `app.py`, a single-page Executive Analytical Intelligence Report with the 16 requested analysis points in the agreed sequence and one global Geography filter. Each point presents its objective, source fields, preparation, formula, detailed output, visualization (where cohort data is available), key findings, and business interpretation.
@@ -39,7 +39,7 @@ Run locally:
 streamlit run app.py
 ```
 
-The dashboard automatically loads the public 12-column dataset from GitHub and caches it for one hour. No CSV upload is required. The public dataset is split into ten numbered CSV parts.
+The dashboard automatically loads the public 12-column dataset from GitHub and caches it for one hour. No CSV upload is required. The public dataset is split into eleven numbered CSV parts.
 
 ## Current status
 The repository is the single source of truth. The dashboard implementation is committed; it still requires a local runtime check with the approved dataset and visual review on desktop and mobile before it can be called verified or deployment-ready.
