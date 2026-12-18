@@ -1035,7 +1035,7 @@ def apply_theme() -> None:
         }
 
         /* Unified rose-lit banking panels: banners, section headers and bordered layouts. */
-        .eb-hero, .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
+        .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
         .eb-command-head, .eb-country-plaque, .eb-period-card {
             position: relative;
             isolation: isolate;
@@ -1053,7 +1053,7 @@ def apply_theme() -> None:
         }
         .eb-bankbar, .eb-bankbar-main { border-radius: 16px; }
         .eb-terminal-head, .eb-command-head, .eb-country-plaque, .eb-period-card { border-radius: 13px; }
-        .eb-hero::after, .eb-bankbar::after, .eb-bankbar-main::after,
+        .eb-bankbar::after, .eb-bankbar-main::after,
         .eb-terminal-head::after, .eb-command-head::after,
         .eb-country-plaque::after, .eb-period-card::after {
             content: "";
@@ -1096,9 +1096,9 @@ def apply_theme() -> None:
             box-shadow: 0 13px 30px rgba(0,0,0,.24), 0 0 18px rgba(244,114,182,.10) !important;
         }
         @media (prefers-reduced-motion: reduce) {
-            .eb-hero, .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
+            .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
             .eb-command-head, .eb-country-plaque, .eb-period-card,
-            .eb-hero::after, .eb-bankbar::after, .eb-bankbar-main::after,
+            .eb-bankbar::after, .eb-bankbar-main::after,
             .eb-terminal-head::after, .eb-command-head::after,
             .eb-country-plaque::after, .eb-period-card::after {
                 animation: none !important;
