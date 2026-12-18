@@ -1,0 +1,231 @@
+{
+  "rows": 10000,
+  "overall_churn_pct": 20.37,
+  "multiple_testing": "Benjamini-Hochberg FDR across all one-vs-rest subgroup tests",
+  "interpretation_note": "Associations are unadjusted for confounding; they do not establish causation.",
+  "tests": {
+    "IsActiveMember": {
+      "chi_square": 242.98534164287963,
+      "df": 1,
+      "p_value": 8.785858269303703e-55,
+      "cramers_v": 0.15587987094005423,
+      "groups": [
+        {
+          "group": "Inactive",
+          "customers": 4849,
+          "churned": 1302,
+          "churn_rate_pct": 26.850897,
+          "wilson_95ci_pct": [
+            25.62218,
+            28.116263
+          ],
+          "rest_churn_rate_pct": 14.269074,
+          "one_vs_rest_p": 5.953852540364185e-55,
+          "fdr_bh_p": 1.2569244251879946e-54,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "Active",
+          "customers": 5151,
+          "churned": 735,
+          "churn_rate_pct": 14.269074,
+          "wilson_95ci_pct": [
+            13.340542,
+            15.250861
+          ],
+          "rest_churn_rate_pct": 26.850897,
+          "one_vs_rest_p": 5.953852540364185e-55,
+          "fdr_bh_p": 1.2569244251879946e-54,
+          "fdr_significant_0_05": true
+        }
+      ]
+    },
+    "Geography": {
+      "chi_square": 301.25533682434536,
+      "df": 2,
+      "p_value": 3.8303176053541544e-66,
+      "cramers_v": 0.17356708697916934,
+      "groups": [
+        {
+          "group": "France",
+          "customers": 5014,
+          "churned": 810,
+          "churn_rate_pct": 16.154767,
+          "wilson_95ci_pct": [
+            15.16204,
+            17.199315
+          ],
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "Germany",
+          "customers": 2509,
+          "churned": 814,
+          "churn_rate_pct": 32.443204,
+          "wilson_95ci_pct": [
+            30.63938,
+            34.300708
+          ],
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "Spain",
+          "customers": 2477,
+          "churned": 413,
+          "churn_rate_pct": 16.673395,
+          "wilson_95ci_pct": [
+            15.238,
+            18.202
+          ],
+          "fdr_significant_0_05": true
+        }
+      ]
+    },
+    "Gender": {
+      "chi_square": 112.91857062096116,
+      "df": 1,
+      "p_value": 2.2482100097131755e-26,
+      "cramers_v": 0.10626315006669113,
+      "groups": [
+        {
+          "group": "Female",
+          "customers": 4543,
+          "churned": 1139,
+          "churn_rate_pct": 25.0715,
+          "wilson_95ci_pct": [
+            23.839,
+            26.356
+          ],
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "Male",
+          "customers": 5457,
+          "churned": 898,
+          "churn_rate_pct": 16.4559,
+          "wilson_95ci_pct": [
+            15.493,
+            17.493
+          ],
+          "fdr_significant_0_05": true
+        }
+      ]
+    },
+    "NumOfProducts": {
+      "chi_square": 1503.6293615070408,
+      "df": 3,
+      "p_value": 1e-300,
+      "cramers_v": 0.38776660009689345,
+      "groups": [
+        {
+          "group": "1",
+          "customers": 5084,
+          "churned": 1409,
+          "churn_rate_pct": 27.7144,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "2",
+          "customers": 4590,
+          "churned": 348,
+          "churn_rate_pct": 7.5817,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "3",
+          "customers": 266,
+          "churned": 220,
+          "churn_rate_pct": 82.7068,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "4",
+          "customers": 60,
+          "churned": 60,
+          "churn_rate_pct": 100,
+          "fdr_significant_0_05": true
+        }
+      ]
+    },
+    "AgeBand": {
+      "chi_square": 1374.8138143671226,
+      "df": 5,
+      "p_value": 3.945530096759468e-295,
+      "cramers_v": 0.37078481823924814,
+      "groups": [
+        {
+          "group": "18-25",
+          "customers": 611,
+          "churned": 46,
+          "churn_rate_pct": 7.5286,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "26-35",
+          "customers": 3542,
+          "churned": 301,
+          "churn_rate_pct": 8.498,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "36-45",
+          "customers": 3736,
+          "churned": 733,
+          "churn_rate_pct": 19.6199,
+          "fdr_significant_0_05": false
+        },
+        {
+          "group": "46-55",
+          "customers": 1311,
+          "churned": 663,
+          "churn_rate_pct": 50.5721,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "56-65",
+          "customers": 536,
+          "churned": 259,
+          "churn_rate_pct": 48.3209,
+          "fdr_significant_0_05": true
+        },
+        {
+          "group": "66+",
+          "customers": 264,
+          "churned": 35,
+          "churn_rate_pct": 13.2576,
+          "fdr_significant_0_05": true
+        }
+      ]
+    },
+    "HasCrCard": {
+      "chi_square": 0.47133779904440803,
+      "df": 1,
+      "p_value": 0.49237236141554686,
+      "cramers_v": 0.006865404569611379,
+      "groups": [
+        {
+          "group": "No card",
+          "customers": 2945,
+          "churned": 613,
+          "churn_rate_pct": 20.8149,
+          "fdr_significant_0_05": false
+        },
+        {
+          "group": "Has card",
+          "customers": 7055,
+          "churned": 1424,
+          "churn_rate_pct": 20.1843,
+          "fdr_significant_0_05": false
+        }
+      ]
+    },
+    "activity_inactive_vs_active": {
+      "difference_pp": 12.581823,
+      "newcombe_95ci_pp": [
+        11.009039,
+        14.151321
+      ],
+      "risk_ratio": 1.881755
+    }
+  }
+}
