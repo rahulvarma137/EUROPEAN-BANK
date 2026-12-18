@@ -1,0 +1,78 @@
+from pathlib import Path
+import re
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "app.py"
+
+
+def source():
+    return APP.read_text(encoding="utf-8")
+
+
+def test_four_required_core_dashboard_modules_exist():
+    text = source()
+    for label in [
+        "Engagement vs Churn",
+        "Product Utilization Impact",
+        "High-Value Disengaged Detector",
+        "Retention Strength Scoring",
+    ]:
+        assert label in text
+
+
+def test_all_sixteen_analytical_sections_are_defined_once():
+    text = source()
+    matches = re.findall(r'^section\((\d+),', text, flags=re.MULTILINE)
+    assert [int(value) for value in matches] == list(range(1, 17))
+
+
+def test_required_user_controls_exist():
+    text = source()
+    for control in [
+        'st.selectbox("Geography"',
+        '"Engagement profile"',
+        '"Product count range"',
+        '"Minimum balance threshold"',
+        '"Minimum estimated salary threshold"',
+    ]:
+        assert control in text
+
+
+def test_dataset_quality_gate_and_privacy_language_exist():
+    text = source()
+    for required in [
+        "CustomerId",
+        "Surname",
+        "source contains missing values",
+        "duplicate rows",
+        "must contain only 0/1 values",
+        "identifiers are never rendered",
+        "never written to this repository",
+    ]:
+        assert required.lower() in text.lower()
+
+
+def test_filter_stable_population_thresholds_are_used():
+    text = source()
+    assert "calculate_project_kpis(view, reference_df=df)" in text
+    assert 'df["FinancialValueScore"].quantile(.75)' in text
+    assert 'view["FinancialValueScore"].quantile(.75)' not in text
+
+
+def test_five_project_kpi_outputs_are_referenced_in_dashboard():
+    text = source()
+    for key in [
+        "engagement_retention_ratio",
+        "product_depth_index",
+        "high_balance_disengagement_rate_pct",
+        "credit_card_stickiness_score_pp",
+        "relationship_strength_index_mean",
+    ]:
+        assert key in text
+
+
+def test_no_login_or_authentication_requirement_added():
+    text = source().lower()
+    assert "st.login(" not in text
+    assert "st.user" not in text
