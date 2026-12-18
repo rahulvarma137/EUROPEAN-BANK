@@ -397,6 +397,112 @@ with ops_right:
         st.caption("Balance values are shown in original dataset units; the source does not specify a currency.")
     else:
         st.info("Balance data is not available in the current view.")
+# Customer lifecycle intelligence: tenure cohorts and age-tenure interaction.
+st.markdown(
+    '<div class="eb-terminal-head"><div class="eb-terminal-title">Customer Lifecycle Intelligence</div><div class="eb-terminal-meta">TENURE · AGE COHORT · RELATIONSHIP MATURITY</div></div>',
+    unsafe_allow_html=True,
+)
+st.markdown("### Relationship Tenure Observatory")
+st.caption("Explore how observed retention differs across customer-tenure bands. This is a cross-sectional cohort comparison, not a longitudinal customer journey.")
+lifecycle_view = view.copy()
+lifecycle_view["TenureBand"] = pd.cut(
+    pd.to_numeric(lifecycle_view["Tenure"], errors="coerce"),
+    bins=[-1, 2, 5, 8, 10],
+    labels=["0–2 years", "3–5 years", "6–8 years", "9–10 years"],
+    include_lowest=True,
+)
+tenure_summary = (
+    lifecycle_view.dropna(subset=["TenureBand"])
+    .groupby("TenureBand", observed=True)
+    .agg(
+        Customers=("Exited", "size"),
+        Exited=("Exited", "sum"),
+        AverageAge=("Age", "mean"),
+        AverageProducts=("NumOfProducts", "mean"),
+        AverageBalance=("Balance", "mean"),
+        AverageEngagementScore=("EngagementScore", "mean"),
+    )
+    .reset_index()
+)
+tenure_summary["Retained"] = tenure_summary["Customers"] - tenure_summary["Exited"]
+tenure_summary["Observed churn (%)"] = (
+    tenure_summary["Exited"] / tenure_summary["Customers"] * 100
+).round(2)
+tenure_summary["Observed retention (%)"] = (
+    tenure_summary["Retained"] / tenure_summary["Customers"] * 100
+).round(2)
+tenure_summary = tenure_summary[[
+    "TenureBand", "Customers", "Retained", "Exited",
+    "Observed retention (%)", "Observed churn (%)",
+    "AverageAge", "AverageProducts", "AverageBalance", "AverageEngagementScore",
+]]
+life_a, life_b = st.columns(2)
+with life_a:
+    st.markdown("**Observed churn by relationship tenure**")
+    if not tenure_summary.empty:
+        tenure_fig = px.bar(
+            tenure_summary, x="TenureBand", y="Observed churn (%)",
+            text="Observed churn (%)", color="Observed churn (%)",
+            color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
+            hover_data=["Customers", "Exited", "Retained"],
+        )
+        tenure_fig.update_traces(texttemplate="%{text:.2f}%", textposition="outside", cliponaxis=False)
+        tenure_fig.update_layout(
+            showlegend=False, coloraxis_showscale=False,
+            xaxis_title="Customer tenure band", yaxis_title="Observed churn (%)",
+            margin=dict(l=8, r=18, t=16, b=8), height=300,
+            yaxis_range=[0, max(10, float(tenure_summary["Observed churn (%)"].max()) * 1.2)],
+        )
+        st.plotly_chart(apply_plotly_theme(tenure_fig), use_container_width=True,
+                        config={"displayModeBar": False})
+    else:
+        st.info("Tenure cohort data is unavailable for this view.")
+with life_b:
+    st.markdown("**Customer volume by relationship tenure**")
+    if not tenure_summary.empty:
+        tenure_volume = px.bar(
+            tenure_summary, x="TenureBand", y="Customers",
+            text="Customers", color="TenureBand",
+            color_discrete_sequence=["#F9A8D4", "#F472B6", "#BE185D", "#831843"],
+        )
+        tenure_volume.update_traces(texttemplate="%{text:,.0f}", textposition="outside", cliponaxis=False)
+        tenure_volume.update_layout(
+            showlegend=False, xaxis_title="Customer tenure band",
+            yaxis_title="Customers", margin=dict(l=8, r=18, t=16, b=8), height=300,
+        )
+        st.plotly_chart(apply_plotly_theme(tenure_volume), use_container_width=True,
+                        config={"displayModeBar": False})
+show_table(tenure_summary.round({
+    "Observed retention (%)": 2, "Observed churn (%)": 2,
+    "AverageAge": 2, "AverageProducts": 2,
+    "AverageBalance": 2, "AverageEngagementScore": 2,
+}).rename(columns={
+    "TenureBand": "Relationship tenure",
+    "AverageAge": "Average age",
+    "AverageProducts": "Average products",
+    "AverageBalance": "Average balance (dataset units)",
+    "AverageEngagementScore": "Average engagement score",
+}))
+st.markdown("**Age × tenure interaction**")
+age_tenure = (
+    lifecycle_view.dropna(subset=["TenureBand", "AgeGroup"])
+    .groupby(["AgeGroup", "TenureBand"], observed=True)
+    .agg(Customers=("Exited", "size"), Exited=("Exited", "sum"))
+    .reset_index()
+)
+age_tenure["Observed churn (%)"] = (
+    age_tenure["Exited"] / age_tenure["Customers"] * 100
+).round(2)
+show_table(age_tenure.rename(columns={
+    "AgeGroup": "Age cohort", "TenureBand": "Relationship tenure",
+    "Observed churn (%)": "Observed churn (%)",
+}))
+st.caption(
+    "Tenure bands are derived from the recorded 0–10 year tenure field. "
+    "The age-by-tenure table is descriptive; cohort size matters when comparing rates. "
+    "The dataset contains one reporting-year snapshot and does not track month-by-month customer transitions."
+)
+
 # Relationship Portfolio Pulse: four mutually exclusive service cohorts.
 st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Relationship Portfolio Pulse</div><div class="eb-terminal-meta">4 MUTUALLY EXCLUSIVE COHORTS · CURRENT FILTER VIEW</div></div>',
