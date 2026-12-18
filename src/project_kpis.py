@@ -53,7 +53,12 @@ def calculate_project_kpis(
         else np.nan
     )
 
-    threshold = float(df["Balance"].quantile(0.75))
+    population = reference_df if reference_df is not None else df
+    if "Balance" not in population.columns:
+        raise ValueError("Reference population is missing Balance column.")
+    if population.empty or population["Balance"].isna().any():
+        raise ValueError("Reference population Balance must be non-empty and complete.")
+    threshold = float(population["Balance"].quantile(0.75))
     high_balance = df[df["Balance"].ge(threshold)]
     high_balance_inactive = high_balance[high_balance["IsActiveMember"].eq(0)]
     high_balance_disengagement = (
