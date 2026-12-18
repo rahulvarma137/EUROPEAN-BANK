@@ -28,8 +28,10 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test dependencies
-        run: python -m pip install --upgrade pip pandas numpy pytest
+        run: python -m pip install --upgrade pip streamlit pandas numpy plotly pytest
       - name: Compile application and test modules
         run: python -m compileall -q app.py src tests
+      - name: Smoke-test Streamlit app without private dataset
+        run: python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py').run(); assert not app.exception"
       - name: Run project KPI unit tests
         run: python -m pytest -q tests/test_project_kpis.py tests/test_dashboard_acceptance.py
