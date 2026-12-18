@@ -329,6 +329,76 @@ for col, item in zip(kpi_row_two, kpi_cards[3:]):
         st.metric(item[0], item[1])
         st.caption(item[2])
 
+# Executive Banking Operations Command Center
+command_customers = len(view)
+command_exited = int(view["Exited"].sum()) if command_customers else 0
+command_retained = command_customers - command_exited
+command_churn = (command_exited / command_customers * 100) if command_customers else np.nan
+command_active = int(view["IsActiveMember"].eq(1).sum()) if command_customers else 0
+command_inactive = int(view["IsActiveMember"].eq(0).sum()) if command_customers else 0
+st.markdown(
+    """
+    <div class="eb-command-head">
+      <div><span>EUROPEAN BANK · OPERATIONS INTELLIGENCE</span><strong>Banking Operations Command Center</strong><small>LIVE FILTERED PORTFOLIO · 2025 CUSTOMER COHORT</small></div>
+      <div class="eb-command-seal">EB <i>●</i></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+command_cols = st.columns(4)
+command_metrics = [
+    ("Customer relationships", f"{command_customers:,}", "Customers in the current analytical view"),
+    ("Retained relationships", f"{command_retained:,}", f"{(command_retained / command_customers * 100):.2f}% of current view" if command_customers else "No records"),
+    ("Exited relationships", f"{command_exited:,}", "Observed exited customers in current view"),
+    ("Observed churn rate", f"{command_churn:.2f}%" if pd.notna(command_churn) else "N/A", "Exited customers ÷ customers in current view"),
+]
+for col, item in zip(command_cols, command_metrics):
+    with col:
+        st.metric(item[0], item[1])
+        st.caption(item[2])
+ops_left, ops_right = st.columns([1.15, 1])
+with ops_left:
+    st.markdown("**Relationship engagement distribution**")
+    engagement_mix = pd.DataFrame({
+        "Relationship status": ["Active", "Inactive"],
+        "Customers": [command_active, command_inactive],
+    })
+    engagement_fig = px.pie(
+        engagement_mix, names="Relationship status", values="Customers", hole=0.72,
+        color="Relationship status",
+        color_discrete_map={"Active": "#F472B6", "Inactive": "#831843"},
+    )
+    engagement_fig.update_traces(textposition="inside", textinfo="label+percent")
+    engagement_fig.update_layout(
+        showlegend=False, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=8,r=8,t=12,b=8), height=260,
+        annotations=[dict(text=f"{command_customers:,}<br>Customers", x=.5, y=.5, showarrow=False,
+                          font=dict(size=15, color="#FFF1F7"))],
+    )
+    st.plotly_chart(apply_plotly_theme(engagement_fig), use_container_width=True)
+with ops_right:
+    st.markdown("**Portfolio balance overview**")
+    if command_customers and "Balance" in view.columns:
+        balance_values = pd.to_numeric(view["Balance"], errors="coerce")
+        balance_summary = pd.DataFrame({
+            "Measure": ["Average balance", "Median balance"],
+            "Balance": [balance_values.mean(), balance_values.median()],
+        }).dropna()
+        balance_fig = px.bar(
+            balance_summary, x="Measure", y="Balance", text_auto=".2s",
+            color="Measure", color_discrete_sequence=["#F472B6", "#BE185D"],
+        )
+        balance_fig.update_layout(
+            showlegend=False, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+            margin=dict(l=8,r=8,t=12,b=8), height=260,
+            yaxis_title="Original dataset units", xaxis_title="",
+        )
+        st.plotly_chart(apply_plotly_theme(balance_fig), use_container_width=True)
+        st.caption("Balance values are shown in original dataset units; the source does not specify a currency.")
+    else:
+        st.info("Balance data is not available in the current view.")
+st.divider()
+
 with st.expander("KPI methodology and interpretation", expanded=False):
     st.markdown(
         """
