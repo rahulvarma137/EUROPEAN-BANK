@@ -1,7 +1,6 @@
 """European Bank: single-page, evidence-led 16-point analytical dashboard."""
 from __future__ import annotations
 
-from pathlib import Path
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -119,7 +118,12 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-data = load_data()
+try:
+    data = load_data()
+except Exception as exc:
+    st.error("The public dataset could not be loaded from GitHub. Please refresh and try again.")
+    st.caption(f"Technical detail: {exc}")
+    st.stop()
 if data is None:
     st.warning("The public dataset could not be loaded from GitHub. Please try again shortly.")
     st.markdown("**Expected public fields:** Year, CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary, Exited.")
