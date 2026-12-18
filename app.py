@@ -996,7 +996,7 @@ for country_tab, country_name in zip(country_tabs, ["France", "Germany", "Spain"
         st.markdown(
             f"""
             <section class="eb-country-plaque">
-                <div class="eb-country-seal">{plaque}</div>
+                <div class="eb-country-seal">{country_insignia}</div>
                 <div class="eb-country-copy">
                     <div class="eb-country-kicker">EUROPEAN BANK · PRIVATE MARKETS DIVISION</div>
                     <div class="eb-country-name">{country_name} <span>Relationship Intelligence</span></div>
