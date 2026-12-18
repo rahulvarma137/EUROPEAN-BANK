@@ -9,21 +9,10 @@ import plotly.express as px
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
 from src.research_intelligence import render_research_intelligence
+from src.theme import apply_plotly_theme, apply_theme
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="🏦", layout="wide")
-
-st.markdown("""
-<style>
-:root { color-scheme: dark; }
-.stApp { background: radial-gradient(ellipse at 15% 0%, #172c45 0%, #0a1423 42%, #07101b 100%); color:#e8eef7; }
-.block-container { max-width: 1500px; padding-top: 1.6rem; padding-bottom: 3rem; }
-[data-testid="stMetric"] { background:linear-gradient(145deg,#14263b,#0d1a2a); border:1px solid #29435f; padding:16px; border-radius:14px; }
-[data-testid="stExpander"] { border:1px solid #29435f; border-radius:12px; background:rgba(15,31,49,.72); margin-bottom:10px; }
-h1,h2,h3 { color:#f1f6ff !important; }
-small, .stCaption { color:#9eb1c9 !important; }
-div[data-testid="stDataFrame"] { border:1px solid #29435f; border-radius:10px; }
-</style>
-""", unsafe_allow_html=True)
+apply_theme()
 
 def load_data(uploaded):
     if uploaded is not None:
@@ -56,7 +45,7 @@ def chart_group(data, category, title):
                  title=title, template="plotly_dark")
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       margin=dict(l=10,r=10,t=55,b=10), coloraxis_colorbar_title="Churn %")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(apply_plotly_theme(fig), use_container_width=True)
 
 def section(number, name, objective, source, prep, formula, df, group=None, interpretation=None, extra=None):
     with st.expander(f"{number:02d}. {name}", expanded=(number == 1)):
@@ -97,7 +86,7 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
                 paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                 margin=dict(l=10,r=10,t=55,b=10),
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(apply_plotly_theme(fig), use_container_width=True)
             st.markdown("**Key Findings**")
             st.write(f"Customers in view: {len(df):,}; exited: {int(df['Exited'].sum()):,}; retained: {int((df['Exited'] == 0).sum()):,}.")
         st.markdown("**Business Interpretation**")
