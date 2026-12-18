@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+.venv/
+venv/
+env/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Private / raw customer data — NEVER commit
+data/*
+!data/.gitkeep
+*.csv
+*.csv.gz
+*.xlsx
+*.xls
+*.parquet
+
+# Model artifacts and generated outputs
+models/*
+!models/.gitkeep
+reports/generated/*
+!reports/generated/.gitkeep
+*.pkl
+*.joblib
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
