@@ -402,7 +402,7 @@ for country_tab, country_name in zip(country_tabs, ["France", "Germany", "Spain"
         k1.metric("Customers", f"{country_customers:,}")
         k2.metric("Retained", f"{country_retained:,}", f"{country_retained/country_customers*100:.2f}%")
         k3.metric("Exited", f"{country_exited:,}", f"{country_churn:.2f}% churn")
-        k4.metric("Average balance", f"€{country_view['Balance'].mean():,.0f}")
+        k4.metric("Average balance (dataset units)", f"{country_view['Balance'].mean():,.0f}")
         left, right = st.columns(2)
         with left:
             st.markdown("**Engagement profile**")
@@ -415,7 +415,7 @@ for country_tab, country_name in zip(country_tabs, ["France", "Germany", "Spain"
             product_country = group_table(country_view, "NumOfProducts")
             show_table(product_country)
             st.metric("Average products per customer", f"{country_view['NumOfProducts'].mean():.2f}")
-        st.caption("Currency symbol is a display convention only; the source dataset does not specify a currency. These are cohort-level descriptive results, not individual customer risk assessments.")
+        st.caption("The source dataset does not specify a currency, so balances are shown in original dataset units. These are cohort-level descriptive results, not individual customer risk assessments.")
 
 st.info(
     "Executive interpretation: investigate the highest-churn cohorts with their customer counts and "
