@@ -9,7 +9,7 @@ from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
 from src.theme import apply_plotly_theme, apply_theme
 
-st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="🏦", layout="wide")
+st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="💗", layout="wide")
 apply_theme()
 
 PUBLIC_COLUMNS = [
@@ -55,7 +55,7 @@ def chart_group(data, category, title):
         st.info("No records available for this selection.")
         return
     fig = px.bar(data, x=category, y="Customers", color="ChurnRate",
-                 color_continuous_scale="Tealgrn", hover_data=["ExitedCustomers","Retained"],
+                 color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"], hover_data=["ExitedCustomers","Retained"],
                  title=title, template="plotly_dark")
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       margin=dict(l=10,r=10,t=55,b=10), coloraxis_colorbar_title="Churn %")
@@ -253,7 +253,7 @@ with overview_left:
                     .value_counts().rename_axis("Outcome").reset_index(name="Customers"))
     outcome_fig = px.pie(outcome_data, names="Outcome", values="Customers", hole=0.72,
                          title="Portfolio Retention Mix", color="Outcome",
-                         color_discrete_map={"Retained": "#45B8A3", "Exited": "#C6A45B"})
+                         color_discrete_map={"Retained": "#F9A8D4", "Exited": "#831843"})
     outcome_fig.update_traces(textposition="inside", textinfo="percent")
     st.plotly_chart(apply_plotly_theme(outcome_fig), use_container_width=True)
 with overview_right:
