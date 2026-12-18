@@ -1,0 +1,182 @@
+{
+  "phase": "15.9",
+  "dataset_rows": 10000,
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "holdout_churn_rate": 0.2035,
+  "model": "RandomForestClassifier 400 trees, min_samples_leaf=2, balanced_subsample, random_state=42",
+  "calibration": {
+    "method": "sigmoid (Platt scaling)",
+    "fit": "3-fold stratified CV on training partition",
+    "raw_brier": 0.10856748647063216,
+    "calibrated_brier": 0.10370502477355627,
+    "raw_roc_auc": 0.8571838402346877,
+    "calibrated_roc_auc": 0.859361672920995,
+    "quantile_bins": [
+      {
+        "mean_predicted_probability": 0.039701752277726945,
+        "observed_churn_rate": 0.005
+      },
+      {
+        "mean_predicted_probability": 0.04715187908675735,
+        "observed_churn_rate": 0.04
+      },
+      {
+        "mean_predicted_probability": 0.055930754589076835,
+        "observed_churn_rate": 0.035
+      },
+      {
+        "mean_predicted_probability": 0.06818768486650667,
+        "observed_churn_rate": 0.07
+      },
+      {
+        "mean_predicted_probability": 0.08663391633756591,
+        "observed_churn_rate": 0.115
+      },
+      {
+        "mean_predicted_probability": 0.11464785025379913,
+        "observed_churn_rate": 0.11
+      },
+      {
+        "mean_predicted_probability": 0.16178642936892562,
+        "observed_churn_rate": 0.125
+      },
+      {
+        "mean_predicted_probability": 0.24897990047127866,
+        "observed_churn_rate": 0.285
+      },
+      {
+        "mean_predicted_probability": 0.45469720494559873,
+        "observed_churn_rate": 0.42
+      },
+      {
+        "mean_predicted_probability": 0.7681758930420366,
+        "observed_churn_rate": 0.83
+      }
+    ]
+  },
+  "threshold_0_50": {
+    "threshold": 0.5,
+    "accuracy": 0.8615,
+    "precision": 0.7425373134328358,
+    "recall": 0.48894348894348894,
+    "f1": 0.5896296296296296,
+    "specificity": 0.9566854990583804,
+    "tn": 1524,
+    "fp": 69,
+    "fn": 208,
+    "tp": 199
+  },
+  "exploratory_best_f1_threshold": {
+    "threshold": 0.31,
+    "accuracy": 0.8475,
+    "precision": 0.6231884057971014,
+    "recall": 0.6339066339066339,
+    "f1": 0.6285018270401949,
+    "specificity": 0.9020715630885122,
+    "tn": 1437,
+    "fp": 156,
+    "fn": 149,
+    "tp": 258
+  },
+  "threshold_sweep_summary": [
+    {
+      "threshold": 0.2,
+      "precision": 0.5118243243243243,
+      "recall": 0.7444717444717445,
+      "f1": 0.6066066066066066,
+      "accuracy": 0.8035,
+      "specificity": 0.8185812931575643,
+      "tn": 1304,
+      "fp": 289,
+      "fn": 104,
+      "tp": 303
+    },
+    {
+      "threshold": 0.25,
+      "precision": 0.5661914460285132,
+      "recall": 0.683046683046683,
+      "f1": 0.6191536748329621,
+      "accuracy": 0.829,
+      "specificity": 0.8662900188329621,
+      "tn": 1380,
+      "fp": 213,
+      "fn": 129,
+      "tp": 278
+    },
+    {
+      "threshold": 0.3,
+      "precision": 0.6122931442080378,
+      "recall": 0.6363636363636364,
+      "f1": 0.6240963855421687,
+      "accuracy": 0.844,
+      "specificity": 0.8970495919648462,
+      "tn": 1429,
+      "fp": 164,
+      "fn": 148,
+      "tp": 259
+    },
+    {
+      "threshold": 0.31,
+      "precision": 0.6231884057971014,
+      "recall": 0.6339066339066339,
+      "f1": 0.6285018270401949,
+      "accuracy": 0.8475,
+      "specificity": 0.9020715630885122,
+      "tn": 1437,
+      "fp": 156,
+      "fn": 149,
+      "tp": 258
+    },
+    {
+      "threshold": 0.35,
+      "precision": 0.6370967741935484,
+      "recall": 0.5823095823095823,
+      "f1": 0.6084724005134788,
+      "accuracy": 0.8475,
+      "specificity": 0.9152542372881356,
+      "tn": 1458,
+      "fp": 135,
+      "fn": 170,
+      "tp": 237
+    },
+    {
+      "threshold": 0.4,
+      "precision": 0.6851851851851852,
+      "recall": 0.5454545454545454,
+      "f1": 0.607101947308435,
+      "accuracy": 0.856,
+      "specificity": 0.9372253301943465,
+      "tn": 1492,
+      "fp": 101,
+      "fn": 185,
+      "tp": 222
+    },
+    {
+      "threshold": 0.5,
+      "precision": 0.7425373134328358,
+      "recall": 0.48894348894348894,
+      "f1": 0.5896296296296296,
+      "accuracy": 0.8615,
+      "specificity": 0.9566854990583804,
+      "tn": 1524,
+      "fp": 69,
+      "fn": 208,
+      "tp": 199
+    },
+    {
+      "threshold": 0.6,
+      "precision": 0.8097560975609757,
+      "recall": 0.40786240786240785,
+      "f1": 0.5424836601307189,
+      "accuracy": 0.86,
+      "specificity": 0.975517890772128,
+      "tn": 1554,
+      "fp": 39,
+      "fn": 241,
+      "tp": 166
+    }
+  ],
+  "selection_warning": "The exploratory best threshold is selected on the reported holdout and is therefore optimistic. For deployment, choose the threshold on a separate validation set using explicit business costs, then evaluate once on a final untouched test set.",
+  "privacy_note": "Aggregate metrics only; no customer identifiers or row-level predictions."
+}
