@@ -379,6 +379,54 @@ with brief_right:
     chart_group(product_brief.sort_values("Customers", ascending=False), "NumOfProducts",
                 "Customer distribution and churn by product count")
 
+# Europe Banking Map: filtered country-level portfolio intelligence.
+st.markdown("### Europe Banking Map")
+st.caption("A geographic overview of the three markets in this dataset. Hover over a country for customer, retention and churn details.")
+country_map = country_brief.copy()
+iso_lookup = {"France": "FRA", "Germany": "DEU", "Spain": "ESP"}
+country_map["ISO3"] = country_map["Geography"].map(iso_lookup)
+country_map = country_map.dropna(subset=["ISO3"])
+if country_map.empty:
+    st.info("No France, Germany or Spain records match the current portfolio filters.")
+else:
+    map_col, focus_col = st.columns([1.65, 1])
+    with map_col:
+        europe_fig = px.choropleth(
+            country_map, locations="ISO3", locationmode="ISO-3",
+            color="ChurnRate", hover_name="Geography",
+            hover_data={"Customers": True, "ExitedCustomers": True, "Retained": True,
+                        "ChurnRate": ":.2f", "ISO3": False},
+            color_continuous_scale=["#FCE7F3", "#F472B6", "#BE185D", "#831843"],
+            range_color=(0, max(35, float(country_map["ChurnRate"].max()))),
+            scope="europe", projection="mercator",
+        )
+        europe_fig.update_geos(
+            showframe=False, showcoastlines=True, coastlinecolor="rgba(244,114,182,.35)",
+            showland=True, landcolor="#211827", showcountries=True,
+            countrycolor="rgba(244,114,182,.28)", bgcolor="rgba(0,0,0,0)",
+            lataxis_range=[34, 57], lonaxis_range=[-12, 32],
+        )
+        europe_fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+            margin=dict(l=0, r=0, t=10, b=0), height=410,
+            coloraxis_colorbar=dict(title="Churn %", tickfont=dict(color="#FCE7F3")),
+        )
+        st.plotly_chart(apply_plotly_theme(europe_fig), use_container_width=True,
+                        config={"displayModeBar": False})
+    with focus_col:
+        st.markdown("**Open a Country Intelligence Room**")
+        available_countries = country_map["Geography"].tolist()
+        selected_country = st.selectbox(
+            "Select country", available_countries, key="europe_map_country_focus",
+            label_visibility="collapsed",
+        )
+        selected_row = country_map.loc[country_map["Geography"].eq(selected_country)].iloc[0]
+        st.metric("Customers", f"{int(selected_row['Customers']):,}")
+        st.metric("Retained customers", f"{int(selected_row['Retained']):,}")
+        st.metric("Observed churn", f"{selected_row['ChurnRate']:.2f}%")
+        st.caption("Use the matching country tab below to explore engagement and product details.")
+st.markdown("---")
+
 # Country Banking Rooms: focused views for the three markets in this portfolio.
 st.markdown("### Country Banking Rooms")
 st.caption("Country-level relationship intelligence for France, Germany and Spain. Results follow the active portfolio filters.")
