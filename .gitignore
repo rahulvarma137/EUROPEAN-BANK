@@ -13,6 +13,7 @@ env/
 # Private / raw customer data — NEVER commit
 data/*
 !data/.gitkeep
+!data/public_customer_cohort_*.csv
 *.csv
 *.csv.gz
 *.xlsx
