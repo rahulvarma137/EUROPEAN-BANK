@@ -83,6 +83,8 @@ def show_chart(fig, **kwargs):
     options = ["Original"]
     if "pie" in trace_types:
         options += ["Pie", "Donut"]
+    elif "choropleth" in trace_types:
+        options += ["Map", "Bar", "Line", "Scatter"]
     elif trace_types.intersection({"bar", "scatter"}):
         options += ["Bar", "Line", "Area", "Scatter"]
     elif "histogram" in trace_types:
@@ -90,7 +92,7 @@ def show_chart(fig, **kwargs):
     choice = st.selectbox("Chart style", options, key=chart_id,
                           label_visibility="collapsed")
     display_fig = fig
-    if choice != "Original":
+    if choice not in ("Original", "Map", "Histogram"):
         display_fig = go.Figure()
         for trace in fig.data:
             name = getattr(trace, "name", None)
@@ -103,6 +105,17 @@ def show_chart(fig, **kwargs):
             elif choice in ("Box", "Violin") and trace.type == "histogram":
                 cls = go.Box if choice == "Box" else go.Violin
                 display_fig.add_trace(cls(x=trace.x, name=name))
+            elif choice in ("Bar", "Line", "Area", "Scatter") and trace.type == "choropleth":
+                x_values = trace.locations
+                y_values = trace.z
+                if choice == "Bar":
+                    display_fig.add_trace(go.Bar(x=x_values, y=y_values, name=name))
+                else:
+                    display_fig.add_trace(go.Scatter(
+                        x=x_values, y=y_values, name=name,
+                        mode="lines+markers" if choice == "Line" else "markers",
+                        fill="tozeroy" if choice == "Area" else None,
+                    ))
             elif choice in ("Bar", "Line", "Area", "Scatter") and trace.type in ("bar", "scatter"):
                 color = None
                 try:
