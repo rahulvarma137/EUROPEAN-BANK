@@ -247,6 +247,51 @@ def apply_theme() -> None:
             from { background-position: 0% 35%; }
             to { background-position: 100% 65%; }
         }
+        /* Soft animated rose light behind every KPI card */
+        [data-testid="stMetric"]::before {
+            content: "";
+            position: absolute;
+            z-index: 0;
+            width: 145px;
+            height: 145px;
+            right: -48px;
+            top: -58px;
+            border-radius: 50%;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(244,114,182,.42) 0%, rgba(190,24,93,.16) 34%, transparent 72%);
+            filter: blur(5px);
+            animation: eb-kpi-orb 3.2s ease-in-out infinite alternate;
+        }
+        [data-testid="stMetric"] > div {
+            position: relative;
+            z-index: 1;
+        }
+        @keyframes eb-kpi-orb {
+            from { opacity: .42; transform: scale(.82) translate(-5px, 3px); }
+            to { opacity: .95; transform: scale(1.18) translate(4px, -3px); }
+        }
+        @keyframes eb-button-confirm {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244,114,182,.42); }
+            55% { transform: scale(.975); box-shadow: 0 0 0 9px rgba(244,114,182,0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244,114,182,0); }
+        }
+        button[kind="primary"]:active,
+        button[kind="secondary"]:active,
+        [data-testid="stDownloadButton"] button:active {
+            animation: eb-button-confirm .42s ease-out;
+        }
+        [data-testid="stDownloadButton"] button {
+            border: 1px solid rgba(244,114,182,.42);
+            border-radius: 10px;
+            background: linear-gradient(115deg, rgba(131,24,67,.78), rgba(48,32,51,.96));
+            color: var(--eb-pearl);
+            font-weight: 750;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        [data-testid="stDownloadButton"] button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 18px rgba(244,114,182,.22);
+        }
         [data-testid="stMetric"]:hover {
             transform: translateY(-4px) perspective(700px) rotateX(1deg);
             border-color: rgba(244,114,182,.55);
