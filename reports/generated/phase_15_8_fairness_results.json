@@ -1,0 +1,34 @@
+{
+  "phase": "15.8",
+  "dataset_rows": 10000,
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "split": {"test_size": 0.2, "random_state": 42, "stratified": true},
+  "model": {"type": "RandomForestClassifier", "n_estimators": 200, "min_samples_leaf": 2, "class_weight": "balanced_subsample", "random_state": 42, "decision_threshold": 0.5},
+  "overall": {"n": 2000, "actual_positive_rate": 0.2035, "selection_rate": 0.1585, "accuracy": 0.856, "precision": 0.687697, "recall_tpr": 0.535627, "fpr": 0.062147, "specificity": 0.937853, "roc_auc": 0.856214, "tp": 218, "fp": 99, "tn": 1494, "fn": 189},
+  "groups": {
+    "Gender": {
+      "Female": {"n":930,"actual_positive_rate":0.250538,"selection_rate":0.203226,"accuracy":0.823656,"precision":0.682540,"recall_tpr":0.553648,"fpr":0.086083,"roc_auc":0.841904,"tp":129,"fp":60,"tn":637,"fn":104},
+      "Male": {"n":1070,"actual_positive_rate":0.162617,"selection_rate":0.119626,"accuracy":0.884112,"precision":0.695313,"recall_tpr":0.511494,"fpr":0.043527,"roc_auc":0.863743,"tp":89,"fp":39,"tn":857,"fn":85}
+    },
+    "Geography": {
+      "France": {"n":1021,"actual_positive_rate":0.171401,"selection_rate":0.114594,"accuracy":0.864838,"precision":0.658120,"recall_tpr":0.440000,"fpr":0.047281,"roc_auc":0.844573,"tp":77,"fp":40,"tn":806,"fn":98},
+      "Germany": {"n":504,"actual_positive_rate":0.299603,"selection_rate":0.299603,"accuracy":0.809524,"precision":0.682119,"recall_tpr":0.682119,"fpr":0.135977,"roc_auc":0.856706,"tp":103,"fp":48,"tn":305,"fn":48},
+      "Spain": {"n":475,"actual_positive_rate":0.170526,"selection_rate":0.103158,"accuracy":0.886316,"precision":0.775510,"recall_tpr":0.469136,"fpr":0.027919,"roc_auc":0.861283,"tp":38,"fp":11,"tn":383,"fn":43}
+    },
+    "AgeGroup": {
+      "18-25": {"n":129,"actual_positive_rate":0.085271,"selection_rate":0.015504,"accuracy":0.914729,"precision":0.5,"recall_tpr":0.090909,"fpr":0.008475,"roc_auc":0.772727,"tp":1,"fp":1,"tn":117,"fn":10},
+      "26-35": {"n":695,"actual_positive_rate":0.069065,"selection_rate":0.023022,"accuracy":0.928058,"precision":0.4375,"recall_tpr":0.145833,"fpr":0.013910,"roc_auc":0.770479,"tp":7,"fp":9,"tn":638,"fn":41},
+      "36-45": {"n":757,"actual_positive_rate":0.204756,"selection_rate":0.130779,"accuracy":0.830911,"precision":0.636364,"recall_tpr":0.406452,"fpr":0.059801,"roc_auc":0.795124,"tp":63,"fp":36,"tn":566,"fn":92},
+      "46-55": {"n":263,"actual_positive_rate":0.501901,"selection_rate":0.562738,"accuracy":0.741445,"precision":0.716216,"recall_tpr":0.803030,"fpr":0.320611,"roc_auc":0.822924,"tp":106,"fp":42,"tn":89,"fn":26},
+      "56-65": {"n":111,"actual_positive_rate":0.486486,"selection_rate":0.405405,"accuracy":0.774775,"precision":0.822222,"recall_tpr":0.685185,"fpr":0.140351,"roc_auc":0.854776,"tp":37,"fp":8,"tn":49,"fn":17},
+      "66+": {"n":45,"actual_positive_rate":0.155556,"selection_rate":0.155556,"accuracy":0.866667,"precision":0.571429,"recall_tpr":0.571429,"fpr":0.078947,"roc_auc":0.804511,"tp":4,"fp":3,"tn":35,"fn":3}
+    }
+  },
+  "gaps": {
+    "Gender": {"selection_rate":{"max_minus_min":0.083600},"recall_tpr":{"max_minus_min":0.042154},"fpr":{"max_minus_min":0.042556},"precision":{"max_minus_min":0.012773},"roc_auc":{"max_minus_min":0.021839}},
+    "Geography": {"selection_rate":{"max_minus_min":0.196445},"recall_tpr":{"max_minus_min":0.242119},"fpr":{"max_minus_min":0.108059},"precision":{"max_minus_min":0.117391},"roc_auc":{"max_minus_min":0.016711}},
+    "AgeGroup": {"selection_rate":{"max_minus_min":0.547234},"recall_tpr":{"max_minus_min":0.712121},"fpr":{"max_minus_min":0.312136},"precision":{"max_minus_min":0.384722},"roc_auc":{"max_minus_min":0.084297}}
+  },
+  "notes": ["Threshold-dependent metrics use probability >= 0.50.","ROC-AUC is threshold-independent.","Small subgroup counts can make rates unstable.","Observed differences are descriptive, not causal and not a standalone legal fairness determination.","No customer-level rows or identifiers are included."]
+}
