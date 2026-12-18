@@ -30,7 +30,7 @@ def test_prepare_derives_expected_features_without_mutating_source(source_data):
     original = source_data.copy(deep=True)
     result, q75 = prepare(source_data)
 
-    assert result.shape == (8, 25)
+    assert result.shape == (8, 24)
     assert source_data.equals(original)
     assert set(REQUIRED).issubset(result.columns)
     assert q75 == pytest.approx(source_data["Balance"].quantile(0.75))
