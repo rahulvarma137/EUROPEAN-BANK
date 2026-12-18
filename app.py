@@ -327,6 +327,67 @@ st.info(
     "changing service, pricing or eligibility decisions."
 )
 
+st.markdown("### Executive Recommendations & Action Priorities")
+st.caption("Evidence-led hypotheses generated from the current filtered portfolio. These are proposed investigations and controlled tests—not automated decisions or causal conclusions.")
+
+def _action_cohort(label, cohort, proposed_action, success_measure):
+    count = len(cohort)
+    exits = int(cohort["Exited"].sum()) if count else 0
+    rate = float(cohort["Exited"].mean() * 100) if count else np.nan
+    return {
+        "Priority cohort": label,
+        "Customers": count,
+        "Exited": exits,
+        "Observed churn": f"{rate:.2f}%" if pd.notna(rate) else "N/A",
+        "Suggested investigation / test": proposed_action,
+        "Measure of success": success_measure,
+    }
+
+action_rows = [
+    _action_cohort(
+        "Inactive, high-balance customers",
+        view[view["IsActiveMember"].eq(0) & view["HighBalance"]],
+        "Conduct service-needs interviews; pilot a consent-based relationship-manager check-in against a holdout group.",
+        "Incremental reactivation and retention versus holdout; complaint and opt-out rates.",
+    ),
+    _action_cohort(
+        "Single-product customers",
+        view[view["NumOfProducts"].eq(1)],
+        "Explore unmet needs and product-fit barriers; test relevant, suitability-led product education—never pressure-based cross-selling.",
+        "Product engagement and retention versus holdout; suitability and complaint outcomes.",
+    ),
+    _action_cohort(
+        "Customers aged 46–55",
+        view[view["Age"].between(46, 55)],
+        "Use customer research to understand service friction and life-stage needs before designing any segment-specific support.",
+        "Research response themes, service resolution and subsequent retention trend.",
+    ),
+    _action_cohort(
+        "Inactive customers overall",
+        view[view["IsActiveMember"].eq(0)],
+        "Test low-friction digital or human outreach to understand inactivity and identify service issues.",
+        "Reactivation rate and churn difference versus a randomized holdout.",
+    ),
+]
+show_table(pd.DataFrame(action_rows))
+
+st.markdown("#### Recommended execution sequence")
+priority_steps = [
+    ("01 · Diagnose", "Start with inactive, high-balance customers. Validate the cohort size and understand reasons for disengagement before designing an intervention."),
+    ("02 · Pilot", "Run a small, consent-aware outreach experiment with a randomized holdout. Predefine the primary outcome and observation window."),
+    ("03 · Evaluate", "Compare incremental retention/reactivation against the holdout; monitor complaints, opt-outs, suitability and service quality."),
+    ("04 · Scale carefully", "Expand only when results are credible, operationally feasible and fair across customer groups; otherwise revise or stop the intervention."),
+]
+for heading, detail in priority_steps:
+    st.markdown(f"**{heading}**")
+    st.write(detail)
+
+st.warning(
+    "Decision guardrail: cohort churn rates describe this 2025 dataset; they do not explain individual behaviour "
+    "or establish causation. Do not use these exploratory segments alone for pricing, credit eligibility, "
+    "service restriction or other adverse customer decisions."
+)
+
 # Four core modules required by the project documentation.
 module_tabs = st.tabs([
     "Engagement vs Churn",
