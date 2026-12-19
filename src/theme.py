@@ -1219,9 +1219,9 @@ def apply_theme() -> None:
             z-index: 2 !important;
             right: .7rem !important;
             left: auto !important;
-            top: .25rem !important;
+            top: -.35rem !important;
             width: min(35%, 390px) !important;
-            height: calc(100% - .5rem) !important;
+            height: calc(100% + .35rem) !important;
             min-height: 0 !important;
             opacity: 1 !important;
             transform: scale(.68) !important;
@@ -1244,9 +1244,9 @@ def apply_theme() -> None:
             .eb-hero > .eb-hero-meta { font-size: .48rem; line-height: 1.45; }
             .eb-lobby-architecture {
                 right: -.25rem !important;
-                top: .2rem !important;
+                top: -.25rem !important;
                 width: 36% !important;
-                height: calc(100% - .4rem) !important;
+                height: calc(100% + .25rem) !important;
                 transform: scale(.54) !important;
                 transform-origin: top right !important;
                 opacity: 1 !important;
