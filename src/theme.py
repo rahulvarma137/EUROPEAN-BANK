@@ -1191,171 +1191,151 @@ def apply_theme() -> None:
             }
         }
 
-        /* Compact Executive Intelligence hero: copy left, rotating 3D bank landmark right. */
+        /* Executive Intelligence hero: balanced two-zone banking banner. */
         .eb-hero {
-            min-height: 148px !important;
-            padding: 1.05rem 1.45rem !important;
-            margin: .1rem 0 .75rem !important;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-        .eb-hero > .eb-eyebrow,
-        .eb-hero > .eb-brand,
-        .eb-hero > .eb-hero-title,
-        .eb-hero > .eb-hero-copy,
-        .eb-hero > .eb-hero-meta {
-            position: relative;
-            z-index: 3;
-            max-width: 64%;
-        }
-        .eb-hero > .eb-eyebrow { margin-bottom: .35rem; font-size: .58rem; }
-        .eb-hero > .eb-brand { font-size: clamp(1.45rem, 3vw, 2.2rem); line-height: 1; }
-        .eb-hero > .eb-hero-title { margin-top: .25rem; font-size: clamp(.95rem, 1.8vw, 1.25rem); }
-        .eb-hero > .eb-hero-copy { margin-top: .18rem; font-size: .78rem; }
-        .eb-hero > .eb-hero-meta { margin-top: .45rem; font-size: .62rem; }
-        .eb-hero::before { opacity: .10; width: 30%; right: 2%; }
-        /* Keep the complete 3D bank landmark in the hero's bottom-right quadrant. */
-        .eb-lobby-architecture {
-            z-index: 2 !important;
-            right: .25rem !important;
-            left: auto !important;
-            top: auto !important;
-            bottom: 0 !important;
-            width: min(44%, 450px) !important;
-            height: 100% !important;
-            min-height: 0 !important;
-            opacity: 1 !important;
-            transform: scale(.82) !important;
-            transform-origin: bottom right !important;
-            overflow: visible !important;
-        }
-        .eb-hero-orb { left: 50% !important; top: 50% !important; }
-        @media (max-width: 700px) {
-            .eb-hero {
-                min-height: 136px !important;
-                padding: .85rem 1rem !important;
-            }
-            .eb-hero > .eb-eyebrow,
-            .eb-hero > .eb-brand,
-            .eb-hero > .eb-hero-title,
-            .eb-hero > .eb-hero-copy,
-            .eb-hero > .eb-hero-meta { max-width: 67%; }
-            .eb-hero > .eb-eyebrow { font-size: .48rem; letter-spacing: .12em; }
-            .eb-hero > .eb-brand { font-size: clamp(1.15rem, 5vw, 1.65rem); }
-            .eb-hero > .eb-hero-copy { font-size: .65rem; }
-            .eb-hero > .eb-hero-meta { font-size: .48rem; line-height: 1.45; }
-            .eb-lobby-architecture {
-                right: .05rem !important;
-                left: auto !important;
-                top: auto !important;
-                bottom: 0 !important;
-                width: 43% !important;
-                height: 100% !important;
-                transform: scale(.66) !important;
-                transform-origin: bottom right !important;
-                opacity: 1 !important;
-            }
-        }
-
-
-        /* Center every line of the Executive Intelligence banner text. */
-        .eb-hero {
-            align-items: center !important;
+            position: relative !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: flex-end !important;
+            justify-content: center !important;
+            gap: .16rem !important;
+            min-height: 176px !important;
+            padding: 1.25rem 2rem 1.25rem 42% !important;
+            margin: .15rem 0 1rem !important;
+            border-radius: 20px !important;
+            overflow: hidden !important;
             text-align: center !important;
+            background:
+                radial-gradient(ellipse at 18% 50%, rgba(244,114,182,.16), transparent 32%),
+                radial-gradient(ellipse at 92% 15%, rgba(131,24,67,.28), transparent 42%),
+                linear-gradient(112deg, #211321 0%, #17111D 54%, #11101B 100%) !important;
+            border: 1px solid rgba(244,114,182,.42) !important;
+            box-shadow: 0 16px 38px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.10) !important;
+            animation: none !important;
+        }
+        .eb-hero::before {
+            right: 1.5% !important;
+            bottom: -55% !important;
+            width: 30% !important;
+            height: 165% !important;
+            opacity: .14 !important;
+            pointer-events: none !important;
         }
         .eb-hero > .eb-eyebrow,
         .eb-hero > .eb-brand,
         .eb-hero > .eb-hero-title,
         .eb-hero > .eb-hero-copy,
         .eb-hero > .eb-hero-meta {
+            position: relative !important;
+            z-index: 5 !important;
+            display: block !important;
             width: 100% !important;
             max-width: 100% !important;
-            text-align: center !important;
-            margin-left: auto !important;
-            margin-right: auto !important;
-        }
-        .eb-hero > .eb-hero-meta {
-            justify-content: center !important;
-        }
-        @media (max-width: 700px) {
-            .eb-hero > .eb-eyebrow,
-            .eb-hero > .eb-brand,
-            .eb-hero > .eb-hero-title,
-            .eb-hero > .eb-hero-copy,
-            .eb-hero > .eb-hero-meta {
-                max-width: 100% !important;
-            }
-        }
-
-
-        /* Place the rotating EB globe on the left, vertically centered in the hero. */
-        .eb-hero-orb {
-            left: clamp(5.5rem, 9vw, 8rem) !important;
-            right: auto !important;
-            top: 50% !important;
-            transform: translate(-50%, -50%) !important;
-        }
-        @media (max-width: 700px) {
-            .eb-hero-orb {
-                left: 50% !important;
-                top: 50% !important;
-                transform: translate(-50%, -50%) scale(.78) !important;
-            }
-        }
-
-        /* Move the complete rotating EB landmark to the hero's former text area (left). */
-        .eb-lobby-architecture {
-            left: .25rem !important;
-            right: auto !important;
-            top: 0 !important;
-            bottom: 0 !important;
-            width: min(40%, 420px) !important;
-            height: 100% !important;
-            min-height: 0 !important;
-            transform: scale(.82) !important;
-            transform-origin: bottom left !important;
-            opacity: 1 !important;
-        }
-        .eb-hero > .eb-eyebrow,
-        .eb-hero > .eb-brand,
-        .eb-hero > .eb-hero-title,
-        .eb-hero > .eb-hero-copy,
-        .eb-hero > .eb-hero-meta {
-            width: 60% !important;
-            max-width: 60% !important;
             align-self: flex-end !important;
-            margin-left: auto !important;
+            margin-left: 0 !important;
             margin-right: 0 !important;
             text-align: center !important;
         }
-        .eb-hero-orb {
+        .eb-hero > .eb-eyebrow {
+            margin-bottom: .28rem !important;
+            color: #F9A8D4 !important;
+            font-size: .60rem !important;
+            letter-spacing: .17em !important;
+        }
+        .eb-hero > .eb-brand {
+            color: #FFF1F7 !important;
+            font-size: clamp(1.55rem, 3vw, 2.35rem) !important;
+            line-height: 1.05 !important;
+            letter-spacing: .09em !important;
+            text-shadow: 0 0 22px rgba(244,114,182,.22) !important;
+        }
+        .eb-hero > .eb-hero-title {
+            margin-top: .28rem !important;
+            color: #F472B6 !important;
+            font-size: clamp(1rem, 1.9vw, 1.32rem) !important;
+            font-weight: 750 !important;
+        }
+        .eb-hero > .eb-hero-copy {
+            margin-top: .18rem !important;
+            color: #E8C8D9 !important;
+            font-size: .78rem !important;
+        }
+        .eb-hero > .eb-hero-meta {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            justify-content: center !important;
+            gap: .18rem .38rem !important;
+            margin-top: .48rem !important;
+            color: #FCE7F3 !important;
+            font-size: .59rem !important;
+            line-height: 1.45 !important;
+        }
+        /* Keep the 3D bank landmark and rotating EB seal together in the left zone. */
+        .eb-hero .eb-lobby-architecture {
+            position: absolute !important;
+            z-index: 2 !important;
+            left: 0 !important;
+            right: auto !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            width: 40% !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            opacity: .98 !important;
+            transform: none !important;
+            transform-origin: center center !important;
+            overflow: visible !important;
+            pointer-events: none !important;
+        }
+        .eb-hero .eb-hero-orb {
             left: 50% !important;
             right: auto !important;
             top: 50% !important;
-            transform: translate(-50%, -50%) !important;
+            transform: translate(-50%, -50%) scale(.82) !important;
+        }
+        .eb-hero .eb-lobby-rotator {
+            transform-origin: 50% 50% !important;
         }
         @media (max-width: 700px) {
-            .eb-lobby-architecture {
-                left: -.6rem !important;
-                right: auto !important;
-                width: 42% !important;
-                height: 100% !important;
-                transform: scale(.68) !important;
-                transform-origin: bottom left !important;
+            .eb-hero {
+                min-height: 150px !important;
+                padding: .9rem .8rem .9rem 37% !important;
+                border-radius: 15px !important;
             }
-            .eb-hero > .eb-eyebrow,
-            .eb-hero > .eb-brand,
-            .eb-hero > .eb-hero-title,
-            .eb-hero > .eb-hero-copy,
+            .eb-hero .eb-lobby-architecture {
+                left: -2% !important;
+                width: 39% !important;
+                opacity: .9 !important;
+            }
+            .eb-hero .eb-hero-orb {
+                transform: translate(-50%, -50%) scale(.64) !important;
+            }
+            .eb-hero > .eb-eyebrow {
+                font-size: .43rem !important;
+                letter-spacing: .09em !important;
+                line-height: 1.35 !important;
+            }
+            .eb-hero > .eb-brand {
+                font-size: clamp(1.05rem, 4.6vw, 1.5rem) !important;
+                letter-spacing: .045em !important;
+            }
+            .eb-hero > .eb-hero-title {
+                font-size: .88rem !important;
+            }
+            .eb-hero > .eb-hero-copy {
+                font-size: .58rem !important;
+                line-height: 1.35 !important;
+            }
             .eb-hero > .eb-hero-meta {
-                width: 62% !important;
-                max-width: 62% !important;
-                align-self: flex-end !important;
-                margin-left: auto !important;
-                margin-right: 0 !important;
+                margin-top: .3rem !important;
+                font-size: .43rem !important;
+                gap: .1rem .2rem !important;
             }
-            .eb-hero-orb { transform: translate(-50%, -50%) scale(.78) !important; }
+            .eb-hero .eb-lobby-base { font-size: .32rem !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .eb-hero, .eb-hero .eb-lobby-rotator,
+            .eb-hero .eb-lobby-orbit { animation: none !important; }
         }
 
         /* Performance pass: keep the 3D bank landmark, remove costly ambient panel animations. */
