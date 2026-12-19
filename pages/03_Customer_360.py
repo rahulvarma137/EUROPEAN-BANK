@@ -193,8 +193,29 @@ with st.container(key="customer-resume"):
         f'<div class="eb-brand">CUSTOMER DOSSIER</div>',
         unsafe_allow_html=True,
     )
-    st.markdown(f"## {customer['Surname']} · {int(customer['CustomerId'])}")
+    st.markdown(f"## {customer['Surname']} · Customer Resume")
     st.caption("Identity fields are shown exactly as supplied in the private source CSV.")
+
+    identity_cols = st.columns(4)
+    identity_cols[0].markdown(f"**Customer ID**  \n<span style='color:#ff9bc9'>{int(customer['CustomerId'])}</span>", unsafe_allow_html=True)
+    identity_cols[1].markdown(f"**Country**  \n<span style='color:#ff9bc9'>{customer['Geography']}</span>", unsafe_allow_html=True)
+    identity_cols[2].markdown(f"**Age**  \n<span style='color:#ff9bc9'>{int(customer['Age'])} years</span>", unsafe_allow_html=True)
+    identity_cols[3].markdown(f"**Customer Status**  \n<span style='color:#ff9bc9'>{'Active' if int(customer['IsActiveMember']) else 'Inactive'}</span>", unsafe_allow_html=True)
+
+    st.markdown("### Executive Intelligence Summary")
+    kpi_cols = st.columns(4)
+    kpi_cols[0].metric("Financial Position", money(customer["Balance"]))
+    kpi_cols[1].metric("Engagement Score", f"{float(derived_row['EngagementScore']):.1f}")
+    kpi_cols[2].metric("Customer Value", str(derived_row["CustomerValueSegment"]))
+    kpi_cols[3].metric("Risk Indicator", str(derived_row["RiskFlag"]))
+
+    summary_parts = [
+        f"Customer is based in {customer['Geography']} and has a {int(customer['Age'])}-year age profile.",
+        f"Relationship activity is {'Active' if int(customer['IsActiveMember']) else 'Inactive'}.",
+        f"Customer value segment is {derived_row['CustomerValueSegment']} with an engagement score of {float(derived_row['EngagementScore']):.1f}.",
+        f"Historical outcome: {'Exited' if int(customer['Exited']) else 'Retained'} (not a future churn prediction).",
+    ]
+    st.info(" ".join(summary_parts))
     status_col, exit_col, segment_col = st.columns(3)
     status_col.metric("Relationship activity", "Active" if int(customer["IsActiveMember"]) else "Inactive")
     exit_col.metric("Historical outcome", "Exited" if int(customer["Exited"]) else "Retained")
@@ -278,7 +299,7 @@ with st.container(key="customer-resume"):
     st.dataframe(action_plan, hide_index=True, use_container_width=True)
     
     
-    st.markdown("### 09 · 50-point measurable customer intelligence")
+    st.markdown("### 09 · Measurable Customer Intelligence")
     cohort = source.copy()
     idx = matched.index[0]
     
