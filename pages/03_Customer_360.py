@@ -52,73 +52,50 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown("### 01 · Secure source data")
-st.caption("Customer records are loaded automatically from a separate private GitHub repository. The public dashboard repository does not contain the original customer CSV.")
+st.markdown("### 01 · Automatic customer data source")
+st.caption("Customer records load automatically from the public European Bank GitHub repository. No repeated CSV upload is required.")
 
-def load_private_customer_source():
-    """Load the original customer CSV from a private GitHub repository using Streamlit Secrets."""
-    try:
-        token = st.secrets["GITHUB_TOKEN"]
-        repo = st.secrets["CUSTOMER_DATA_REPO"]  # owner/private-repo
-        path = st.secrets.get("CUSTOMER_DATA_PATH", "European_Bank.csv")
-        branch = st.secrets.get("CUSTOMER_DATA_BRANCH", "main")
-    except Exception:
-        st.error(
-            "Private customer data is not configured yet. In Streamlit Cloud → App settings → Secrets, "
-            "add GITHUB_TOKEN, CUSTOMER_DATA_REPO and CUSTOMER_DATA_PATH. "
-            "The CSV must be stored in a separate private GitHub repository."
-        )
-        st.stop()
-
-    if not token or not repo or not path:
-        st.error("Private customer data settings are incomplete. Check Streamlit Secrets.")
-        st.stop()
-
-    from urllib.request import Request, urlopen
+def load_public_customer_source():
+    """Load the original CSV from this public GitHub repository without an upload step."""
+    from urllib.request import urlopen
     from urllib.error import HTTPError, URLError
-    from urllib.parse import quote
 
-    api_url = (
-        "https://api.github.com/repos/"
-        + quote(str(repo), safe="/")
-        + "/contents/"
-        + quote(str(path), safe="/")
-        + "?ref="
-        + quote(str(branch), safe="")
+    repo = "rahulvarma137/EUROPEAN-BANK"
+    branch = "main"
+    candidate_paths = [
+        "European_Bank.csv",
+        "data/European_Bank.csv",
+        "datasets/European_Bank.csv",
+        "data/European_Bank(4).csv",
+        "European_Bank(4).csv",
+    ]
+    errors = []
+    for path in candidate_paths:
+        url = f"https://raw.githubusercontent.com/{repo}/{branch}/{path}"
+        try:
+            with urlopen(url, timeout=25) as response:
+                raw_csv = response.read()
+            return pd.read_csv(io.BytesIO(raw_csv)), path
+        except HTTPError as exc:
+            if exc.code != 404:
+                errors.append(f"{path}: HTTP {exc.code}")
+        except (URLError, TimeoutError) as exc:
+            errors.append(f"{path}: {type(exc).__name__}")
+    st.error(
+        "Original customer CSV was not found in the public GitHub repository. "
+        "Place it at the repository root as 'European_Bank.csv' (recommended), "
+        "or in data/European_Bank.csv, then reload this page."
     )
-    request = Request(
-        api_url,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github.raw+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "European-Bank-Customer360",
-        },
-    )
-    try:
-        with urlopen(request, timeout=25) as response:
-            raw_csv = response.read()
-        return pd.read_csv(io.BytesIO(raw_csv))
-    except HTTPError as exc:
-        if exc.code in (401, 403):
-            st.error("GitHub access was denied. Check the token and its read access to the private data repository.")
-        elif exc.code == 404:
-            st.error("Private CSV not found. Check CUSTOMER_DATA_REPO, CUSTOMER_DATA_PATH and CUSTOMER_DATA_BRANCH.")
-        else:
-            st.error(f"Private customer source could not be loaded (GitHub HTTP {exc.code}).")
-        st.stop()
-    except (URLError, TimeoutError) as exc:
-        st.error("Could not connect to the private customer data source. Check the deployment network and try again.")
-        st.stop()
-    except Exception as exc:
-        st.error(f"Could not read the private customer CSV: {type(exc).__name__}.")
-        st.stop()
+    if errors:
+        st.caption("Source connection details: " + "; ".join(errors))
+    st.stop()
+
 
 try:
-    source = load_private_customer_source()
+    source, source_path = load_public_customer_source()
     missing = [c for c in REQUIRED_COLUMNS if c not in source.columns]
     if missing:
-        st.error("Private source CSV is missing required columns: " + ", ".join(missing))
+        st.error("Source CSV is missing required columns: " + ", ".join(missing))
         st.stop()
     if len(source.columns) != 14:
         st.error(f"Expected the original 14-column CSV; received {len(source.columns)} columns.")
@@ -135,7 +112,7 @@ try:
 
     st.session_state["customer360_source"] = source
     st.success(
-        f"Private source verified · {len(source):,} records · "
+        f"Public GitHub source verified ({source_path}) · {len(source):,} records · "
         f"{source['CustomerId'].nunique():,} unique CustomerIds"
     )
 except st.errors.StreamlitAPIException:
@@ -143,7 +120,7 @@ except st.errors.StreamlitAPIException:
 
 source = st.session_state.get("customer360_source")
 if source is None:
-    st.error("Customer source could not be loaded. Check the private repository settings.")
+    st.error("Customer source could not be loaded. Check that European_Bank.csv exists in the public repository.")
     st.stop()
 
 st.markdown("### 02 · Exact Customer ID search")
@@ -430,7 +407,7 @@ with st.container(key="customer-resume"):
         ("49", "Tenure vs cohort mean", f"{float(customer['Tenure'])-tenure_mean:+.2f} years", "Customer tenure minus cohort mean"),
         ("50", "Product count vs cohort mean", f"{float(customer['NumOfProducts'])-products_mean:+.2f}", "Customer product count minus cohort mean"),
     ]
-    st.caption("All cohort measurements are calculated from the currently uploaded, validated source file. Percentiles show relative position, not quality grades or approval decisions.")
+    st.caption("All cohort measurements are calculated from the automatically loaded, validated source file. Percentiles show relative position, not quality grades or approval decisions.")
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Financial Value", f"{float(derived_row['FinancialValueScore']):.3f}")
     k2.metric("Engagement", f"{float(derived_row['EngagementScore']):.0f}")
@@ -454,7 +431,7 @@ with st.container(key="customer-resume"):
     st.dataframe(matched[REQUIRED_COLUMNS], hide_index=True, use_container_width=True)
     
     st.caption(
-        "Method note: CustomerId lookup is exact and unique against the uploaded original CSV. "
+        "Method note: CustomerId lookup is exact and unique against the automatically loaded original CSV. "
         "FinancialValueScore, RSI, EngagementScore, segment and risk flags are project-defined calculations, "
         "not bank-issued scores or validated future-churn predictions. The source contains no transaction, "
         "contact, interaction-history or exit-reason fields; these are not fabricated."
