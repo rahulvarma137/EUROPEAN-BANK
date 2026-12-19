@@ -53,52 +53,97 @@ st.markdown(
 )
 
 st.markdown("### 01 · Secure source data")
-st.info(
-    "Upload your original 14-column European_Bank CSV here. The file is processed in this Streamlit session only; "
-    "it is not committed to the public GitHub repository. Keep this source file private."
-)
-uploaded = st.file_uploader(
-    "Upload original European_Bank.csv",
-    type=["csv"],
-    key="customer360_source_csv",
-    help="Required columns include CustomerId and Surname. This page does not use the de-identified public cohort files.",
-)
+st.caption("Customer records are loaded automatically from a separate private GitHub repository. The public dashboard repository does not contain the original customer CSV.")
 
-if uploaded is not None:
+def load_private_customer_source():
+    """Load the original customer CSV from a private GitHub repository using Streamlit Secrets."""
     try:
-        source = pd.read_csv(uploaded)
-        missing = [c for c in REQUIRED_COLUMNS if c not in source.columns]
-        if missing:
-            st.session_state.pop("customer360_source", None)
-            st.error("Source CSV is missing required columns: " + ", ".join(missing))
-        elif len(source.columns) != 14:
-            st.session_state.pop("customer360_source", None)
-            st.error(f"Expected the original 14-column CSV; received {len(source.columns)} columns.")
+        token = st.secrets["GITHUB_TOKEN"]
+        repo = st.secrets["CUSTOMER_DATA_REPO"]  # owner/private-repo
+        path = st.secrets.get("CUSTOMER_DATA_PATH", "European_Bank.csv")
+        branch = st.secrets.get("CUSTOMER_DATA_BRANCH", "main")
+    except Exception:
+        st.error(
+            "Private customer data is not configured yet. In Streamlit Cloud → App settings → Secrets, "
+            "add GITHUB_TOKEN, CUSTOMER_DATA_REPO and CUSTOMER_DATA_PATH. "
+            "The CSV must be stored in a separate private GitHub repository."
+        )
+        st.stop()
+
+    if not token or not repo or not path:
+        st.error("Private customer data settings are incomplete. Check Streamlit Secrets.")
+        st.stop()
+
+    from urllib.request import Request, urlopen
+    from urllib.error import HTTPError, URLError
+    from urllib.parse import quote
+
+    api_url = (
+        "https://api.github.com/repos/"
+        + quote(str(repo), safe="/")
+        + "/contents/"
+        + quote(str(path), safe="/")
+        + "?ref="
+        + quote(str(branch), safe="")
+    )
+    request = Request(
+        api_url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github.raw+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "European-Bank-Customer360",
+        },
+    )
+    try:
+        with urlopen(request, timeout=25) as response:
+            raw_csv = response.read()
+        return pd.read_csv(io.BytesIO(raw_csv))
+    except HTTPError as exc:
+        if exc.code in (401, 403):
+            st.error("GitHub access was denied. Check the token and its read access to the private data repository.")
+        elif exc.code == 404:
+            st.error("Private CSV not found. Check CUSTOMER_DATA_REPO, CUSTOMER_DATA_PATH and CUSTOMER_DATA_BRANCH.")
         else:
-            for column in NUMERIC_COLUMNS:
-                source[column] = pd.to_numeric(source[column], errors="coerce")
-            if source[REQUIRED_COLUMNS].isna().any().any():
-                st.session_state.pop("customer360_source", None)
-                st.error("The original source contains missing or non-numeric required values.")
-            elif source["CustomerId"].duplicated().any():
-                st.session_state.pop("customer360_source", None)
-                st.error("Duplicate CustomerId values detected. Exact lookup is paused until IDs are unique.")
-            elif source["CustomerId"].nunique() != len(source):
-                st.session_state.pop("customer360_source", None)
-                st.error("CustomerId uniqueness validation failed.")
-            else:
-                st.session_state["customer360_source"] = source
-                st.success(
-                    f"Source verified · {len(source):,} records · "
-                    f"{source['CustomerId'].nunique():,} unique CustomerIds"
-                )
+            st.error(f"Private customer source could not be loaded (GitHub HTTP {exc.code}).")
+        st.stop()
+    except (URLError, TimeoutError) as exc:
+        st.error("Could not connect to the private customer data source. Check the deployment network and try again.")
+        st.stop()
     except Exception as exc:
-        st.session_state.pop("customer360_source", None)
-        st.error(f"Could not read the CSV: {exc}")
+        st.error(f"Could not read the private customer CSV: {type(exc).__name__}.")
+        st.stop()
+
+try:
+    source = load_private_customer_source()
+    missing = [c for c in REQUIRED_COLUMNS if c not in source.columns]
+    if missing:
+        st.error("Private source CSV is missing required columns: " + ", ".join(missing))
+        st.stop()
+    if len(source.columns) != 14:
+        st.error(f"Expected the original 14-column CSV; received {len(source.columns)} columns.")
+        st.stop()
+
+    for column in NUMERIC_COLUMNS:
+        source[column] = pd.to_numeric(source[column], errors="coerce")
+    if source[REQUIRED_COLUMNS].isna().any().any():
+        st.error("The private source contains missing or non-numeric required values.")
+        st.stop()
+    if source["CustomerId"].duplicated().any() or source["CustomerId"].nunique() != len(source):
+        st.error("Duplicate CustomerId values detected. Exact lookup is paused until IDs are unique.")
+        st.stop()
+
+    st.session_state["customer360_source"] = source
+    st.success(
+        f"Private source verified · {len(source):,} records · "
+        f"{source['CustomerId'].nunique():,} unique CustomerIds"
+    )
+except st.errors.StreamlitAPIException:
+    raise
 
 source = st.session_state.get("customer360_source")
 if source is None:
-    st.warning("Upload the original CSV to activate exact CustomerId search.")
+    st.error("Customer source could not be loaded. Check the private repository settings.")
     st.stop()
 
 st.markdown("### 02 · Exact Customer ID search")
