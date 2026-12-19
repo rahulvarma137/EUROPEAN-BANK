@@ -1258,6 +1258,36 @@ def apply_theme() -> None:
             }
         }
 
+
+        /* Center every line of the Executive Intelligence banner text. */
+        .eb-hero {
+            align-items: center !important;
+            text-align: center !important;
+        }
+        .eb-hero > .eb-eyebrow,
+        .eb-hero > .eb-brand,
+        .eb-hero > .eb-hero-title,
+        .eb-hero > .eb-hero-copy,
+        .eb-hero > .eb-hero-meta {
+            width: 100% !important;
+            max-width: 100% !important;
+            text-align: center !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
+        .eb-hero > .eb-hero-meta {
+            justify-content: center !important;
+        }
+        @media (max-width: 700px) {
+            .eb-hero > .eb-eyebrow,
+            .eb-hero > .eb-brand,
+            .eb-hero > .eb-hero-title,
+            .eb-hero > .eb-hero-copy,
+            .eb-hero > .eb-hero-meta {
+                max-width: 100% !important;
+            }
+        }
+
 </style>
         """,
         unsafe_allow_html=True,
