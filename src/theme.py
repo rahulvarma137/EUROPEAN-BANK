@@ -1120,6 +1120,35 @@ def apply_theme() -> None:
             .eb-nav-star { min-height: 58px; font-size: 1rem; }
         }
 
+        /* Keep the banking landmark on the left; the building stays fixed behind the rotating EB seal. */
+        .eb-lobby-architecture {
+            left: clamp(.5rem, 4vw, 3rem) !important;
+            right: auto !important;
+            top: 5% !important;
+            width: min(39%, 450px) !important;
+            height: 90% !important;
+            transform: scale(.78) !important;
+            transform-origin: center left !important;
+        }
+        .eb-lobby-rotator {
+            animation: none !important;
+            transform: translate(-50%,-50%) !important;
+        }
+        .eb-lobby-seal {
+            z-index: 8 !important;
+            animation: eb-seal-spin 8s linear infinite, eb-seal-glow 2.8s ease-in-out infinite alternate !important;
+        }
+        @media (max-width: 700px) {
+            .eb-lobby-architecture {
+                left: -.8rem !important;
+                right: auto !important;
+                width: 48% !important;
+                transform: scale(.64) !important;
+                transform-origin: center left !important;
+            }
+            .eb-hero > :not(.eb-lobby-architecture) { max-width: 72%; }
+        }
+
         /* Unified rose-lit banking panels: banners, section headers and bordered layouts. */
         .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
         .eb-command-head, .eb-country-plaque, .eb-period-card {
