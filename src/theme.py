@@ -1215,17 +1215,20 @@ def apply_theme() -> None:
         .eb-hero > .eb-hero-copy { margin-top: .18rem; font-size: .78rem; }
         .eb-hero > .eb-hero-meta { margin-top: .45rem; font-size: .62rem; }
         .eb-hero::before { opacity: .10; width: 30%; right: 2%; }
+        /* Keep the complete 3D bank landmark in the hero's bottom-right quadrant. */
         .eb-lobby-architecture {
             z-index: 2 !important;
-            right: .7rem !important;
+            right: .25rem !important;
             left: auto !important;
-            top: -.35rem !important;
-            width: min(35%, 390px) !important;
-            height: calc(100% + .35rem) !important;
+            top: auto !important;
+            bottom: 0 !important;
+            width: min(44%, 450px) !important;
+            height: 100% !important;
             min-height: 0 !important;
             opacity: 1 !important;
-            transform: scale(.68) !important;
-            transform-origin: top right !important;
+            transform: scale(.82) !important;
+            transform-origin: bottom right !important;
+            overflow: visible !important;
         }
         .eb-hero-orb { left: 50% !important; top: 50% !important; }
         @media (max-width: 700px) {
@@ -1243,12 +1246,14 @@ def apply_theme() -> None:
             .eb-hero > .eb-hero-copy { font-size: .65rem; }
             .eb-hero > .eb-hero-meta { font-size: .48rem; line-height: 1.45; }
             .eb-lobby-architecture {
-                right: -.25rem !important;
-                top: -.25rem !important;
-                width: 36% !important;
-                height: calc(100% + .25rem) !important;
-                transform: scale(.54) !important;
-                transform-origin: top right !important;
+                right: .05rem !important;
+                left: auto !important;
+                top: auto !important;
+                bottom: 0 !important;
+                width: 43% !important;
+                height: 100% !important;
+                transform: scale(.66) !important;
+                transform-origin: bottom right !important;
                 opacity: 1 !important;
             }
         }
