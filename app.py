@@ -7,6 +7,7 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 import io
+from concurrent.futures import ThreadPoolExecutor
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
 from src.theme import apply_plotly_theme, apply_theme
@@ -21,20 +22,27 @@ PUBLIC_COLUMNS = [
 ]
 PUBLIC_DATA_BASE = "https://raw.githubusercontent.com/rahulvarma137/EUROPEAN-BANK/main/data/public_customer_cohort_"
 
-@st.cache_data(ttl=3600, show_spinner="Loading the public European Bank dataset…")
+@st.cache_data(ttl=86400, max_entries=2, show_spinner="Loading the public European Bank dataset…")
 def load_public_data():
-    frames = []
-    for part in range(1, 12):
+    def read_part(part):
         url = f"{PUBLIC_DATA_BASE}{part:02d}.csv"
         if part == 1:
-            frame = pd.read_csv(url)
-        else:
-            frame = pd.read_csv(url, header=None, names=PUBLIC_COLUMNS)
-        frames.append(frame)
-    data = pd.concat(frames, ignore_index=True)
+            return pd.read_csv(url)
+        return pd.read_csv(url, header=None, names=PUBLIC_COLUMNS)
+
+    # Fetch independent cohort files concurrently instead of waiting on 11 serial requests.
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        frames = list(pool.map(read_part, range(1, 12)))
+
+    data = pd.concat(frames, ignore_index=True, copy=False)
     if len(data) != 10_000:
         raise ValueError(f"Expected 10,000 public records; received {len(data):,}.")
     return data
+
+@st.cache_data(ttl=86400, max_entries=2, show_spinner=False)
+def prepare_dashboard_data(source):
+    """Cache validated feature engineering between Streamlit reruns."""
+    return prepare(source)
 
 def load_data():
     return load_public_data()
@@ -52,35 +60,40 @@ def group_table(df, col):
 _TABLE_EXPORT_COUNTER = 0
 _CHART_VIEW_COUNTER = 0
 
+@st.cache_data(ttl=3600, max_entries=128, show_spinner=False)
+def table_export_files(data):
+    """Build downloadable table files once per unique table instead of every rerun."""
+    csv_data = data.to_csv(index=False).encode("utf-8-sig")
+    excel_buffer = io.BytesIO()
+    with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
+        data.to_excel(writer, index=False, sheet_name="Table")
+    return csv_data, excel_buffer.getvalue()
+
 def show_table(data, **kwargs):
-    """Render each dashboard table with CSV and Excel export controls."""
+    """Render each dashboard table with cached CSV and Excel export controls."""
     global _TABLE_EXPORT_COUNTER
     _TABLE_EXPORT_COUNTER += 1
     table_id = f"dashboard_table_{_TABLE_EXPORT_COUNTER}"
     st.dataframe(data, use_container_width=True, hide_index=True, **kwargs)
     if isinstance(data, pd.DataFrame) and not data.empty:
-        csv_data = data.to_csv(index=False).encode("utf-8-sig")
-        excel_buffer = io.BytesIO()
-        with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
-            data.to_excel(writer, index=False, sheet_name="Table")
+        csv_data, excel_data = table_export_files(data)
         left, right = st.columns(2)
         with left:
             st.download_button("Download table · CSV", csv_data,
                 file_name=f"{table_id}.csv", mime="text/csv",
                 key=f"{table_id}_csv", use_container_width=True)
         with right:
-            st.download_button("Download table · Excel", excel_buffer.getvalue(),
+            st.download_button("Download table · Excel", excel_data,
                 file_name=f"{table_id}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 key=f"{table_id}_xlsx", use_container_width=True)
 
-def show_chart(fig, **kwargs):
-    """Give each chart a switchable, appropriate visual representation."""
-    global _CHART_VIEW_COUNTER
-    _CHART_VIEW_COUNTER += 1
-    chart_id = f"chart_view_{_CHART_VIEW_COUNTER}"
-    trace_types = {getattr(trace, "type", "") for trace in fig.data}
+@st.fragment
+def _render_chart_fragment(fig, chart_id, kwargs):
+    """Keep chart-style interactions local so they do not rerun the full dashboard."""
     options = ["Original"]
+    trace_types = {getattr(trace, "type", "") for trace in fig.data}
+    trace_types = {getattr(trace, "type", "") for trace in fig.data}
     if "pie" in trace_types:
         options += ["Pie", "Donut"]
     elif "choropleth" in trace_types:
@@ -138,6 +151,13 @@ def show_chart(fig, **kwargs):
             display_fig = fig
     st.plotly_chart(display_fig, use_container_width=True,
                     **{k:v for k,v in kwargs.items() if k != "use_container_width"})
+
+def show_chart(fig, **kwargs):
+    """Assign a stable chart key, then render inside an isolated fragment."""
+    global _CHART_VIEW_COUNTER
+    _CHART_VIEW_COUNTER += 1
+    chart_id = f"chart_view_{_CHART_VIEW_COUNTER}"
+    _render_chart_fragment(fig, chart_id, kwargs)
 
 def chart_group(data, category, title):
     if len(data) == 0:
@@ -265,7 +285,7 @@ if data is None:
     st.markdown("**Expected public fields:** Year, CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary, Exited.")
     st.stop()
 try:
-    df, q75 = prepare(data)
+    df, q75 = prepare_dashboard_data(data)
 except Exception as exc:
     st.error(f"Dataset validation failed: {exc}")
     st.stop()
