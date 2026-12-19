@@ -1357,6 +1357,27 @@ def apply_theme() -> None:
             }
             .eb-hero-orb { transform: translate(-50%, -50%) scale(.78) !important; }
         }
+
+        /* Performance pass: keep the 3D bank landmark, remove costly ambient panel animations. */
+        .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
+        .eb-command-head, .eb-country-plaque, .eb-period-card {
+            animation: none !important;
+            background-size: 100% 100% !important;
+        }
+        .eb-bankbar::after, .eb-bankbar-main::after,
+        .eb-terminal-head::after, .eb-command-head::after,
+        .eb-country-plaque::after, .eb-period-card::after,
+        [data-testid="stMetric"]::before {
+            animation: none !important;
+            filter: none !important;
+            opacity: .62 !important;
+            transform: none !important;
+        }
+        .eb-nav-star {
+            animation: none !important;
+            filter: drop-shadow(0 0 5px rgba(244,114,182,.55)) !important;
+        }
+        /* The rotating 3D architecture and EB seal remain animated. */
 </style>
         """,
         unsafe_allow_html=True,
