@@ -97,7 +97,7 @@ def apply_theme() -> None:
             z-index: 4;
             left: 50%;
             right: auto;
-            top: -35%;
+            top: -70%;
             width: 190px;
             height: 190px;
             display: grid;
@@ -183,7 +183,7 @@ def apply_theme() -> None:
         @keyframes eb-globe-ring { to { rotate: 360deg; } }
         @keyframes eb-globe-spark { from { opacity: .55; scale: .8; } to { opacity: 1; scale: 1.25; } }
         @media (max-width: 600px) {
-            .eb-hero-orb { width: 150px; height: 150px; left: 50%; right: auto; top: -28%; opacity: .98; }
+            .eb-hero-orb { width: 150px; height: 150px; left: 50%; right: auto; top: -70%; opacity: .98; }
             .eb-hero-orb-core { width: 82px; height: 82px; }
             .eb-hero-orb-ring { width: 142px; height: 44px; }
             .eb-hero-orb-ring-b { width: 132px; height: 54px; }
