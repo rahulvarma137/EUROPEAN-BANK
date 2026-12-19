@@ -85,20 +85,6 @@ def apply_theme() -> None:
             animation: eb-building-glow 8s ease-in-out infinite alternate;
             pointer-events: none;
         }
-        .eb-hero::after {
-            content: "";
-            position: absolute;
-            z-index: -1;
-            right: 8%;
-            top: 12%;
-            width: 190px;
-            height: 190px;
-            border: 1px solid rgba(244,114,182,.25);
-            border-radius: 50%;
-            box-shadow: 0 0 0 22px rgba(244,114,182,.035), 0 0 0 46px rgba(244,114,182,.025), 0 0 48px rgba(244,114,182,.12);
-            animation: eb-orbit 28s linear infinite;
-            pointer-events: none;
-        }
         @keyframes eb-building-glow {
             from { opacity: .19; filter: drop-shadow(0 0 12px rgba(244,114,182,.10)); }
             to { opacity: .42; filter: drop-shadow(0 0 30px rgba(244,114,182,.28)); }
@@ -109,11 +95,13 @@ def apply_theme() -> None:
         .eb-hero-orb {
             position: absolute;
             z-index: 1;
-            right: 8%;
-            top: 12%;
+            left: 50%;
+            right: auto;
+            top: 48%;
             width: 190px;
             height: 190px;
             display: grid;
+            transform: translate(-50%, -50%);
             place-items: center;
             pointer-events: none;
             perspective: 700px;
@@ -195,7 +183,7 @@ def apply_theme() -> None:
         @keyframes eb-globe-ring { to { rotate: 360deg; } }
         @keyframes eb-globe-spark { from { opacity: .55; scale: .8; } to { opacity: 1; scale: 1.25; } }
         @media (max-width: 600px) {
-            .eb-hero-orb { width: 150px; height: 150px; right: 3%; top: 13%; opacity: .94; }
+            .eb-hero-orb { width: 150px; height: 150px; left: 50%; right: auto; top: 48%; opacity: .96; }
             .eb-hero-orb-core { width: 82px; height: 82px; }
             .eb-hero-orb-ring { width: 142px; height: 44px; }
             .eb-hero-orb-ring-b { width: 132px; height: 54px; }
