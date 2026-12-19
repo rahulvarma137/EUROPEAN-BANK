@@ -948,9 +948,11 @@ def apply_theme() -> None:
             height: 90%;
             min-height: 165px;
             opacity: 1;
+            transform: scale(.78);
+            transform-origin: center right;
             perspective: 1050px;
             transform-style: preserve-3d;
-            filter: drop-shadow(0 10px 26px rgba(244,114,182,.14));
+            filter: drop-shadow(0 8px 20px rgba(244,114,182,.12));
         }
         .eb-lobby-halo {
             position: absolute;
@@ -1073,7 +1075,7 @@ def apply_theme() -> None:
                 right: -1.4rem;
                 width: 48%;
                 opacity: .72;
-                transform: scale(.78);
+                transform: scale(.64);
                 transform-origin: center right;
             }
             .eb-hero > :not(.eb-lobby-architecture) { max-width: 72%; }
