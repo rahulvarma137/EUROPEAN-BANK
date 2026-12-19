@@ -195,8 +195,8 @@ def apply_theme() -> None:
             to { opacity: 1; transform: translateY(0) perspective(900px) rotateX(0); }
         }
         .eb-lobby-architecture {
-            position: absolute; z-index: -1; right: clamp(1rem, 5vw, 5rem);
-            top: 12%; width: min(38%, 430px); height: 82%; min-height: 155px;
+            position: absolute; z-index: -1; left: clamp(.5rem, 4vw, 3rem); right: auto;
+            top: 30%; width: min(42%, 430px); height: 68%; min-height: 155px;
             opacity: .82; pointer-events: none; perspective: 850px; transform-style: preserve-3d;
         }
         .eb-lobby-columns {
@@ -922,7 +922,6 @@ def apply_theme() -> None:
             .eb-terminal-head { align-items: flex-start; flex-direction: column; gap: .25rem; }
             .eb-terminal-meta { text-align: left; }
             .eb-hero::before { width: 58%; right: -8%; opacity: .12; }
-            .eb-hero::after { width: 110px; height: 110px; right: 4%; }
             h1 { font-size: 1.65rem !important; }
             h2 { font-size: 1.3rem !important; }
             [data-testid="stMetricValue"] { font-size: 1.35rem !important; }
