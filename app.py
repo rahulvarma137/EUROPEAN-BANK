@@ -93,7 +93,6 @@ def _render_chart_fragment(fig, chart_id, kwargs):
     """Keep chart-style interactions local so they do not rerun the full dashboard."""
     options = ["Original"]
     trace_types = {getattr(trace, "type", "") for trace in fig.data}
-    trace_types = {getattr(trace, "type", "") for trace in fig.data}
     if "pie" in trace_types:
         options += ["Pie", "Donut"]
     elif "choropleth" in trace_types:
