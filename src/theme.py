@@ -1298,10 +1298,64 @@ def apply_theme() -> None:
         }
         @media (max-width: 700px) {
             .eb-hero-orb {
-                left: 3.8rem !important;
+                left: 50% !important;
                 top: 50% !important;
                 transform: translate(-50%, -50%) scale(.78) !important;
             }
+        }
+
+        /* Move the complete rotating EB landmark to the hero's former text area (left). */
+        .eb-lobby-architecture {
+            left: .25rem !important;
+            right: auto !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            width: min(40%, 420px) !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            transform: scale(.82) !important;
+            transform-origin: bottom left !important;
+            opacity: 1 !important;
+        }
+        .eb-hero > .eb-eyebrow,
+        .eb-hero > .eb-brand,
+        .eb-hero > .eb-hero-title,
+        .eb-hero > .eb-hero-copy,
+        .eb-hero > .eb-hero-meta {
+            width: 60% !important;
+            max-width: 60% !important;
+            align-self: flex-end !important;
+            margin-left: auto !important;
+            margin-right: 0 !important;
+            text-align: center !important;
+        }
+        .eb-hero-orb {
+            left: 50% !important;
+            right: auto !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) !important;
+        }
+        @media (max-width: 700px) {
+            .eb-lobby-architecture {
+                left: -.6rem !important;
+                right: auto !important;
+                width: 42% !important;
+                height: 100% !important;
+                transform: scale(.68) !important;
+                transform-origin: bottom left !important;
+            }
+            .eb-hero > .eb-eyebrow,
+            .eb-hero > .eb-brand,
+            .eb-hero > .eb-hero-title,
+            .eb-hero > .eb-hero-copy,
+            .eb-hero > .eb-hero-meta {
+                width: 62% !important;
+                max-width: 62% !important;
+                align-self: flex-end !important;
+                margin-left: auto !important;
+                margin-right: 0 !important;
+            }
+            .eb-hero-orb { transform: translate(-50%, -50%) scale(.78) !important; }
         }
 </style>
         """,
