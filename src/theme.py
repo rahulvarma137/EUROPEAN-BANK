@@ -1190,6 +1190,68 @@ def apply_theme() -> None:
                 animation: none !important;
             }
         }
+
+        /* Compact Executive Intelligence hero: copy left, rotating 3D bank landmark right. */
+        .eb-hero {
+            min-height: 148px !important;
+            padding: 1.05rem 1.45rem !important;
+            margin: .1rem 0 .75rem !important;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .eb-hero > .eb-eyebrow,
+        .eb-hero > .eb-brand,
+        .eb-hero > .eb-hero-title,
+        .eb-hero > .eb-hero-copy,
+        .eb-hero > .eb-hero-meta {
+            position: relative;
+            z-index: 3;
+            max-width: 64%;
+        }
+        .eb-hero > .eb-eyebrow { margin-bottom: .35rem; font-size: .58rem; }
+        .eb-hero > .eb-brand { font-size: clamp(1.45rem, 3vw, 2.2rem); line-height: 1; }
+        .eb-hero > .eb-hero-title { margin-top: .25rem; font-size: clamp(.95rem, 1.8vw, 1.25rem); }
+        .eb-hero > .eb-hero-copy { margin-top: .18rem; font-size: .78rem; }
+        .eb-hero > .eb-hero-meta { margin-top: .45rem; font-size: .62rem; }
+        .eb-hero::before { opacity: .10; width: 30%; right: 2%; }
+        .eb-lobby-architecture {
+            z-index: 2 !important;
+            right: .7rem !important;
+            left: auto !important;
+            top: 50% !important;
+            width: min(35%, 390px) !important;
+            height: 100% !important;
+            min-height: 0 !important;
+            opacity: 1 !important;
+            transform: translateY(-50%) scale(.68) !important;
+            transform-origin: center right !important;
+        }
+        .eb-hero-orb { left: 50% !important; top: 50% !important; }
+        @media (max-width: 700px) {
+            .eb-hero {
+                min-height: 136px !important;
+                padding: .85rem 1rem !important;
+            }
+            .eb-hero > .eb-eyebrow,
+            .eb-hero > .eb-brand,
+            .eb-hero > .eb-hero-title,
+            .eb-hero > .eb-hero-copy,
+            .eb-hero > .eb-hero-meta { max-width: 67%; }
+            .eb-hero > .eb-eyebrow { font-size: .48rem; letter-spacing: .12em; }
+            .eb-hero > .eb-brand { font-size: clamp(1.15rem, 5vw, 1.65rem); }
+            .eb-hero > .eb-hero-copy { font-size: .65rem; }
+            .eb-hero > .eb-hero-meta { font-size: .48rem; line-height: 1.45; }
+            .eb-lobby-architecture {
+                right: -.25rem !important;
+                width: 36% !important;
+                height: 100% !important;
+                transform: translateY(-50%) scale(.54) !important;
+                transform-origin: center right !important;
+                opacity: 1 !important;
+            }
+        }
+
 </style>
         """,
         unsafe_allow_html=True,
