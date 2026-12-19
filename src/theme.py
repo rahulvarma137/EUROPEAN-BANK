@@ -1288,6 +1288,21 @@ def apply_theme() -> None:
             }
         }
 
+
+        /* Place the rotating EB globe on the left, vertically centered in the hero. */
+        .eb-hero-orb {
+            left: clamp(5.5rem, 9vw, 8rem) !important;
+            right: auto !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) !important;
+        }
+        @media (max-width: 700px) {
+            .eb-hero-orb {
+                left: 3.8rem !important;
+                top: 50% !important;
+                transform: translate(-50%, -50%) scale(.78) !important;
+            }
+        }
 </style>
         """,
         unsafe_allow_html=True,
