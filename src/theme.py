@@ -1149,6 +1149,51 @@ def apply_theme() -> None:
             .eb-hero > :not(.eb-lobby-architecture) { max-width: 72%; }
         }
 
+        /* Foreground 3D globe: centered over the fixed left-side bank building. */
+        .eb-hero-orb {
+            left: 50% !important;
+            right: auto !important;
+            top: 29% !important;
+            width: 176px !important;
+            height: 176px !important;
+            z-index: 10 !important;
+            transform: translate(-50%, -50%) translateZ(90px) !important;
+            filter: drop-shadow(0 0 18px rgba(244,114,182,.55));
+        }
+        .eb-hero-orb-core {
+            width: 104px !important;
+            height: 104px !important;
+            animation: eb-globe-turn 9s linear infinite !important;
+        }
+        .eb-hero-orb-ring {
+            width: 174px !important;
+            height: 54px !important;
+            animation: eb-globe-ring 6s linear infinite !important;
+        }
+        .eb-hero-orb-ring-b {
+            width: 158px !important;
+            height: 68px !important;
+            animation: eb-globe-ring 8s linear infinite reverse !important;
+        }
+        /* Keep the EB plaque visible on the lower facade, not behind the globe. */
+        .eb-lobby-seal {
+            top: 72% !important;
+            z-index: 6 !important;
+            animation: eb-seal-glow 2.8s ease-in-out infinite alternate !important;
+        }
+        @media (max-width: 700px) {
+            .eb-hero-orb {
+                left: 50% !important;
+                top: 27% !important;
+                width: 142px !important;
+                height: 142px !important;
+            }
+            .eb-hero-orb-core { width: 84px !important; height: 84px !important; }
+            .eb-hero-orb-ring { width: 140px !important; height: 44px !important; }
+            .eb-hero-orb-ring-b { width: 130px !important; height: 54px !important; }
+            .eb-lobby-seal { top: 72% !important; }
+        }
+
         /* Unified rose-lit banking panels: banners, section headers and bordered layouts. */
         .eb-bankbar, .eb-bankbar-main, .eb-terminal-head,
         .eb-command-head, .eb-country-plaque, .eb-period-card {
