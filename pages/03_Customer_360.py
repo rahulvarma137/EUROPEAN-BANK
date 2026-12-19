@@ -104,7 +104,7 @@ try:
     for column in NUMERIC_COLUMNS:
         source[column] = pd.to_numeric(source[column], errors="coerce")
     if source[REQUIRED_COLUMNS].isna().any().any():
-        st.error("The private source contains missing or non-numeric required values.")
+        st.error("The public source contains missing or non-numeric required values.")
         st.stop()
     if source["CustomerId"].duplicated().any() or source["CustomerId"].nunique() != len(source):
         st.error("Duplicate CustomerId values detected. Exact lookup is paused until IDs are unique.")
