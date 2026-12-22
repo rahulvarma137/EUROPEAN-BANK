@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "app.py"
+      - "src/theme.py"
       - "src/project_kpis.py"
       - "src/data_pipeline.py"
       - "src/research_intelligence.py"
