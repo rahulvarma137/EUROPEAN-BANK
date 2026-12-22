@@ -21,6 +21,7 @@ on:
       - "tests/test_research_intelligence.py"
       - "tests/test_statistical_revalidation.py"
       - "tests/test_longitudinal_analysis.py"
+      - "tests/test_multi_period_upload.py"
       - ".github/workflows/kpi-tests.yml"
   pull_request:
     paths:
@@ -59,4 +60,4 @@ jobs:
       - name: Smoke-test Streamlit app without private dataset
         run: python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py').run(); assert not app.exception"
       - name: Run project KPI unit tests
-        run: python -m pytest -q tests/test_project_kpis.py tests/test_data_pipeline.py tests/test_dashboard_acceptance.py tests/test_research_intelligence.py tests/test_statistical_revalidation.py tests/test_longitudinal_analysis.py
+        run: python -m pytest -q tests/test_project_kpis.py tests/test_data_pipeline.py tests/test_dashboard_acceptance.py tests/test_research_intelligence.py tests/test_statistical_revalidation.py tests/test_longitudinal_analysis.py tests/test_multi_period_upload.py
