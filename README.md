@@ -66,3 +66,10 @@ Statistical revalidation reports chi-square association tests, Cramer's V, Wilso
 The public dashboard data remains a single 2025 snapshot without stable customer IDs. Multi-period retention trends are therefore not estimated. A tested longitudinal helper is available for future dated customer-period snapshots with a stable pseudonymous key; it returns aggregate period and repeat-customer summaries only. See [Reviewer Improvements & Longitudinal Readiness](docs/REVIEWER_IMPROVEMENTS_AND_LONGITUDINAL_READINESS.md).
 
 These changes are additive. The existing 16 analytical sections, filters, KPIs, downloads, dark theme, privacy boundary and no-login experience remain in place.
+
+
+## Client multi-year upload workspace (2024–2026)
+
+Open **Multi-Year** from the dashboard navigation or run `streamlit run pages/04_Multi_Year_Analytics.py`. Clients can upload one combined CSV/Excel file or multiple period files, map a stable pseudonymous customer key and reporting date, and optionally map an explicit binary exit flag (0=retained, 1=exited). The workspace validates the selected 2024–2026 period records, rejects duplicate customer-period rows, and produces aggregate period churn (only when a valid exit flag is supplied) plus repeat-customer retention between consecutive snapshots. Results can be downloaded as Excel/CSV, and a sample CSV template is provided.
+
+Important interpretation: a customer absent from the next snapshot is classified as "not observed again", not automatically as churn. Without an explicit exit/status field, churn rates are not estimated. Uploads should be de-identified; do not upload names, account numbers, card numbers, phone numbers or other direct identifiers. The app does not add uploaded records to the public repository or manufacture historical data.
