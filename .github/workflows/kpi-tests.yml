@@ -57,7 +57,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test dependencies
-        run: python -m pip install --upgrade pip streamlit pandas numpy plotly pytest openpyxl scipy statsmodels
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt pytest
       - name: Compile application and test modules
         run: python -m compileall -q app.py src tests
       - name: Smoke-test Streamlit app without private dataset
