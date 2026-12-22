@@ -56,3 +56,24 @@ Recommended future cadence: monthly or quarterly snapshots with a stable salted/
 ## Verification boundary
 
 Automated tests are added for data-derived statistical comparisons, confidence intervals, multiple-testing adjustment, and longitudinal input validation. A clean-environment full test run and live Streamlit visual QA remain required before merging or describing the update as production-ready.
+
+## Client feedback acceptance checklist (22 Dec 2026)
+
+| Client requirement | Implemented acceptance evidence | Remaining dependency / limitation |
+|---|---|---|
+| Product ownership vs actual utilisation | Dashboard labels `NumOfProducts` as recorded product count / portfolio depth and `HasCrCard` as card ownership. The dashboard explicitly avoids interpreting either field as activation, transactions, or card spending. | Actual utilisation metrics require genuine transaction or product-usage history with dates and customer-level linkage. |
+| Financial Value Score | Formula documented as `0.50 × percentile-rank(Balance) + 0.30 × percentile-rank(EstimatedSalary) + 0.20 × percentile-rank(CreditScore)`. Unit test verifies the engineered score. The score is described as an exploratory relative proxy. | It is not profitability, revenue, margin, AUM, CLV, or a validated prediction. These require verified financial outcomes and validation. |
+| Statistical significance and confidence intervals | Statistical revalidation includes group sample sizes, churn rates, Wilson 95% intervals, subgroup-vs-rest Newcombe intervals, two-proportion tests, effect sizes, and Benjamini–Hochberg FDR adjustment. Regenerated JSON stores subgroup comparison fields. | Tests are unadjusted descriptive associations and do not establish causality. Very small cohorts should be interpreted with their sample sizes and intervals. |
+| Multiple reporting periods / longitudinal analysis | Multi-Year upload page accepts genuine CSV/XLSX/XLS snapshots, validates dates and duplicate customer-period keys, and reports period summaries and observed repeat-customer retention. It does not treat absence from a later file as confirmed churn. | Genuine 2024–2026 client snapshots are needed for real historical trend analysis. Current public dataset remains a 2025 snapshot; no periods are fabricated. |
+
+### Release gate
+
+- [x] Statistical artifact contains subgroup-vs-rest comparison fields and FDR-adjusted p-values.
+- [x] FinancialValueScore formula is covered by a unit test.
+- [x] CI compiles app, page and tests; smoke-tests the main dashboard and Multi-Year page; runs project unit tests.
+- [ ] Validate longitudinal calculations against client-supplied multi-period records.
+- [ ] Validate actual product utilisation against client-supplied transaction/usage history.
+- [ ] Complete live visual QA on desktop and mobile after the PR is approved for deployment.
+
+**Release status:** reviewer-improvement branch only. PR remains unmerged and the live Streamlit deployment is unchanged until explicit approval.
+
