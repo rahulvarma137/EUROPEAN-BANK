@@ -1358,6 +1358,77 @@ def apply_theme() -> None:
             filter: drop-shadow(0 0 5px rgba(244,114,182,.55)) !important;
         }
         /* The rotating 3D architecture and EB seal remain animated. */
+        /* Mobile layout safety: wrap column grids, keep charts/tables inside the viewport. */
+        @media (max-width: 640px) {
+            .block-container {
+                padding: .75rem .65rem 2rem !important;
+            }
+            div[data-testid="stHorizontalBlock"] {
+                flex-wrap: wrap !important;
+                gap: .6rem !important;
+            }
+            div[data-testid="stHorizontalBlock"] > [data-testid="column"] {
+                flex: 1 1 calc(50% - .6rem) !important;
+                width: auto !important;
+                min-width: min(100%, 145px) !important;
+            }
+            [data-testid="stDataFrame"],
+            [data-testid="stTable"] {
+                max-width: 100% !important;
+                overflow-x: auto !important;
+            }
+            [data-testid="stPlotlyChart"],
+            .js-plotly-plot,
+            .plot-container {
+                width: 100% !important;
+                max-width: 100% !important;
+                min-width: 0 !important;
+            }
+            .eb-terminal-head {
+                align-items: flex-start !important;
+                flex-direction: column !important;
+                gap: .35rem !important;
+            }
+            .eb-terminal-meta {
+                text-align: left !important;
+                overflow-wrap: anywhere !important;
+            }
+            .eb-hero {
+                min-height: 132px !important;
+                padding: .9rem .75rem !important;
+                text-align: center !important;
+            }
+            .eb-hero > .eb-eyebrow,
+            .eb-hero > .eb-brand,
+            .eb-hero > .eb-hero-title,
+            .eb-hero > .eb-hero-copy,
+            .eb-hero > .eb-hero-meta {
+                max-width: 100% !important;
+                width: 100% !important;
+                align-self: center !important;
+                overflow-wrap: anywhere !important;
+            }
+            .eb-hero .eb-lobby-architecture {
+                opacity: .16 !important;
+                width: 42% !important;
+            }
+            .eb-hero .eb-hero-orb {
+                opacity: .28 !important;
+            }
+            [data-testid="stFileUploader"] {
+                padding: .2rem !important;
+            }
+        }
+        @media (max-width: 380px) {
+            div[data-testid="stHorizontalBlock"] > [data-testid="column"] {
+                flex-basis: 100% !important;
+                min-width: 100% !important;
+            }
+            .eb-hero > .eb-brand {
+                font-size: 1.12rem !important;
+            }
+        }
+
 </style>
         """,
         unsafe_allow_html=True,
