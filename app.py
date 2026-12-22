@@ -1993,4 +1993,4 @@ with analysis_tabs[4]:
 
 # Reports are opened from the Reports item in the top banking navigation.
 st.divider()
-st.caption("Privacy boundary: customer-level records and direct identifiers are not displayed or exported. Research scores are exploratory and are not approved for automated customer decisions.")
+st.caption("Privacy boundary: customer-level records and direct identifiers are not displayed or exported. Direct identifiers such as CustomerId and Surname are excluded from the de-identified public source and are never written to this repository by dashboard processing. Research scores are exploratory and are not approved for automated customer decisions.")
