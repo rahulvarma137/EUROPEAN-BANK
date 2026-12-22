@@ -58,3 +58,17 @@ def test_rejects_unparseable_dates():
     frame.loc[0, "SnapshotDate"] = "unknown"
     with pytest.raises(ValueError, match="could not be read"):
         analyse_uploaded_periods(frame, "ClientKey", "SnapshotDate", "ExitFlag")
+
+
+
+def test_accepts_plain_numeric_year_column():
+    frame = pd.DataFrame({
+        "CustomerKey": ["A", "B", "A", "B"],
+        "Year": [2024, 2024, 2025, 2025],
+        "Exited": [0, 1, 0, 0],
+    })
+    periods, transitions, summary = analyse_uploaded_periods(
+        frame, "CustomerKey", "Year", "Exited"
+    )
+    assert summary["years"] == [2024, 2025]
+    assert periods["Reporting period"].tolist() == ["2024-12-31", "2025-12-31"]
