@@ -20,9 +20,14 @@
             28.116263
           ],
           "rest_churn_rate_pct": 14.269074,
-          "one_vs_rest_p": 5.953852540364185e-55,
-          "fdr_bh_p": 1.2569244251879946e-54,
-          "fdr_significant_0_05": true
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "fdr_significant_0_05": true,
+          "difference_vs_rest_pp": 12.581823,
+          "newcombe_95ci_vs_rest_pp": [
+            11.009039,
+            14.151321
+          ]
         },
         {
           "group": "Active",
@@ -34,9 +39,14 @@
             15.250861
           ],
           "rest_churn_rate_pct": 26.850897,
-          "one_vs_rest_p": 5.953852540364185e-55,
-          "fdr_bh_p": 1.2569244251879946e-54,
-          "fdr_significant_0_05": true
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "fdr_significant_0_05": true,
+          "difference_vs_rest_pp": -12.581823,
+          "newcombe_95ci_vs_rest_pp": [
+            -14.151321,
+            -11.009039
+          ]
         }
       ]
     },
@@ -55,7 +65,15 @@
             15.16204,
             17.199315
           ],
-          "fdr_significant_0_05": true
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 24.608905,
+          "difference_vs_rest_pp": -8.454138,
+          "newcombe_95ci_vs_rest_pp": [
+            -10.022994,
+            -6.881426
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0
         },
         {
           "group": "Germany",
@@ -66,7 +84,15 @@
             30.63938,
             34.300708
           ],
-          "fdr_significant_0_05": true
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 16.326258,
+          "difference_vs_rest_pp": 16.116946,
+          "newcombe_95ci_vs_rest_pp": [
+            14.121089,
+            18.147268
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0
         },
         {
           "group": "Spain",
@@ -74,10 +100,18 @@
           "churned": 413,
           "churn_rate_pct": 16.673395,
           "wilson_95ci_pct": [
-            15.238,
-            18.202
+            15.257355,
+            18.192645
           ],
-          "fdr_significant_0_05": true
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 21.587133,
+          "difference_vs_rest_pp": -4.913738,
+          "newcombe_95ci_vs_rest_pp": [
+            -6.615635,
+            -3.140186
+          ],
+          "one_vs_rest_p": 1.391972279662923e-7,
+          "fdr_bh_p": 1.763164887573036e-7
         }
       ]
     },
@@ -91,23 +125,39 @@
           "group": "Female",
           "customers": 4543,
           "churned": 1139,
-          "churn_rate_pct": 25.0715,
+          "churn_rate_pct": 25.071539,
           "wilson_95ci_pct": [
-            23.839,
-            26.356
+            23.832608,
+            26.352592
           ],
-          "fdr_significant_0_05": true
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 16.455928,
+          "difference_vs_rest_pp": 8.61561,
+          "newcombe_95ci_vs_rest_pp": [
+            7.018865,
+            10.216514
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0
         },
         {
           "group": "Male",
           "customers": 5457,
           "churned": 898,
-          "churn_rate_pct": 16.4559,
+          "churn_rate_pct": 16.455928,
           "wilson_95ci_pct": [
-            15.493,
-            17.493
+            15.495826,
+            17.463224
           ],
-          "fdr_significant_0_05": true
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 25.071539,
+          "difference_vs_rest_pp": -8.61561,
+          "newcombe_95ci_vs_rest_pp": [
+            -10.216514,
+            -7.018865
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0
         }
       ]
     },
@@ -121,29 +171,77 @@
           "group": "1",
           "customers": 5084,
           "churned": 1409,
-          "churn_rate_pct": 27.7144,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 27.714398,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 12.774614,
+          "difference_vs_rest_pp": 14.939785,
+          "newcombe_95ci_vs_rest_pp": [
+            13.391324,
+            16.47992
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "wilson_95ci_pct": [
+            26.501237,
+            28.961211
+          ]
         },
         {
           "group": "2",
           "customers": 4590,
           "churned": 348,
-          "churn_rate_pct": 7.5817,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 7.581699,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 31.219963,
+          "difference_vs_rest_pp": -23.638264,
+          "newcombe_95ci_vs_rest_pp": [
+            -25.084289,
+            -22.177472
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "wilson_95ci_pct": [
+            6.850889,
+            8.383452
+          ]
         },
         {
           "group": "3",
           "customers": 266,
           "churned": 220,
-          "churn_rate_pct": 82.7068,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 82.706767,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 18.66653,
+          "difference_vs_rest_pp": 64.040237,
+          "newcombe_95ci_vs_rest_pp": [
+            58.976885,
+            68.181568
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "wilson_95ci_pct": [
+            77.704849,
+            86.777459
+          ]
         },
         {
           "group": "4",
           "customers": 60,
           "churned": 60,
           "churn_rate_pct": 100,
-          "fdr_significant_0_05": true
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 19.889336,
+          "difference_vs_rest_pp": 80.110664,
+          "newcombe_95ci_vs_rest_pp": [
+            74.04102,
+            80.883678
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "wilson_95ci_pct": [
+            93.982815,
+            100
+          ]
         }
       ]
     },
@@ -157,43 +255,115 @@
           "group": "18-25",
           "customers": 611,
           "churned": 46,
-          "churn_rate_pct": 7.5286,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 7.528642,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 21.205666,
+          "difference_vs_rest_pp": -13.677025,
+          "newcombe_95ci_vs_rest_pp": [
+            -15.69639,
+            -11.172941
+          ],
+          "one_vs_rest_p": 4.440892098500626e-16,
+          "fdr_bh_p": 6.026924990822279e-16,
+          "wilson_95ci_pct": [
+            5.691597,
+            9.896399
+          ]
         },
         {
           "group": "26-35",
           "customers": 3542,
           "churned": 301,
-          "churn_rate_pct": 8.498,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 8.498024,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 26.881387,
+          "difference_vs_rest_pp": -18.383364,
+          "newcombe_95ci_vs_rest_pp": [
+            -19.784217,
+            -16.94523
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "wilson_95ci_pct": [
+            7.624054,
+            9.461917
+          ]
         },
         {
           "group": "36-45",
           "customers": 3736,
           "churned": 733,
-          "churn_rate_pct": 19.6199,
-          "fdr_significant_0_05": false
+          "churn_rate_pct": 19.619914,
+          "fdr_significant_0_05": false,
+          "rest_churn_rate_pct": 20.817369,
+          "difference_vs_rest_pp": -1.197455,
+          "newcombe_95ci_vs_rest_pp": [
+            -2.80657,
+            0.43847
+          ],
+          "one_vs_rest_p": 0.15034428646918374,
+          "fdr_bh_p": 0.16803184958320536,
+          "wilson_95ci_pct": [
+            18.377984,
+            20.924256
+          ]
         },
         {
           "group": "46-55",
           "customers": 1311,
           "churned": 663,
-          "churn_rate_pct": 50.5721,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 50.572082,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 15.813097,
+          "difference_vs_rest_pp": 34.758985,
+          "newcombe_95ci_vs_rest_pp": [
+            31.944017,
+            37.562487
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "wilson_95ci_pct": [
+            47.86799,
+            53.272832
+          ]
         },
         {
           "group": "56-65",
           "customers": 536,
           "churned": 259,
-          "churn_rate_pct": 48.3209,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 48.320896,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 18.786982,
+          "difference_vs_rest_pp": 29.533913,
+          "newcombe_95ci_vs_rest_pp": [
+            25.255064,
+            33.831605
+          ],
+          "one_vs_rest_p": 0,
+          "fdr_bh_p": 0,
+          "wilson_95ci_pct": [
+            44.117416,
+            52.548272
+          ]
         },
         {
           "group": "66+",
           "customers": 264,
           "churned": 35,
-          "churn_rate_pct": 13.2576,
-          "fdr_significant_0_05": true
+          "churn_rate_pct": 13.257576,
+          "fdr_significant_0_05": true,
+          "rest_churn_rate_pct": 20.562859,
+          "difference_vs_rest_pp": -7.305284,
+          "newcombe_95ci_vs_rest_pp": [
+            -10.965328,
+            -2.615829
+          ],
+          "one_vs_rest_p": 0.0036375353365989405,
+          "fdr_bh_p": 0.004319573212211242,
+          "wilson_95ci_pct": [
+            9.689275,
+            17.879817
+          ]
         }
       ]
     },
@@ -207,15 +377,39 @@
           "group": "No card",
           "customers": 2945,
           "churned": 613,
-          "churn_rate_pct": 20.8149,
-          "fdr_significant_0_05": false
+          "churn_rate_pct": 20.814941,
+          "fdr_significant_0_05": false,
+          "rest_churn_rate_pct": 20.184266,
+          "difference_vs_rest_pp": 0.630674,
+          "newcombe_95ci_vs_rest_pp": [
+            -1.085784,
+            2.39373
+          ],
+          "one_vs_rest_p": 0.47536521717865154,
+          "fdr_bh_p": 0.47536521717865154,
+          "wilson_95ci_pct": [
+            19.38715,
+            22.31877
+          ]
         },
         {
           "group": "Has card",
           "customers": 7055,
           "churned": 1424,
-          "churn_rate_pct": 20.1843,
-          "fdr_significant_0_05": false
+          "churn_rate_pct": 20.184266,
+          "fdr_significant_0_05": false,
+          "rest_churn_rate_pct": 20.814941,
+          "difference_vs_rest_pp": -0.630674,
+          "newcombe_95ci_vs_rest_pp": [
+            -2.39373,
+            1.085784
+          ],
+          "one_vs_rest_p": 0.47536521717865154,
+          "fdr_bh_p": 0.47536521717865154,
+          "wilson_95ci_pct": [
+            19.264015,
+            21.13697
+          ]
         }
       ]
     },
@@ -225,7 +419,9 @@
         11.009039,
         14.151321
       ],
-      "risk_ratio": 1.881755
+      "risk_ratio": 1.881755,
+      "inactive_customers": 4849,
+      "active_customers": 5151
     }
   }
 }
