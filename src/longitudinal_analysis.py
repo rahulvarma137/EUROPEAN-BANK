@@ -31,10 +31,10 @@ def build_longitudinal_summary(
     frame["_period_order"] = pd.to_datetime(frame[period], errors="coerce")
     if frame["_period_order"].isna().any():
         raise ValueError("ReportingPeriod must contain parseable dates or timestamps")
-    if frame.duplicated([customer_id, period]).any():
+    if frame.duplicated([customer_id, "_period_order"]).any():
         raise ValueError("Each customer must have at most one row per reporting period")
     periods = (
-        frame[[period, "_period_order"]]
+        frame[["_period_order"]]
         .drop_duplicates()
         .sort_values("_period_order")
         .reset_index(drop=True)
@@ -44,12 +44,12 @@ def build_longitudinal_summary(
 
     period_rows = []
     customer_sets = []
-    for value in periods[period]:
-        cohort = frame.loc[frame[period].eq(value)]
+    for value in periods["_period_order"]:
+        cohort = frame.loc[frame["_period_order"].eq(value)]
         total = len(cohort)
         exits = int(cohort[exited].sum())
         period_rows.append({
-            "Reporting period": str(value),
+            "Reporting period": value.date().isoformat(),
             "Customers observed": total,
             "Observed exits": exits,
             "Observed churn (%)": round(exits / total * 100, 4),
@@ -63,8 +63,8 @@ def build_longitudinal_summary(
         current = customer_sets[index + 1]
         continuing = len(previous & current)
         transition_rows.append({
-            "From period": str(periods.loc[index, period]),
-            "To period": str(periods.loc[index + 1, period]),
+            "From period": periods.loc[index, "_period_order"].date().isoformat(),
+            "To period": periods.loc[index + 1, "_period_order"].date().isoformat(),
             "Prior-period customers": len(previous),
             "Customers observed again": continuing,
             "Not observed in next period": len(previous - current),
