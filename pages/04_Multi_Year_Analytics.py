@@ -170,14 +170,16 @@ if "multi_year_periods" in st.session_state and st.session_state.get("multi_year
 
     if "Observed churn (%)" in periods.columns:
         yearly = periods.groupby("Year", as_index=False).agg(
-            Customers=("Customers observed", "sum"),
-            ObservedExits=("Observed exits", "sum"),
+            **{
+                "Customer-period observations": ("Customers observed", "sum"),
+                "Average period churn (%)": ("Observed churn (%)", "mean"),
+                "Average period retention (%)": ("Observed retention (%)", "mean"),
+                "Reporting periods": ("Reporting period", "count"),
+            }
         )
-        yearly["Observed churn (%)"] = yearly["ObservedExits"] / yearly["Customers"] * 100
-        yearly["Observed retention (%)"] = 100 - yearly["Observed churn (%)"]
         fig = px.line(
-            yearly, x="Year", y=["Observed churn (%)", "Observed retention (%)"],
-            markers=True, title="Observed churn and retention by year",
+            yearly, x="Year", y=["Average period churn (%)", "Average period retention (%)"],
+            markers=True, title="Average observed period churn and retention by year",
             template="plotly_dark",
         )
         st.plotly_chart(apply_plotly_theme(fig), use_container_width=True)
