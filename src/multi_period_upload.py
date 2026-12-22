@@ -51,7 +51,7 @@ def analyse_uploaded_periods(
             numeric_period.astype(int).astype(str) + "-12-31", errors="coerce"
         )
     else:
-        frame["_period"] = pd.to_datetime(raw_period, errors="coerce")
+        frame["_period"] = pd.to_datetime(raw_period, format="mixed", errors="coerce")
     if frame["_period"].isna().any():
         raise ValueError("Some reporting-period values could not be read as dates.")
     frame["Year"] = frame["_period"].dt.year
