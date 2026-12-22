@@ -37,7 +37,21 @@ def analyse_uploaded_periods(
     frame["CustomerKey"] = frame["CustomerKey"].astype(str).str.strip()
     if frame["CustomerKey"].eq("").any():
         raise ValueError("Customer ID contains blank values.")
-    frame["_period"] = pd.to_datetime(frame["ReportingPeriod"], errors="coerce")
+    raw_period = frame["ReportingPeriod"]
+    # A plain numeric year (e.g. 2024) means the annual period ending in that year,
+    # not a Unix-nanosecond timestamp.
+    numeric_period = pd.to_numeric(raw_period, errors="coerce")
+    is_year_only = (
+        numeric_period.notna().all()
+        and numeric_period.between(start_year, end_year).all()
+        and numeric_period.mod(1).eq(0).all()
+    )
+    if is_year_only:
+        frame["_period"] = pd.to_datetime(
+            numeric_period.astype(int).astype(str) + "-12-31", errors="coerce"
+        )
+    else:
+        frame["_period"] = pd.to_datetime(raw_period, errors="coerce")
     if frame["_period"].isna().any():
         raise ValueError("Some reporting-period values could not be read as dates.")
     frame["Year"] = frame["_period"].dt.year
