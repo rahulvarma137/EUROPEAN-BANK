@@ -76,7 +76,7 @@ if not files:
         "NumOfProducts": [2, 1, 2, 2],
         "IsActiveMember": [1, 0, 1, 1],
     })
-    st.dataframe(template, use_container_width=True, hide_index=True)
+    st.dataframe(template, width="stretch", hide_index=True)
     st.download_button(
         "Download CSV template",
         template.to_csv(index=False).encode("utf-8-sig"),
@@ -109,7 +109,7 @@ for column in preview.columns:
     normalized = "".join(ch for ch in str(column).strip().lower() if ch.isalnum())
     if any(token in normalized for token in sensitive_tokens):
         preview[column] = "[masked]"
-st.dataframe(preview, use_container_width=True, hide_index=True)
+st.dataframe(preview, width="stretch", hide_index=True)
 
 def guess(options):
     lowered = {str(c).strip().lower().replace(" ", "").replace("_", ""): c for c in columns}
@@ -139,7 +139,7 @@ with c3:
     exit_default = exit_options.index(exit_guess) if exit_guess in exit_options else 0
     exit_choice = st.selectbox("Exit status (optional, 0=retained, 1=exited)", exit_options, index=exit_default)
 
-if st.button("Validate data & generate multi-year analysis", type="primary", use_container_width=True):
+if st.button("Validate data & generate multi-year analysis", type="primary", width="stretch"):
     try:
         periods, transitions, summary = analyse_uploaded_periods(
             data,
@@ -191,8 +191,8 @@ if "multi_year_periods" in st.session_state and st.session_state.get("multi_year
             markers=True, title="Average observed period churn and retention by year",
             template="plotly_dark",
         )
-        st.plotly_chart(apply_plotly_theme(fig), use_container_width=True)
-        st.dataframe(yearly, use_container_width=True, hide_index=True)
+        st.plotly_chart(apply_plotly_theme(fig), width="stretch")
+        st.dataframe(yearly, width="stretch", hide_index=True)
     else:
         st.warning(
             "No explicit 0/1 exit status was mapped. Churn rates are intentionally not calculated. "
@@ -204,16 +204,16 @@ if "multi_year_periods" in st.session_state and st.session_state.get("multi_year
         markers=True, title="Repeat-customer retention between consecutive snapshots",
         template="plotly_dark",
     )
-    st.plotly_chart(apply_plotly_theme(fig2), use_container_width=True)
+    st.plotly_chart(apply_plotly_theme(fig2), width="stretch")
     st.caption(
         "Repeat-customer retention means customers from one snapshot who appear in the next snapshot. "
         "A customer absent from a later file is not automatically classified as churned."
     )
 
     st.markdown("#### Period-wise results")
-    st.dataframe(periods, use_container_width=True, hide_index=True)
+    st.dataframe(periods, width="stretch", hide_index=True)
     st.markdown("#### Snapshot-to-snapshot transitions")
-    st.dataframe(transitions, use_container_width=True, hide_index=True)
+    st.dataframe(transitions, width="stretch", hide_index=True)
 
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
@@ -224,7 +224,7 @@ if "multi_year_periods" in st.session_state and st.session_state.get("multi_year
         output.getvalue(),
         file_name="european_bank_multi_year_analysis.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        use_container_width=True,
+        width="stretch",
     )
     st.download_button(
         "Download period results · CSV",
