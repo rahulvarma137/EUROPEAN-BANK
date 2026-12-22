@@ -428,8 +428,41 @@ with st.container(key="customer-resume"):
     st.dataframe(benchmark, hide_index=True, width="stretch")
     
     st.markdown("### 11 · Complete source record")
-    st.dataframe(matched[REQUIRED_COLUMNS], hide_index=True, width="stretch")
-    
+    source_record = matched[REQUIRED_COLUMNS].copy()
+    st.dataframe(source_record, hide_index=True, width="stretch")
+
+    # A single workbook preserves the full dossier as separate, clearly named sheets.
+    dossier_buffer = io.BytesIO()
+    with pd.ExcelWriter(dossier_buffer, engine="openpyxl") as writer:
+        personal.to_excel(writer, sheet_name="Personal Profile", index=False)
+        financial.to_excel(writer, sheet_name="Financial Profile", index=False)
+        relationship.to_excel(writer, sheet_name="Product Engagement", index=False)
+        risk.to_excel(writer, sheet_name="Risk Outcome", index=False)
+        action_plan.to_excel(writer, sheet_name="Action Plan", index=False)
+        metrics_df.to_excel(writer, sheet_name="50 KPI Resume", index=False)
+        benchmark.to_excel(writer, sheet_name="Cohort Benchmark", index=False)
+        source_record.to_excel(writer, sheet_name="Source Record", index=False)
+
+    export_left, export_right = st.columns(2)
+    with export_left:
+        st.download_button(
+            "Download complete dossier · Excel",
+            data=dossier_buffer.getvalue(),
+            file_name=f"customer_{int(customer['CustomerId'])}_dossier.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="customer360_complete_dossier_xlsx",
+            width="stretch",
+        )
+    with export_right:
+        st.download_button(
+            "Download 50-point KPI resume · CSV",
+            data=metrics_df.to_csv(index=False).encode("utf-8-sig"),
+            file_name=f"customer_{int(customer['CustomerId'])}_50_point_resume.csv",
+            mime="text/csv",
+            key="customer360_kpi_resume_csv",
+            width="stretch",
+        )
+
     st.caption(
         "Method note: CustomerId lookup is exact and unique against the automatically loaded original CSV. "
         "FinancialValueScore, RSI, EngagementScore, segment and risk flags are project-defined calculations, "
