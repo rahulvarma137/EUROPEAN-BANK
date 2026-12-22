@@ -130,9 +130,14 @@ with st.form("customer360_lookup_form", clear_on_submit=False):
         placeholder="Enter the CustomerId exactly as it appears in your CSV",
         help="Example: 15634602. Do not enter the row number.",
     ).strip()
-    submitted = st.form_submit_button("Search Customer", type="primary", width="stretch")
+    search_submitted = st.form_submit_button("Search Customer", type="primary", width="stretch")
+    clear_submitted = st.form_submit_button("Clear search")
 
-if submitted:
+if clear_submitted:
+    st.session_state.pop("customer360_selected_id", None)
+    st.rerun()
+
+if search_submitted:
     if not customer_id_text:
         st.warning("Enter a CustomerId to search.")
         st.stop()
