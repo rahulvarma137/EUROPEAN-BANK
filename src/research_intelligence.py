@@ -262,13 +262,15 @@ def render_research_intelligence():
                     st.markdown(f"**{variable}**")
                     group_frame = pd.DataFrame(groups).copy()
                     if "wilson_95ci_pct" in group_frame:
-                        group_frame["Wilson 95% CI · churn rate"] = group_frame["wilson_95ci_pct"].apply(
+                        group_frame["Wilson 95% CI (churn)"] = group_frame["wilson_95ci_pct"].apply(
                             lambda ci: f"{ci[0]:.2f}%–{ci[1]:.2f}%" if isinstance(ci, list) and len(ci) == 2 else "—"
                         )
+                        group_frame.drop(columns=["wilson_95ci_pct"], inplace=True)
                     if "newcombe_95ci_vs_rest_pp" in group_frame:
-                        group_frame["Newcombe 95% CI · difference vs rest (pp)"] = group_frame["newcombe_95ci_vs_rest_pp"].apply(
+                        group_frame["Newcombe 95% CI (vs rest, pp)"] = group_frame["newcombe_95ci_vs_rest_pp"].apply(
                             lambda ci: f"{ci[0]:.2f} to {ci[1]:.2f}" if isinstance(ci, list) and len(ci) == 2 else "—"
                         )
+                        group_frame.drop(columns=["newcombe_95ci_vs_rest_pp"], inplace=True)
                     show_report_table(group_frame, hide_index=True, use_container_width=True)
         st.warning(
             "Statistical significance does not establish causation. Cohort results are unadjusted "
