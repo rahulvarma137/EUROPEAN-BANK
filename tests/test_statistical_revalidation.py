@@ -39,6 +39,11 @@ def test_analysis_detects_expected_groups_and_adds_confidence_intervals():
             assert len(group["wilson_95ci_pct"]) == 2
             assert len(group["newcombe_95ci_vs_rest_pp"]) == 2
             assert "fdr_bh_p" in group
+            assert "rest_churn_rate_pct" in group
+            assert "difference_vs_rest_pp" in group
+            assert len(group["newcombe_95ci_vs_rest_pp"]) == 2
+            assert 0 < group["one_vs_rest_p"] <= 1
+            assert 0 <= group["fdr_bh_p"] <= 1
 
 
 def test_activity_comparison_uses_supplied_data_not_fixed_dataset_counts():
