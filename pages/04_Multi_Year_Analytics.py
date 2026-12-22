@@ -97,12 +97,17 @@ if data.empty or len(data.columns) < 2:
     st.stop()
 
 st.success(f"Loaded {len(files)} file(s), {len(data):,} rows and {len(data.columns)} columns.")
-st.caption("Preview is limited to the first 10 rows. Customer-key values are masked in the preview and are never included in aggregate downloads.")
+st.caption("Preview is limited to the first 10 rows. Customer keys and columns that look like direct identifiers are masked in the preview; aggregate downloads never include customer-level rows.")
 columns = data.columns.tolist()
 preview = data.head(10).copy()
+sensitive_tokens = (
+    "customerkey", "customerid", "clientid", "clientkey", "customeridentifier",
+    "firstname", "lastname", "fullname", "surname", "email", "phone", "mobile",
+    "accountnumber", "accountno", "cardnumber", "cardno", "passport", "address",
+)
 for column in preview.columns:
-    normalized = str(column).strip().lower().replace(" ", "").replace("_", "")
-    if normalized in {"customerkey", "customerid", "clientid", "clientkey", "customeridentifier"}:
+    normalized = "".join(ch for ch in str(column).strip().lower() if ch.isalnum())
+    if any(token in normalized for token in sensitive_tokens):
         preview[column] = "[masked]"
 st.dataframe(preview, use_container_width=True, hide_index=True)
 
