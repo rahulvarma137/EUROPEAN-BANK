@@ -97,10 +97,14 @@ if data.empty or len(data.columns) < 2:
     st.stop()
 
 st.success(f"Loaded {len(files)} file(s), {len(data):,} rows and {len(data.columns)} columns.")
-st.caption("Preview is limited to the first 10 rows. Customer identifiers are not displayed in analytical outputs.")
-st.dataframe(data.head(10), use_container_width=True, hide_index=True)
-
+st.caption("Preview is limited to the first 10 rows. Customer-key values are masked in the preview and are never included in aggregate downloads.")
 columns = data.columns.tolist()
+preview = data.head(10).copy()
+for column in preview.columns:
+    normalized = str(column).strip().lower().replace(" ", "").replace("_", "")
+    if normalized in {"customerkey", "customerid", "clientid", "clientkey", "customeridentifier"}:
+        preview[column] = "[masked]"
+st.dataframe(preview, use_container_width=True, hide_index=True)
 
 def guess(options):
     lowered = {str(c).strip().lower().replace(" ", "").replace("_", ""): c for c in columns}
