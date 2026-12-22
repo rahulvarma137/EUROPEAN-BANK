@@ -32,6 +32,13 @@ def test_prepare_derives_expected_features_without_mutating_source(source_data):
     assert source_data.equals(original)
     assert set(REQUIRED).issubset(result.columns)
     assert q75 == pytest.approx(source_data["Balance"].quantile(0.75))
+    expected_score = (
+        0.50 * source_data["Balance"].rank(pct=True, method="average")
+        + 0.30 * source_data["EstimatedSalary"].rank(pct=True, method="average")
+        + 0.20 * source_data["CreditScore"].rank(pct=True, method="average")
+    )
+    assert result["FinancialValueScore"].tolist() == pytest.approx(expected_score.tolist())
+    assert result["FinancialValueScore"].between(0, 1).all()
     assert result["RSI"].tolist() == (
         60 * source_data["IsActiveMember"] + 10 * source_data["NumOfProducts"]
     ).tolist()
