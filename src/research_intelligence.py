@@ -115,6 +115,8 @@ def render_research_intelligence():
                 ("Chi-square statistic", "χ² = Σ((Observed − Expected)² ÷ Expected), Expected = row total × column total ÷ grand total"),
                 ("Cramér’s V", "V = √(χ² ÷ (N × min(r−1, c−1)))"),
                 ("Benjamini–Hochberg FDR", "Sort p-values p(1)…p(m); find largest k with p(k) ≤ (k ÷ m) × α; flag ranks ≤ k"),
+                ("Wilson 95% confidence interval", "Score-based 95% interval for a binomial cohort churn proportion; calculated with the Wilson method."),
+                ("Newcombe 95% confidence interval", "95% hybrid-score interval for the difference between two independent churn proportions, built from Wilson intervals and reported in percentage points."),
                 ("Accuracy", "(TP + TN) ÷ (TP + TN + FP + FN)"),
                 ("Precision", "TP ÷ (TP + FP)"),
                 ("Recall / Sensitivity", "TP ÷ (TP + FN)"),
@@ -248,12 +250,26 @@ def render_research_intelligence():
             if rows:
                 show_report_table(pd.DataFrame(rows), hide_index=True, use_container_width=True)
             st.markdown("**Selected cohort evidence**")
+            st.caption(
+                "Cohort churn rates include Wilson 95% confidence intervals. "
+                "Difference vs rest includes Newcombe 95% confidence intervals in percentage points; "
+                "one-vs-rest p-values are adjusted using Benjamini–Hochberg FDR."
+            )
             for variable in ["IsActiveMember", "Geography", "Gender", "NumOfProducts", "AgeBand", "HasCrCard"]:
                 result = stats.get("tests", {}).get(variable, {})
                 groups = result.get("groups", [])
                 if groups:
                     st.markdown(f"**{variable}**")
-                    show_report_table(pd.DataFrame(groups), hide_index=True, use_container_width=True)
+                    group_frame = pd.DataFrame(groups).copy()
+                    if "wilson_95ci_pct" in group_frame:
+                        group_frame["Wilson 95% CI · churn rate"] = group_frame["wilson_95ci_pct"].apply(
+                            lambda ci: f"{ci[0]:.2f}%–{ci[1]:.2f}%" if isinstance(ci, list) and len(ci) == 2 else "—"
+                        )
+                    if "newcombe_95ci_vs_rest_pp" in group_frame:
+                        group_frame["Newcombe 95% CI · difference vs rest (pp)"] = group_frame["newcombe_95ci_vs_rest_pp"].apply(
+                            lambda ci: f"{ci[0]:.2f} to {ci[1]:.2f}" if isinstance(ci, list) and len(ci) == 2 else "—"
+                        )
+                    show_report_table(group_frame, hide_index=True, use_container_width=True)
         st.warning(
             "Statistical significance does not establish causation. Cohort results are unadjusted "
             "for all potential confounders; small cohorts require extra caution."
