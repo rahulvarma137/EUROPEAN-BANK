@@ -25,7 +25,7 @@ with left:
         unsafe_allow_html=True,
     )
 with portfolio:
-    st.page_link("app.py", label="Portfolio", icon=":material/account_balance:")
+    st.markdown('<div class="eb-nav-static">▣ &nbsp; Portfolio</div>', unsafe_allow_html=True)
 with customer:
     st.page_link("pages/03_Customer_360.py", label="Customer 360", icon=":material/person_search:")
 with reports:
