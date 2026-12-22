@@ -1303,13 +1303,13 @@ with module_tabs[0]:
               f"{project_kpis['engagement_retention_ratio']:.3f}" if np.isfinite(project_kpis["engagement_retention_ratio"]) else "N/A")
     st.caption("Operational definition: active-customer retention rate divided by inactive-customer retention rate. Above 1 means the active cohort has higher observed retention.")
 with module_tabs[1]:
-    st.markdown("**Product utilization impact analysis**")
+    st.markdown("**Product ownership & recorded product depth — not transaction utilization**")
     product_table = group_table(view, "NumOfProducts")
     show_table(product_table)
     chart_group(product_table, "NumOfProducts", "Customer count and churn by product count")
     st.metric("Product Depth Index (retained avg. products ÷ exited avg. products)",
               f"{project_kpis['product_depth_index']:.3f}" if np.isfinite(project_kpis["product_depth_index"]) else "N/A")
-    st.caption("Operational definition: mean product count among retained customers divided by mean product count among exited customers. Product names and actual usage are not present in the source.")
+    st.caption("This is a recorded product-count / ownership-depth comparison, not actual product utilization. The source has no product identities, transactions, spend, usage frequency or last-used dates; HasCrCard is ownership only. Product Depth Index compares mean recorded product counts for retained versus exited customers.")
 with module_tabs[2]:
     st.markdown("**High-value disengaged customer detector**")
     # Keep the upper-quartile score threshold stable across dashboard filters.
