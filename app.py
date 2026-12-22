@@ -74,19 +74,19 @@ def show_table(data, **kwargs):
     global _TABLE_EXPORT_COUNTER
     _TABLE_EXPORT_COUNTER += 1
     table_id = f"dashboard_table_{_TABLE_EXPORT_COUNTER}"
-    st.dataframe(data, use_container_width=True, hide_index=True, **kwargs)
+    st.dataframe(data, width="stretch", hide_index=True, **kwargs)
     if isinstance(data, pd.DataFrame) and not data.empty:
         csv_data, excel_data = table_export_files(data)
         left, right = st.columns(2)
         with left:
             st.download_button("Download table · CSV", csv_data,
                 file_name=f"{table_id}.csv", mime="text/csv",
-                key=f"{table_id}_csv", use_container_width=True)
+                key=f"{table_id}_csv", width="stretch")
         with right:
             st.download_button("Download table · Excel", excel_data,
                 file_name=f"{table_id}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key=f"{table_id}_xlsx", use_container_width=True)
+                key=f"{table_id}_xlsx", width="stretch")
 
 @st.fragment
 def _render_chart_fragment(fig, chart_id, kwargs):
@@ -148,7 +148,7 @@ def _render_chart_fragment(fig, chart_id, kwargs):
         display_fig.update_layout(fig.to_dict().get("layout", {}))
         if not display_fig.data:
             display_fig = fig
-    st.plotly_chart(display_fig, use_container_width=True,
+    st.plotly_chart(display_fig, width="stretch",
                     **{k:v for k,v in kwargs.items() if k != "use_container_width"})
 
 def show_chart(fig, **kwargs):
