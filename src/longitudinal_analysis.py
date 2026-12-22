@@ -28,7 +28,7 @@ def build_longitudinal_summary(
         raise ValueError("Longitudinal fields contain missing values")
     if not set(frame[exited].unique()).issubset({0, 1}):
         raise ValueError("Exited must contain only binary 0/1 values")
-    frame["_period_order"] = pd.to_datetime(frame[period], errors="coerce")
+    frame["_period_order"] = pd.to_datetime(frame[period], format="mixed", errors="coerce")
     if frame["_period_order"].isna().any():
         raise ValueError("ReportingPeriod must contain parseable dates or timestamps")
     if frame.duplicated([customer_id, "_period_order"]).any():
