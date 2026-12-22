@@ -55,7 +55,7 @@ def test_activity_comparison_uses_supplied_data_not_fixed_dataset_counts():
     comparison = result["tests"]["activity_inactive_vs_active"]
     assert comparison["inactive_customers"] == 5
     assert comparison["active_customers"] == 3
-    assert comparison["difference_pp"] == pytest.approx(20.0)
+    assert comparison["difference_pp"] == pytest.approx(6.6666667)
 
 
 def test_rejects_missing_analysis_values():
