@@ -10,8 +10,6 @@ def source_data():
     rows = 8
     return pd.DataFrame({
         "Year": [2025] * rows,
-        "CustomerId": list(range(1001, 1001 + rows)),
-        "Surname": [f"Person{i}" for i in range(rows)],
         "CreditScore": [600 + 10 * i for i in range(rows)],
         "Geography": ["France", "Germany", "Spain", "France", "Germany", "Spain", "France", "Germany"],
         "Gender": ["Female", "Male"] * 4,
@@ -30,10 +28,17 @@ def test_prepare_derives_expected_features_without_mutating_source(source_data):
     original = source_data.copy(deep=True)
     result, q75 = prepare(source_data)
 
-    assert result.shape == (8, 24)
+    assert result.shape == (8, 22)
     assert source_data.equals(original)
     assert set(REQUIRED).issubset(result.columns)
     assert q75 == pytest.approx(source_data["Balance"].quantile(0.75))
+    expected_score = (
+        0.50 * source_data["Balance"].rank(pct=True, method="average")
+        + 0.30 * source_data["EstimatedSalary"].rank(pct=True, method="average")
+        + 0.20 * source_data["CreditScore"].rank(pct=True, method="average")
+    )
+    assert result["FinancialValueScore"].tolist() == pytest.approx(expected_score.tolist())
+    assert result["FinancialValueScore"].between(0, 1).all()
     assert result["RSI"].tolist() == (
         60 * source_data["IsActiveMember"] + 10 * source_data["NumOfProducts"]
     ).tolist()
@@ -58,9 +63,9 @@ def test_prepare_rejects_missing_values(source_data):
         prepare(source_data)
 
 
-def test_prepare_rejects_duplicate_customer_ids(source_data):
-    source_data.loc[1, "CustomerId"] = source_data.loc[0, "CustomerId"]
-    with pytest.raises(ValueError, match="CustomerId values must be unique"):
+def test_prepare_rejects_duplicate_source_rows(source_data):
+    source_data.loc[1] = source_data.loc[0]
+    with pytest.raises(ValueError, match="duplicate rows"):
         prepare(source_data)
 
 

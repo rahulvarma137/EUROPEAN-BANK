@@ -130,7 +130,7 @@ with st.form("customer360_lookup_form", clear_on_submit=False):
         placeholder="Enter the CustomerId exactly as it appears in your CSV",
         help="Example: 15634602. Do not enter the row number.",
     ).strip()
-    submitted = st.form_submit_button("Search Customer", type="primary", use_container_width=True)
+    submitted = st.form_submit_button("Search Customer", type="primary", width="stretch")
 
 if submitted:
     if not customer_id_text:
@@ -245,7 +245,7 @@ with st.container(key="customer-resume"):
     
     print_col, note_col = st.columns([1, 2])
     with print_col:
-        if st.button("Print / Save as PDF", type="primary", use_container_width=True):
+        if st.button("Print / Save as PDF", type="primary", width="stretch"):
             components.html("<script>window.parent.print();</script>", height=0)
     with note_col:
         st.caption("Read-only customer resume · Use your browser Print dialog and choose Save as PDF.")
@@ -260,7 +260,7 @@ with st.container(key="customer-resume"):
         ("Geography", customer["Geography"]),
         ("Tenure (years)", int(customer["Tenure"])),
     ], columns=["Attribute", "Actual CSV value"])
-    st.dataframe(personal, hide_index=True, use_container_width=True)
+    st.dataframe(personal, hide_index=True, width="stretch")
     
     st.markdown("### 04 · Financial profile")
     financial = pd.DataFrame([
@@ -270,7 +270,7 @@ with st.container(key="customer-resume"):
         ("Financial value score", f"{float(derived_row['FinancialValueScore']):.4f} · relative cohort percentile score"),
         ("Customer value segment", str(derived_row["CustomerValueSegment"])),
     ], columns=["Metric", "Value"])
-    st.dataframe(financial, hide_index=True, use_container_width=True)
+    st.dataframe(financial, hide_index=True, width="stretch")
     
     st.markdown("### 05 · Product & engagement profile")
     relationship = pd.DataFrame([
@@ -282,7 +282,7 @@ with st.container(key="customer-resume"):
         ("RSI", f"{float(derived_row['RSI']):.1f} · project-defined indicator"),
         ("Activity status", str(derived_row["ActivityStatus"])),
     ], columns=["Metric", "Value"])
-    st.dataframe(relationship, hide_index=True, use_container_width=True)
+    st.dataframe(relationship, hide_index=True, width="stretch")
     
     st.markdown("### 06 · Risk & historical outcome")
     risk = pd.DataFrame([
@@ -292,7 +292,7 @@ with st.container(key="customer-resume"):
         ("Historical exit label", str(derived_row["ExitStatus"])),
         ("Age group", str(derived_row["AgeGroup"])),
     ], columns=["Indicator", "Result"])
-    st.dataframe(risk, hide_index=True, use_container_width=True)
+    st.dataframe(risk, hide_index=True, width="stretch")
     
     st.markdown("### 07 · Evidence-led problem diagnosis")
     signals = []
@@ -318,7 +318,7 @@ with st.container(key="customer-resume"):
         [(title, "Review", action, "Record follow-up outcome") for title, _, action in signals],
         columns=["Detected signal", "Priority", "Recommended action", "Success measurement"],
     )
-    st.dataframe(action_plan, hide_index=True, use_container_width=True)
+    st.dataframe(action_plan, hide_index=True, width="stretch")
     
     
     st.markdown("### 09 · Measurable Customer Intelligence")
@@ -414,7 +414,7 @@ with st.container(key="customer-resume"):
     k3.metric("RSI", f"{float(derived_row['RSI']):.0f}")
     k4.metric("Value percentile", f"{value_pct:.1f}%")
     metrics_df = pd.DataFrame(metrics_50, columns=["#", "KPI / Resume point", "Measured result", "Measurement / basis"])
-    st.dataframe(metrics_df, hide_index=True, use_container_width=True, height=1050)
+    st.dataframe(metrics_df, hide_index=True, width="stretch", height=1050)
     
     st.markdown("### 10 · Cohort benchmark and measurement")
     benchmark = pd.DataFrame([
@@ -425,10 +425,10 @@ with st.container(key="customer-resume"):
         ("Activity status", str(derived_row["ActivityStatus"]), active_n, fmt_pct(active_churn)),
         ("Entire cohort", "All customers", len(cohort), fmt_pct(overall_churn)),
     ], columns=["Benchmark group", "Customer's group", "Group size", "Historical churn rate"])
-    st.dataframe(benchmark, hide_index=True, use_container_width=True)
+    st.dataframe(benchmark, hide_index=True, width="stretch")
     
     st.markdown("### 11 · Complete source record")
-    st.dataframe(matched[REQUIRED_COLUMNS], hide_index=True, use_container_width=True)
+    st.dataframe(matched[REQUIRED_COLUMNS], hide_index=True, width="stretch")
     
     st.caption(
         "Method note: CustomerId lookup is exact and unique against the automatically loaded original CSV. "

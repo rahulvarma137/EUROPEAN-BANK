@@ -74,19 +74,19 @@ def show_table(data, **kwargs):
     global _TABLE_EXPORT_COUNTER
     _TABLE_EXPORT_COUNTER += 1
     table_id = f"dashboard_table_{_TABLE_EXPORT_COUNTER}"
-    st.dataframe(data, use_container_width=True, hide_index=True, **kwargs)
+    st.dataframe(data, width="stretch", hide_index=True, **kwargs)
     if isinstance(data, pd.DataFrame) and not data.empty:
         csv_data, excel_data = table_export_files(data)
         left, right = st.columns(2)
         with left:
             st.download_button("Download table · CSV", csv_data,
                 file_name=f"{table_id}.csv", mime="text/csv",
-                key=f"{table_id}_csv", use_container_width=True)
+                key=f"{table_id}_csv", width="stretch")
         with right:
             st.download_button("Download table · Excel", excel_data,
                 file_name=f"{table_id}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key=f"{table_id}_xlsx", use_container_width=True)
+                key=f"{table_id}_xlsx", width="stretch")
 
 @st.fragment
 def _render_chart_fragment(fig, chart_id, kwargs):
@@ -148,7 +148,7 @@ def _render_chart_fragment(fig, chart_id, kwargs):
         display_fig.update_layout(fig.to_dict().get("layout", {}))
         if not display_fig.data:
             display_fig = fig
-    st.plotly_chart(display_fig, use_container_width=True,
+    st.plotly_chart(display_fig, width="stretch",
                     **{k:v for k,v in kwargs.items() if k != "use_container_width"})
 
 def show_chart(fig, **kwargs):
@@ -226,7 +226,7 @@ st.markdown(
     '<div class="eb-bankbar eb-bankbar-main"><div><div class="eb-bankbar-brand">EUROPEAN BANK</div><div class="eb-bankbar-sub">PRIVATE BANKING · INTELLIGENCE DIVISION</div></div><div class="eb-bankbar-status">CLIENT PORTFOLIO<br><strong>INSTITUTIONAL VIEW</strong></div></div>',
     unsafe_allow_html=True,
 )
-nav_portfolio, nav_star_one, nav_customer, nav_star_two, nav_reports, nav_star_three, nav_status = st.columns([1, 0.13, 1.25, 0.13, 1, 0.13, 1], gap="small")
+nav_portfolio, nav_star_one, nav_customer, nav_star_two, nav_reports, nav_star_three, nav_upload, nav_status = st.columns([1, 0.10, 1.15, 0.10, 0.9, 0.10, 1.05, 0.9], gap="small")
 with nav_portfolio:
     st.page_link("app.py", label="Portfolio", icon=":material/account_balance:")
 with nav_star_one:
@@ -239,6 +239,8 @@ with nav_reports:
     st.page_link("pages/02_Project_Reports.py", label="Reports", icon=":material/description:")
 with nav_star_three:
     st.markdown('<div class="eb-nav-star" aria-hidden="true">✦</div>', unsafe_allow_html=True)
+with nav_upload:
+    st.page_link("pages/04_Multi_Year_Analytics.py", label="Multi-Year", icon=":material/monitoring:")
 with nav_status:
     st.markdown('<div class="eb-period-card"><span>REPORTING PERIOD</span><strong>2025</strong></div>', unsafe_allow_html=True)
 
@@ -1303,13 +1305,13 @@ with module_tabs[0]:
               f"{project_kpis['engagement_retention_ratio']:.3f}" if np.isfinite(project_kpis["engagement_retention_ratio"]) else "N/A")
     st.caption("Operational definition: active-customer retention rate divided by inactive-customer retention rate. Above 1 means the active cohort has higher observed retention.")
 with module_tabs[1]:
-    st.markdown("**Product utilization impact analysis**")
+    st.markdown("**Product ownership & recorded product depth — not transaction utilization**")
     product_table = group_table(view, "NumOfProducts")
     show_table(product_table)
     chart_group(product_table, "NumOfProducts", "Customer count and churn by product count")
     st.metric("Product Depth Index (retained avg. products ÷ exited avg. products)",
               f"{project_kpis['product_depth_index']:.3f}" if np.isfinite(project_kpis["product_depth_index"]) else "N/A")
-    st.caption("Operational definition: mean product count among retained customers divided by mean product count among exited customers. Product names and actual usage are not present in the source.")
+    st.caption("This is a recorded product-count / ownership-depth comparison, not actual product utilization. The source has no product identities, transactions, spend, usage frequency or last-used dates; HasCrCard is ownership only. Product Depth Index compares mean recorded product counts for retained versus exited customers.")
 with module_tabs[2]:
     st.markdown("**High-value disengaged customer detector**")
     # Keep the upper-quartile score threshold stable across dashboard filters.
@@ -1991,4 +1993,4 @@ with analysis_tabs[4]:
 
 # Reports are opened from the Reports item in the top banking navigation.
 st.divider()
-st.caption("Privacy boundary: customer-level records and direct identifiers are not displayed or exported. Research scores are exploratory and are not approved for automated customer decisions.")
+st.caption("Privacy boundary: customer-level records and direct identifiers are not displayed or exported. Direct identifiers such as CustomerId and Surname are excluded from the de-identified public source and are never written to this repository by dashboard processing. Research scores are exploratory and are not approved for automated customer decisions.")

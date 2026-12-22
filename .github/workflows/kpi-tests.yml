@@ -8,6 +8,10 @@ on:
       - "src/project_kpis.py"
       - "src/data_pipeline.py"
       - "src/research_intelligence.py"
+      - "src/longitudinal_analysis.py"
+      - "src/multi_period_upload.py"
+      - "pages/04_Multi_Year_Analytics.py"
+      - "scripts/statistical_revalidation.py"
       - "reports/generated/phase_15_5_statistical_results.json"
       - "reports/generated/ml_revalidation_results.json"
       - "reports/generated/model_explainability_results.json"
@@ -17,12 +21,22 @@ on:
       - "tests/test_data_pipeline.py"
       - "tests/test_dashboard_acceptance.py"
       - "tests/test_research_intelligence.py"
+      - "tests/test_statistical_revalidation.py"
+      - "tests/test_longitudinal_analysis.py"
+      - "tests/test_multi_period_upload.py"
       - ".github/workflows/kpi-tests.yml"
   pull_request:
     paths:
       - "app.py"
       - "src/project_kpis.py"
       - "src/research_intelligence.py"
+      - "src/longitudinal_analysis.py"
+      - "src/multi_period_upload.py"
+      - "pages/04_Multi_Year_Analytics.py"
+      - "scripts/statistical_revalidation.py"
+      - "tests/test_statistical_revalidation.py"
+      - "tests/test_longitudinal_analysis.py"
+      - "tests/test_multi_period_upload.py"
       - "reports/generated/phase_15_5_statistical_results.json"
       - "reports/generated/ml_revalidation_results.json"
       - "reports/generated/model_explainability_results.json"
@@ -45,10 +59,12 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install test dependencies
-        run: python -m pip install --upgrade pip streamlit pandas numpy plotly pytest openpyxl
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt pytest
       - name: Compile application and test modules
-        run: python -m compileall -q app.py src tests
+        run: python -m compileall -q app.py pages src tests
       - name: Smoke-test Streamlit app without private dataset
-        run: python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py').run(); assert not app.exception"
+        run: python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py').run(timeout=30); assert not app.exception"
+      - name: Smoke-test multi-year upload page without user data
+        run: python -c "from streamlit.testing.v1 import AppTest; app = AppTest.from_file('app.py').run(timeout=30); page = app.switch_page('pages/04_Multi_Year_Analytics.py').run(timeout=30); assert not page.exception"
       - name: Run project KPI unit tests
-        run: python -m pytest -q tests/test_project_kpis.py tests/test_data_pipeline.py tests/test_dashboard_acceptance.py tests/test_research_intelligence.py
+        run: python -m pytest -q tests/test_project_kpis.py tests/test_data_pipeline.py tests/test_dashboard_acceptance.py tests/test_research_intelligence.py tests/test_statistical_revalidation.py tests/test_longitudinal_analysis.py tests/test_multi_period_upload.py

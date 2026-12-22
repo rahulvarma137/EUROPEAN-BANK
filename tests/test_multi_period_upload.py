@@ -1,0 +1,74 @@
+import pandas as pd
+import pytest
+
+from src.multi_period_upload import analyse_uploaded_periods
+
+
+def sample():
+    return pd.DataFrame({
+        "ClientKey": ["A", "B", "A", "C", "A", "C"],
+        "SnapshotDate": ["2024-12-31", "2024-12-31", "2025-06-30", "2025-06-30", "2026-06-30", "2026-06-30"],
+        "ExitFlag": [0, 1, 0, 0, 0, 1],
+    })
+
+
+def test_upload_analysis_builds_period_and_transition_outputs_without_customer_ids():
+    periods, transitions, summary = analyse_uploaded_periods(
+        sample(), "ClientKey", "SnapshotDate", "ExitFlag"
+    )
+    assert periods["Year"].tolist() == [2024, 2025, 2026]
+    assert periods["Observed churn (%)"].tolist() == [50.0, 0.0, 50.0]
+    assert transitions["Customers observed again"].tolist() == [1, 2]
+    assert transitions["Repeat-customer retention (%)"].tolist() == [50.0, 100.0]
+    assert summary["unique_customers"] == 3
+    assert "ClientKey" not in periods.columns
+    assert "ClientKey" not in transitions.columns
+
+
+def test_without_exit_column_does_not_invent_churn():
+    periods, transitions, summary = analyse_uploaded_periods(
+        sample().drop(columns="ExitFlag"), "ClientKey", "SnapshotDate"
+    )
+    assert "Observed churn (%)" not in periods.columns
+    assert summary["explicit_exit_status_available"] is False
+    assert "Repeat-customer retention (%)" in transitions.columns
+
+
+def test_rejects_duplicate_customer_period_rows():
+    frame = pd.concat([sample(), sample().iloc[[0]]], ignore_index=True)
+    with pytest.raises(ValueError, match="Duplicate customer records"):
+        analyse_uploaded_periods(frame, "ClientKey", "SnapshotDate", "ExitFlag")
+
+
+def test_rejects_non_binary_exit_status():
+    frame = sample()
+    frame.loc[0, "ExitFlag"] = 2
+    with pytest.raises(ValueError, match="numeric 0/1"):
+        analyse_uploaded_periods(frame, "ClientKey", "SnapshotDate", "ExitFlag")
+
+
+def test_rejects_single_period():
+    frame = sample().query("SnapshotDate == '2024-12-31'")
+    with pytest.raises(ValueError, match="At least two distinct"):
+        analyse_uploaded_periods(frame, "ClientKey", "SnapshotDate", "ExitFlag")
+
+
+def test_rejects_unparseable_dates():
+    frame = sample()
+    frame.loc[0, "SnapshotDate"] = "unknown"
+    with pytest.raises(ValueError, match="could not be read"):
+        analyse_uploaded_periods(frame, "ClientKey", "SnapshotDate", "ExitFlag")
+
+
+
+def test_accepts_plain_numeric_year_column():
+    frame = pd.DataFrame({
+        "CustomerKey": ["A", "B", "A", "B"],
+        "Year": [2024, 2024, 2025, 2025],
+        "Exited": [0, 1, 0, 0],
+    })
+    periods, transitions, summary = analyse_uploaded_periods(
+        frame, "CustomerKey", "Year", "Exited"
+    )
+    assert summary["years"] == [2024, 2025]
+    assert periods["Reporting period"].tolist() == ["2024-12-31", "2025-12-31"]
