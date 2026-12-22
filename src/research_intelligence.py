@@ -73,6 +73,7 @@ def render_research_intelligence():
         st.expander("03 · Statistical Evidence", expanded=False),
         st.expander("04 · Machine Learning & Governance", expanded=False),
         st.expander("05 · Project Journey & Evidence", expanded=False),
+        st.expander("06 · Reviewer Improvements & Longitudinal Readiness", expanded=False),
     ]
 
     with research_tabs[0]:
@@ -247,7 +248,7 @@ def render_research_intelligence():
             if rows:
                 show_report_table(pd.DataFrame(rows), hide_index=True, use_container_width=True)
             st.markdown("**Selected cohort evidence**")
-            for variable in ["IsActiveMember", "Geography", "NumOfProducts", "AgeBand"]:
+            for variable in ["IsActiveMember", "Geography", "Gender", "NumOfProducts", "AgeBand", "HasCrCard"]:
                 result = stats.get("tests", {}).get(variable, {})
                 groups = result.get("groups", [])
                 if groups:
@@ -382,6 +383,94 @@ def render_research_intelligence():
             "every workstream is fully signed off. Refer to each linked repository document for its exact scope."
         )
 
+    with research_tabs[5]:
+        st.subheader("Reviewer improvement register")
+        reviewer_matrix = [
+            {
+                "Reviewer improvement": "Separate product ownership from actual utilization",
+                "Current implementation": "Product count and HasCrCard are treated as recorded ownership/depth indicators only.",
+                "Evidence available": "NumOfProducts, HasCrCard and historical Exited outcome.",
+                "Evidence missing": "Product names, transaction counts, balances by product, spend, active-use dates and channel activity.",
+                "Status": "Partially addressable with current snapshot; true utilization requires new source data.",
+            },
+            {
+                "Reviewer improvement": "Keep FinancialValueScore as an exploratory proxy",
+                "Current implementation": "Weighted percentile ranks: 50% Balance, 30% EstimatedSalary and 20% CreditScore.",
+                "Evidence available": "Cross-sectional relative ranking within the loaded 2025 cohort.",
+                "Evidence missing": "Revenue, funding cost, servicing cost, margin, fees, customer tenure cash flows and lifetime horizon.",
+                "Status": "Proxy limitation documented; not profitability, CLV or bank contribution.",
+            },
+            {
+                "Reviewer improvement": "Support group comparisons with statistical evidence",
+                "Current implementation": "Chi-square association tests, Cramer's V, Wilson 95% intervals, Newcombe difference intervals and BH-FDR one-vs-rest tests.",
+                "Evidence available": "2025 subgroup counts and observed exit labels.",
+                "Evidence missing": "Adjustment for all confounders and prospective/causal intervention evidence.",
+                "Status": "Retrospective statistical evidence; interpretation remains associational.",
+            },
+            {
+                "Reviewer improvement": "Add multiple reporting periods",
+                "Current implementation": "A tested longitudinal analysis foundation accepts dated customer-period records and returns aggregate period/transition summaries.",
+                "Evidence available": "One 2025 snapshot with no stable customer identifier in the public dashboard cohort.",
+                "Evidence missing": "At least two periods and a stable pseudonymous customer key repeated across periods.",
+                "Status": "Not estimable from current data; longitudinal results intentionally not fabricated.",
+            },
+        ]
+        show_report_table(pd.DataFrame(reviewer_matrix), hide_index=True, use_container_width=True)
+
+        st.subheader("Product ownership is not product utilization")
+        product_evidence = [
+            ("Recorded product depth", "NumOfProducts", "Count of products recorded for a customer in the snapshot.", "Available"),
+            ("Credit-card ownership", "HasCrCard", "Binary card ownership flag; does not show whether a card was used.", "Available"),
+            ("Product identity / mix", "ProductId or ProductType", "Which specific products the customer holds.", "Not available"),
+            ("Transaction frequency", "TransactionCount / ActiveUseDays", "How often each product is actually used.", "Not available"),
+            ("Spend / transaction value", "TransactionAmount / Spend", "Customer activity and value generated through product use.", "Not available"),
+            ("Recency / channel activity", "LastUsedDate / ChannelEvents", "When and where the product was last used.", "Not available"),
+        ]
+        show_report_table(pd.DataFrame(
+            product_evidence,
+            columns=["Concept", "Suggested source field", "Meaning", "Current dataset"],
+        ), hide_index=True, use_container_width=True)
+        st.info(
+            "The dashboard may compare churn by recorded product count, but it must not label "
+            "that result as transaction-based utilization, card usage, engagement frequency or product stickiness."
+        )
+
+        st.subheader("Financial value score — interpretation guardrail")
+        st.code(
+            "FinancialValueScore = 0.50 × percentile_rank(Balance) "
+            "+ 0.30 × percentile_rank(EstimatedSalary) "
+            "+ 0.20 × percentile_rank(CreditScore)",
+            language="text",
+        )
+        st.warning(
+            "This score ranks customers relative to the observed sample using three available fields. "
+            "It is not profit, revenue, margin, assets under management, customer lifetime value (CLV), "
+            "or a validated prediction of future contribution."
+        )
+
+        st.subheader("Longitudinal data required for genuine retention trends")
+        longitudinal_readiness = [
+            ("ReportingPeriod", "Monthly or quarterly period-end date", "Required"),
+            ("CustomerKey", "Stable pseudonymous ID, consistent across periods", "Required"),
+            ("Exited", "Clearly defined period exit event / status", "Required"),
+            ("Product ownership snapshot", "Product type and effective start/end dates", "Recommended"),
+            ("Product activity", "Transaction count, active-use days and last-used date", "Recommended"),
+            ("Service / intervention history", "Contact, complaint, campaign exposure and response", "Recommended"),
+        ]
+        show_report_table(pd.DataFrame(
+            longitudinal_readiness,
+            columns=["Field", "Definition", "Requirement"],
+        ), hide_index=True, use_container_width=True)
+        st.caption(
+            "The longitudinal helper rejects a single-period file, duplicate customer-period rows, "
+            "missing identifiers and unparseable dates. It returns aggregate period churn and "
+            "repeat-customer transition summaries only; customer identifiers are not returned."
+        )
+        st.warning(
+            "Current reporting period: 2025 only. A real 2024–2026 retention trend cannot be calculated "
+            "from this one-year snapshot. No synthetic periods or customer histories are added."
+        )
+
     st.divider()
     st.subheader("Complete Project Report — View & Download")
     st.caption(
@@ -407,6 +496,9 @@ def render_research_intelligence():
         ("Feature Engineering", "features", ["Derived feature", "Operational definition", "Interpretation / limitation"]),
         ("Project KPIs", "kpis", ["KPI", "Operational definition", "Full-dataset reference"]),
         ("Project Phases", "phases", ["Phase", "Workstream", "Evidence status"]),
+        ("Reviewer Improvements", "reviewer_matrix", ["Reviewer improvement", "Current implementation", "Evidence available", "Evidence missing", "Status"]),
+        ("Product Evidence", "product_evidence", ["Concept", "Suggested source field", "Meaning", "Current dataset"]),
+        ("Longitudinal Fields", "longitudinal_readiness", ["Field", "Definition", "Requirement"]),
     ]
     local_values = locals()
     for sheet_name, variable_name, columns in candidate_frames:
