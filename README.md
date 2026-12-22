@@ -55,3 +55,14 @@ This project is educational and is not affiliated with any real bank. Observatio
 
 ## Deployment
 Use the GitHub repository as the source of truth and connect this repository to the chosen Streamlit hosting service. Configure secrets and private data outside source control.
+
+
+## Reviewer-feedback improvements
+
+The dashboard explicitly distinguishes recorded product ownership/depth from actual product utilization. `NumOfProducts` and `HasCrCard` do not provide transaction frequency, spend, recency or product-level usage. The `FinancialValueScore` is an exploratory percentile-rank proxy, not profitability or customer lifetime value.
+
+Statistical revalidation reports chi-square association tests, Cramer's V, Wilson subgroup confidence intervals, Newcombe confidence intervals for subgroup-versus-rest differences and Benjamini-Hochberg false-discovery-rate adjusted p-values. The reproducible script derives cohort counts from the supplied dataset rather than hard-coding the 2025 cohort.
+
+The public dashboard data remains a single 2025 snapshot without stable customer IDs. Multi-period retention trends are therefore not estimated. A tested longitudinal helper is available for future dated customer-period snapshots with a stable pseudonymous key; it returns aggregate period and repeat-customer summaries only. See [Reviewer Improvements & Longitudinal Readiness](docs/REVIEWER_IMPROVEMENTS_AND_LONGITUDINAL_READINESS.md).
+
+These changes are additive. The existing 16 analytical sections, filters, KPIs, downloads, dark theme, privacy boundary and no-login experience remain in place.
