@@ -139,3 +139,22 @@ def test_client_upload_trims_category_whitespace():
     analytical, _ = prepare_client_source(source)
     assert analytical["Geography"].tolist() == ["Jaipur", "Delhi"]
     assert analytical["Gender"].tolist() == ["Female", "Male"]
+
+
+
+def test_client_id_alias_is_canonicalized_for_customer_360():
+    from src.client_data import canonicalize_client_identifiers
+
+    source = client_rows().rename(columns={"CustomerId": "Customer ID"})
+    normalized = canonicalize_client_identifiers(source)
+    assert normalized["CustomerId"].tolist() == [101, 102]
+    assert normalized["Customer ID"].tolist() == [101, 102]
+
+
+def test_client_id_alias_conflict_is_rejected():
+    from src.client_data import canonicalize_client_identifiers
+
+    source = client_rows()
+    source["Customer ID"] = [201, 202]
+    with pytest.raises(ValueError, match="Multiple customer identifier columns"):
+        canonicalize_client_identifiers(source)
