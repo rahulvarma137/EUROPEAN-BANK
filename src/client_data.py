@@ -114,23 +114,32 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
         raw_period = frame[period_col]
         parsed = pd.to_datetime(raw_period, errors="coerce")
         # A separate Month field is common in monthly banking exports; combine it
-        # with Year rather than interpreting month numbers as Unix timestamps.
+        # with Year and reject invalid month values instead of letting pandas
+        # interpret integers as nanoseconds since the Unix epoch.
         if str(period_col).strip().lower() == "month":
             month_num = pd.to_numeric(raw_period, errors="coerce")
-            if month_num.notna().all() and month_num.between(1, 12).all():
-                parsed = pd.to_datetime(
-                    frame["Year"].astype(str) + "-" + month_num.astype(int).astype(str) + "-01",
-                    errors="coerce",
-                )
+            if month_num.notna().all():
+                if (
+                    not month_num.between(1, 12).all()
+                    or not month_num.eq(month_num.round()).all()
+                ):
+                    raise ValueError("Month must contain whole-number values from 1 to 12.")
+                month_values = month_num.astype(int)
             else:
-                month_dates = pd.to_datetime(raw_period.astype(str), format="%B", errors="coerce")
+                month_dates = pd.to_datetime(
+                    raw_period.astype("string").str.strip(), format="%B", errors="coerce"
+                )
                 if month_dates.isna().any():
-                    month_dates = pd.to_datetime(raw_period.astype(str), format="%b", errors="coerce")
-                if month_dates.notna().all():
-                    parsed = pd.to_datetime(
-                        frame["Year"].astype(str) + "-" + month_dates.dt.month.astype(str) + "-01",
-                        errors="coerce",
+                    month_dates = pd.to_datetime(
+                        raw_period.astype("string").str.strip(), format="%b", errors="coerce"
                     )
+                if month_dates.isna().any():
+                    raise ValueError("Month must contain month numbers (1–12) or valid month names.")
+                month_values = month_dates.dt.month
+            parsed = pd.to_datetime(
+                frame["Year"].astype(str) + "-" + month_values.astype(int).astype(str) + "-01",
+                errors="coerce",
+            )
         if parsed.notna().all():
             period_min, period_max = parsed.min(), parsed.max()
             if period_min.to_period("M") == period_max.to_period("M"):
