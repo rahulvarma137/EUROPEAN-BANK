@@ -22,7 +22,7 @@ REQUIRED_COLUMNS = [
     "IsActiveMember", "EstimatedSalary", "Exited",
 ]
 NUMERIC_COLUMNS = [
-    "Year", "CustomerId", "CreditScore", "Age", "Tenure", "Balance",
+    "Year", "CreditScore", "Age", "Tenure", "Balance",
     "NumOfProducts", "HasCrCard", "IsActiveMember", "EstimatedSalary", "Exited",
 ]
 
@@ -38,7 +38,7 @@ with nav_b:
 with nav_c:
     st.page_link("pages/02_Project_Reports.py", label="Reports", icon=":material/description:")
 with nav_d:
-    st.caption("REPORTING PERIOD · 2025")
+    st.caption(f"REPORTING PERIOD · {st.session_state.get('eb_client_reporting_period', '2025')}")
 
 st.markdown(
     """
@@ -92,17 +92,28 @@ def load_public_customer_source():
 
 
 try:
-    source, source_path = load_public_customer_source()
+    active_client = st.session_state.get("eb_client_analytics_data") is not None
+    client_raw = st.session_state.get("eb_client_raw_data")
+    if active_client:
+        if client_raw is None or "CustomerId" not in client_raw.columns:
+            st.error("Client dataset is active, but it has no CustomerId column. Customer 360 exact lookup is unavailable for this upload; portfolio analytics continue to use the client dataset. Demo customer records are not substituted.")
+            st.stop()
+        source, source_path = client_raw.copy(), "active client upload"
+        if "Surname" not in source.columns:
+            source["Surname"] = "Client"
+    else:
+        source, source_path = load_public_customer_source()
     missing = [c for c in REQUIRED_COLUMNS if c not in source.columns]
     if missing:
         st.error("Source CSV is missing required columns: " + ", ".join(missing))
         st.stop()
-    if len(source.columns) != 14:
-        st.error(f"Expected the original 14-column CSV; received {len(source.columns)} columns.")
-        st.stop()
 
     for column in NUMERIC_COLUMNS:
         source[column] = pd.to_numeric(source[column], errors="coerce")
+    source["CustomerId"] = source["CustomerId"].astype(str).str.strip()
+    if source["CustomerId"].eq("").any():
+        st.error("Blank CustomerId values detected. Exact lookup is paused until IDs are complete.")
+        st.stop()
     if source[REQUIRED_COLUMNS].isna().any().any():
         st.error("The public source contains missing or non-numeric required values.")
         st.stop()
@@ -112,7 +123,7 @@ try:
 
     st.session_state["customer360_source"] = source
     st.success(
-        f"Public GitHub source verified ({source_path}) · {len(source):,} records · "
+        f"Customer source verified ({source_path}) · {len(source):,} records · "
         f"{source['CustomerId'].nunique():,} unique CustomerIds"
     )
 except st.errors.StreamlitAPIException:
@@ -141,12 +152,7 @@ if search_submitted:
     if not customer_id_text:
         st.warning("Enter a CustomerId to search.")
         st.stop()
-    try:
-        customer_id = int(customer_id_text)
-    except ValueError:
-        st.error("CustomerId must be a valid numeric ID.")
-        st.stop()
-
+    customer_id = customer_id_text
     matches = source.loc[source["CustomerId"].eq(customer_id)]
     if matches.empty:
         st.session_state.pop("customer360_selected_id", None)
@@ -216,7 +222,7 @@ st.markdown("""
 with st.container(key="customer-resume"):
     st.markdown("---")
     st.markdown(
-        f'<div class="eb-eyebrow">EXACT SOURCE MATCH · CUSTOMER ID {int(customer["CustomerId"])}</div>'
+        f'<div class="eb-eyebrow">EXACT SOURCE MATCH · CUSTOMER ID {str(customer["CustomerId"])}</div>'
         f'<div class="eb-brand">CUSTOMER DOSSIER</div>',
         unsafe_allow_html=True,
     )
@@ -224,7 +230,7 @@ with st.container(key="customer-resume"):
     st.caption("Identity fields are shown exactly as supplied in the private source CSV.")
 
     identity_cols = st.columns(4)
-    identity_cols[0].markdown(f"**Customer ID**  \n<span style='color:#ff9bc9'>{int(customer['CustomerId'])}</span>", unsafe_allow_html=True)
+    identity_cols[0].markdown(f"**Customer ID**  \n<span style='color:#ff9bc9'>{str(customer['CustomerId'])}</span>", unsafe_allow_html=True)
     identity_cols[1].markdown(f"**Country**  \n<span style='color:#ff9bc9'>{customer['Geography']}</span>", unsafe_allow_html=True)
     identity_cols[2].markdown(f"**Age**  \n<span style='color:#ff9bc9'>{int(customer['Age'])} years</span>", unsafe_allow_html=True)
     identity_cols[3].markdown(f"**Customer Status**  \n<span style='color:#ff9bc9'>{'Active' if int(customer['IsActiveMember']) else 'Inactive'}</span>", unsafe_allow_html=True)
@@ -257,7 +263,7 @@ with st.container(key="customer-resume"):
     
     st.markdown("### 03 · Personal & relationship profile")
     personal = pd.DataFrame([
-        ("CustomerId", int(customer["CustomerId"])),
+        ("CustomerId", str(customer["CustomerId"])),
         ("Surname", customer["Surname"]),
         ("Year", int(customer["Year"])),
         ("Age", int(customer["Age"])),
@@ -361,7 +367,7 @@ with st.container(key="customer-resume"):
     product_capacity = float(customer["NumOfProducts"]) / product_max * 100 if product_max else float("nan")
     
     metrics_50 = [
-        ("01", "Customer ID", str(int(customer["CustomerId"])), "Exact source identifier"),
+        ("01", "Customer ID", str(str(customer["CustomerId"])), "Exact source identifier"),
         ("02", "Surname", str(customer["Surname"]), "Original CSV"),
         ("03", "Record year", str(int(customer["Year"])), "Calendar year"),
         ("04", "Geography", str(customer["Geography"]), "Original CSV"),
@@ -453,7 +459,7 @@ with st.container(key="customer-resume"):
         st.download_button(
             "Download complete dossier · Excel",
             data=dossier_buffer.getvalue(),
-            file_name=f"customer_{int(customer['CustomerId'])}_dossier.xlsx",
+            file_name=f"customer_{str(customer['CustomerId'])}_dossier.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="customer360_complete_dossier_xlsx",
             width="stretch",
@@ -462,7 +468,7 @@ with st.container(key="customer-resume"):
         st.download_button(
             "Download 50-point KPI resume · CSV",
             data=metrics_df.to_csv(index=False).encode("utf-8-sig"),
-            file_name=f"customer_{int(customer['CustomerId'])}_50_point_resume.csv",
+            file_name=f"customer_{str(customer['CustomerId'])}_50_point_resume.csv",
             mime="text/csv",
             key="customer360_kpi_resume_csv",
             width="stretch",

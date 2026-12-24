@@ -21,7 +21,7 @@ The current score remains:
 + 0.30 × percentile_rank(EstimatedSalary)
 + 0.20 × percentile_rank(CreditScore)
 
-This is an exploratory relative ranking within the loaded sample. It is not profitability, revenue, margin, assets under management, customer lifetime value or a validated prediction of future contribution. A genuine profitability / CLV analysis would require revenue and fee streams, funding and servicing costs, customer cash flows and a defined lifetime horizon.
+This is an exploratory relative ranking within the loaded sample. Percentile ranks are recalculated on the full loaded reference population, so a customer’s score can change when that population changes; ties can also reduce the number of distinct quartile bands. It is not profitability, revenue, margin, assets under management, customer lifetime value or a validated prediction of future contribution. A genuine profitability / CLV analysis would require revenue and fee streams, funding and servicing costs, customer cash flows and a defined lifetime horizon.
 
 ## 3. Statistical evidence
 
@@ -29,9 +29,10 @@ The statistical revalidation script now:
 - derives active/inactive cohort sizes and exits from the supplied data rather than hard-coded 2025 counts;
 - reports Wilson 95% confidence intervals for every subgroup churn rate;
 - reports Newcombe 95% confidence intervals for each subgroup-versus-rest difference;
-- applies Benjamini-Hochberg false-discovery-rate adjustment across one-versus-rest subgroup tests;
-- reports chi-square association tests and Cramer's V effect sizes;
-- validates binary outcomes, missing values, cohort availability and p-value inputs.
+- applies Benjamini-Hochberg false-discovery-rate adjustment across the declared family of one-versus-rest subgroup tests;
+- reports uncorrected Pearson chi-square association tests and Cramér's V effect sizes, with minimum expected cell counts flagged;
+- uses a two-proportion z-test for adequately populated one-versus-rest comparisons and Fisher's exact test when any expected 2×2 cell is below five;
+- validates binary outcome/activity/ownership flags, numeric age and product count, missing values, cohort availability, interval counts and p-value inputs.
 
 Run:
 python scripts/statistical_revalidation.py path/to/approved_dataset.csv --output reports/generated/phase_15_5_statistical_results.json
@@ -64,7 +65,7 @@ Automated tests are added for data-derived statistical comparisons, confidence i
 | Product ownership vs actual utilisation | Dashboard labels `NumOfProducts` as recorded product count / portfolio depth and `HasCrCard` as card ownership. The dashboard explicitly avoids interpreting either field as activation, transactions, or card spending. | Actual utilisation metrics require genuine transaction or product-usage history with dates and customer-level linkage. |
 | Financial Value Score | Formula documented as `0.50 × percentile-rank(Balance) + 0.30 × percentile-rank(EstimatedSalary) + 0.20 × percentile-rank(CreditScore)`. Unit test verifies the engineered score. The score is described as an exploratory relative proxy. | It is not profitability, revenue, margin, AUM, CLV, or a validated prediction. These require verified financial outcomes and validation. |
 | Statistical significance and confidence intervals | Statistical revalidation includes group sample sizes, churn rates, Wilson 95% intervals, subgroup-vs-rest Newcombe intervals, two-proportion tests, effect sizes, and Benjamini–Hochberg FDR adjustment. Regenerated JSON stores subgroup comparison fields. | Tests are unadjusted descriptive associations and do not establish causality. Very small cohorts should be interpreted with their sample sizes and intervals. |
-| Multiple reporting periods / longitudinal analysis | Multi-Year upload page accepts genuine CSV/XLSX/XLS snapshots, validates dates and duplicate customer-period keys, and reports period summaries and observed repeat-customer retention. It does not treat absence from a later file as confirmed churn. | Genuine 2024–2026 client snapshots are needed for real historical trend analysis. Current public dataset remains a 2025 snapshot; no periods are fabricated. |
+| Multiple reporting periods / longitudinal analysis | Multi-Year upload page accepts genuine CSV/XLSX/XLS snapshots, validates dates and duplicate customer-period keys, and reports period summaries and observed repeat-customer retention. It does not treat absence from a later file as confirmed churn. Annual roll-ups pool customer-period observations (exit counts divided by customer-period counts), rather than taking an unweighted mean of period rates; these are labelled weighted period rates, not unique-customer annual churn. | Genuine 2024–2026 client snapshots are needed for real historical trend analysis. Current public dataset remains a 2025 snapshot; no periods are fabricated. |
 
 ### Release gate
 

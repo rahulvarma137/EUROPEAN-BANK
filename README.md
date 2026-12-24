@@ -68,8 +68,21 @@ The public dashboard data remains a single 2025 snapshot without stable customer
 These changes are additive. The existing 16 analytical sections, filters, KPIs, downloads, dark theme, privacy boundary and no-login experience remain in place.
 
 
-## Client multi-year upload workspace (2024–2026)
+## Client portfolio upload and reporting
 
-Open **Multi-Year** from the dashboard navigation or run `streamlit run pages/04_Multi_Year_Analytics.py`. Clients can upload one combined CSV/Excel file or multiple period files, map a stable pseudonymous customer key and reporting date, and optionally map an explicit binary exit flag (0=retained, 1=exited). The workspace validates the selected 2024–2026 period records, rejects duplicate customer-period rows, and produces aggregate period churn (only when a valid exit flag is supplied) plus repeat-customer retention between consecutive snapshots. Results can be downloaded as Excel/CSV, and a sample CSV template is provided.
+The main **Portfolio** page accepts a customer-level CSV, XLSX or XLS file. The public 2025 cohort remains the default demonstration dataset until a client upload is selected. A valid upload switches the Portfolio calculations to that dataset for the current Streamlit session and updates the displayed reporting-period label.
 
-Important interpretation: a customer absent from the next snapshot is classified as "not observed again", not automatically as churn. Without an explicit exit/status field, churn rates are not estimated. Uploads should be de-identified; do not upload names, account numbers, card numbers, phone numbers or other direct identifiers. The app does not add uploaded records to the public repository or manufacture historical data.
+Required analytical columns:
+- `Year` (or a reporting date/period field from which the year can be derived)
+- `CreditScore`, `Geography`, `Gender`, `Age`, `Tenure`, `Balance`
+- `NumOfProducts`, `HasCrCard`, `IsActiveMember`, `EstimatedSalary`, `Exited`
+
+Optional fields: a unique `CustomerId` (or supported customer-ID alias) enables exact Customer 360 lookup; `Surname` is optional. Portfolio analytics discard direct identifiers before feature engineering. For a single-period Portfolio upload, each customer ID must be nonblank and unique. Identical analytical profiles are allowed because different customers can share the same measured attributes. If no customer key is supplied, row-level duplicates cannot reliably be distinguished from separate people.
+
+The upload must contain customer-level records, not pre-aggregated monthly totals. `Exited` and the binary flags must use 0/1 values. A single reporting month is a snapshot, not a time trend. The upload is session-scoped and is not written to the public repository. Clear the upload to return to the 2025 demo.
+
+## Multi-period and lifecycle upload workspace
+
+Open **Multi-Year** from the dashboard navigation or run `streamlit run pages/04_Multi_Year_Analytics.py`. Clients can upload one combined CSV/Excel file or multiple period files, map a stable pseudonymous customer key and reporting date, and optionally map an explicit binary exit flag (0=retained, 1=exited). The workspace validates period records, rejects duplicate customer-period rows, and produces aggregate period churn (only when a valid exit flag is supplied) plus repeat-customer retention between consecutive snapshots. Results can be downloaded as Excel/CSV, and a sample CSV template is provided.
+
+Important interpretation: a customer absent from the next snapshot is classified as "not observed again", not automatically as churn. Without an explicit exit/status field, churn rates are not estimated. A copied current-state status is not a valid historical exit event. Uploads should be de-identified; do not upload names, account numbers, card numbers, phone numbers or other direct identifiers. The app does not add uploaded records to the public repository or manufacture historical data.

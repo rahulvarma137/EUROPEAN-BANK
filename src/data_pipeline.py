@@ -9,6 +9,12 @@ REQUIRED = [
     "Balance", "NumOfProducts", "HasCrCard", "IsActiveMember",
     "EstimatedSalary", "Exited",
 ]
+FINANCIAL_VALUE_WEIGHTS = {
+    "Balance": 0.50,
+    "EstimatedSalary": 0.30,
+    "CreditScore": 0.20,
+}
+
 NUMERIC = [
     "CreditScore", "Age", "Tenure", "Balance", "NumOfProducts",
     "HasCrCard", "IsActiveMember", "EstimatedSalary", "Exited",
@@ -16,7 +22,7 @@ NUMERIC = [
 
 
 def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
-    """Validate the public 12-column de-identified source and derive documented features."""
+    """Validate a 12-column de-identified customer cohort and derive documented features."""
     missing = [column for column in REQUIRED if column not in source.columns]
     if missing:
         raise ValueError("Required source columns are missing: " + ", ".join(missing))
@@ -28,16 +34,36 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
     df = source.copy()
     if df.isna().any().any():
         raise ValueError("Source contains missing values; resolve them before analysis.")
-    if df.duplicated().any():
-        raise ValueError("Source contains duplicate rows; resolve them before analysis.")
-    if set(df["Year"].unique()) != {2025}:
-        raise ValueError("This dashboard expects the 2025 source cohort only.")
+    # Identical analytical profiles can belong to different customers after direct
+    # identifiers are removed. Do not mistake duplicate feature rows for duplicate
+    # people; client uploads with a customer key are checked upstream in client_data.
+    years = pd.to_numeric(df["Year"], errors="coerce")
+    if years.isna().any() or not years.between(1900, 2200).all():
+        raise ValueError("Year must contain valid years between 1900 and 2200.")
+    if not years.eq(np.floor(years)).all():
+        raise ValueError("Year must contain whole-number reporting years.")
+    df["Year"] = years.astype(int)
 
     for column in NUMERIC:
         converted = pd.to_numeric(df[column], errors="coerce")
         if converted.isna().any() or not np.isfinite(converted.to_numpy(dtype=float)).all():
             raise ValueError(f"Column {column} contains non-numeric or non-finite values.")
         df[column] = converted
+
+    # Reject implausible or structurally invalid banking attributes before
+    # feature engineering; these checks protect downstream bins and ratios.
+    if not df["Age"].between(18, 120).all():
+        raise ValueError("Age must be between 18 and 120.")
+    if not df["CreditScore"].between(0, 1000).all():
+        raise ValueError("CreditScore must be between 0 and 1000.")
+    if (df["Tenure"] < 0).any():
+        raise ValueError("Tenure cannot be negative.")
+    if (df["Balance"] < 0).any():
+        raise ValueError("Balance cannot be negative.")
+    if (df["EstimatedSalary"] < 0).any():
+        raise ValueError("EstimatedSalary cannot be negative.")
+    if (df["NumOfProducts"] < 1).any() or not df["NumOfProducts"].eq(np.floor(df["NumOfProducts"])).all():
+        raise ValueError("NumOfProducts must be a positive whole number.")
 
     for column in ["HasCrCard", "IsActiveMember", "Exited"]:
         if not set(df[column].unique()).issubset({0, 1}):
@@ -59,10 +85,10 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
         ["Single product", "Two products", "3+ products"],
         default="Unknown",
     )
-    df["FinancialValueScore"] = (
-        0.50 * df["Balance"].rank(pct=True, method="average")
-        + 0.30 * df["EstimatedSalary"].rank(pct=True, method="average")
-        + 0.20 * df["CreditScore"].rank(pct=True, method="average")
+    # Exploratory, sample-relative attribute score; not a bank profitability / CLV metric.
+    df["FinancialValueScore"] = sum(
+        weight * df[column].rank(pct=True, method="average")
+        for column, weight in FINANCIAL_VALUE_WEIGHTS.items()
     )
     df["RSI"] = 60 * df["IsActiveMember"] + 10 * df["NumOfProducts"]
     df["EngagementScore"] = (

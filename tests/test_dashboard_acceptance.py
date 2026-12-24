@@ -5,6 +5,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app.py"
 PIPELINE = ROOT / "src" / "data_pipeline.py"
+CLIENT_DATA = ROOT / "src" / "client_data.py"
 
 
 def source():
@@ -57,10 +58,18 @@ def test_dataset_quality_gate_and_privacy_language_exist():
     pipeline = pipeline_source().lower()
     for required in [
         "source contains missing values",
-        "duplicate rows",
+        "identical analytical profiles can belong to different customers",
         "must contain only 0/1 values",
     ]:
         assert required in pipeline
+
+    client_data = CLIENT_DATA.read_text(encoding="utf-8").lower()
+    assert "repeated customer ids" in client_data
+
+    # Do not reject separate customers merely because their analytical fields match.
+    assert "Customer ID uniqueness validated when supplied" in text
+    assert "data.duplicated()" not in text
+
 
 def test_filter_stable_population_thresholds_are_used():
     text = source()
@@ -85,3 +94,10 @@ def test_no_login_or_authentication_requirement_added():
     text = source().lower()
     assert "st.login(" not in text
     assert "st.user" not in text
+
+
+def test_client_report_page_offers_aggregate_downloads():
+    report_page = (ROOT / "pages" / "02_Project_Reports.py").read_text(encoding="utf-8")
+    assert "Download client report · Excel" in report_page
+    assert "Download client report tables · ZIP" in report_page
+    assert "Aggregate-only; no customer identifiers" in report_page

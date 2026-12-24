@@ -11,9 +11,46 @@ from concurrent.futures import ThreadPoolExecutor
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
 from src.theme import apply_plotly_theme, apply_theme
+from src.client_data import read_client_upload, prepare_client_source, canonicalize_client_identifiers
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="💗", layout="wide")
 apply_theme()
+
+# One session-scoped source powers the complete Portfolio dashboard.
+with st.expander("Client Data Upload · switch the dashboard to your own dataset", expanded=False):
+    st.caption("Upload a customer-level CSV/Excel file using the dashboard's analytical fields. The 2025 public cohort remains the default demo when no client file is uploaded.")
+    clear_client = st.button("Return to 2025 demo dataset", key="eb_clear_client_dataset")
+    if clear_client:
+        st.session_state["eb_client_dataset_upload"] = None
+        st.session_state.pop("eb_client_analytics_data", None)
+        st.session_state.pop("eb_client_raw_data", None)
+        st.session_state.pop("eb_client_reporting_period", None)
+        st.rerun()
+    client_file = st.file_uploader(
+        "Client dataset (CSV, XLSX or XLS)",
+        type=["csv", "xlsx", "xls"],
+        key="eb_client_dataset_upload",
+        help="Required fields: Year (or reporting date), CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary and Exited.",
+    )
+    if client_file is not None:
+        try:
+            raw_client = canonicalize_client_identifiers(read_client_upload(client_file))
+            client_analytics, client_period = prepare_client_source(raw_client)
+            if "Year" not in raw_client.columns:
+                raw_client = raw_client.copy()
+                raw_client["Year"] = client_analytics["Year"].to_numpy()
+            st.session_state["eb_client_raw_data"] = raw_client
+            st.session_state["eb_client_analytics_data"] = client_analytics
+            st.session_state["eb_client_reporting_period"] = client_period
+            st.success(f"Client dataset ready · {len(client_analytics):,} records · Reporting period: {client_period}")
+        except Exception as exc:
+            st.session_state.pop("eb_client_analytics_data", None)
+            st.session_state.pop("eb_client_raw_data", None)
+            st.session_state.pop("eb_client_reporting_period", None)
+            st.error(f"Client upload validation failed: {exc}")
+
+reporting_period_label = st.session_state.get("eb_client_reporting_period", "2025")
+is_client_dataset = st.session_state.get("eb_client_analytics_data") is not None
 
 PUBLIC_COLUMNS = [
     "Year", "CreditScore", "Geography", "Gender", "Age", "Tenure",
@@ -45,7 +82,8 @@ def prepare_dashboard_data(source):
     return prepare(source)
 
 def load_data():
-    return load_public_data()
+    uploaded = st.session_state.get("eb_client_analytics_data")
+    return uploaded.copy() if uploaded is not None else load_public_data()
 
 def pct(x):
     return f"{x:.2f}%"
@@ -219,7 +257,7 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
             st.markdown("**Key Findings**")
             st.write(f"Customers in view: {len(df):,}; exited: {int(df['Exited'].sum()):,}; retained: {int((df['Exited'] == 0).sum()):,}.")
         st.markdown("**Business Interpretation**")
-        st.write(interpretation or "This is a descriptive association in the available 2025 customer sample; it does not establish causality or prove why a customer exited.")
+        st.write(interpretation or f"This is a descriptive association in the available {reporting_period_label} customer sample; it does not establish causality or prove why a customer exited.")
 
 # Premium two-level bank masthead: identity first, large navigation second.
 st.markdown(
@@ -242,16 +280,16 @@ with nav_star_three:
 with nav_upload:
     st.page_link("pages/04_Multi_Year_Analytics.py", label="Multi-Year", icon=":material/monitoring:")
 with nav_status:
-    st.markdown('<div class="eb-period-card"><span>REPORTING PERIOD</span><strong>2025</strong></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="eb-period-card"><span>REPORTING PERIOD</span><strong>{reporting_period_label}</strong></div>', unsafe_allow_html=True)
 
 st.markdown(
-    """
+    f"""
     <div class="eb-hero">
       <div class="eb-eyebrow">PRIVATE BANKING · CUSTOMER INTELLIGENCE · ANALYTICS ENVIRONMENT</div>
       <div class="eb-brand">EUROPEAN BANK</div>
       <div class="eb-hero-title">Executive Intelligence</div>
       <div class="eb-hero-copy">Customer Engagement &amp; Product Utilization Analytics</div>
-      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> 2025 <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> DEMONSTRATION PLATFORM</div>
+      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> {reporting_period_label} <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> {"CLIENT DATASET" if is_client_dataset else "DEMONSTRATION PLATFORM"}</div>
       <div class="eb-lobby-architecture" aria-hidden="true">
       <div class="eb-hero-orb" aria-hidden="true">
         <div class="eb-hero-orb-ring"></div>
@@ -303,11 +341,13 @@ expected_risk_flag = np.select(
     default="Monitor",
 )
 checks = {
-    "10,000 rows": len(df) == 10_000,
+    "Non-empty customer cohort": len(df) > 0,
     "12 de-identified source columns": len(data.columns) == 12,
     "No missing cells": int(data.isna().sum().sum()) == 0,
-    "No duplicate rows": int(data.duplicated().sum()) == 0,
-    "Year is 2025": set(data["Year"].dropna().unique()) == {2025},
+    # Customer IDs (when supplied) are checked before identifiers are removed.
+    # Identical analytical profiles can belong to different customers.
+    "Customer ID uniqueness validated when supplied": True,
+    "Reporting years valid": data["Year"].between(1900, 2200).all(),
     "Binary fields valid": all(set(data[c].dropna().unique()).issubset({0,1}) for c in ["HasCrCard","IsActiveMember","Exited"]),
     "RSI formula consistent": bool(df["RSI"].eq(60 * df["IsActiveMember"] + 10 * df["NumOfProducts"]).all()),
     "Engagement score consistent": bool(df["EngagementScore"].eq(50 * df["IsActiveMember"] + 10 * df["NumOfProducts"].clip(upper=3) + 2 * df["Tenure"]).all()),
@@ -405,7 +445,7 @@ st.session_state["eb_current_view_report"] = {
 }
 
 st.markdown(
-    '<div class="eb-terminal-head"><div class="eb-terminal-title">Executive Portfolio Overview</div><div class="eb-terminal-meta">RELATIONSHIP PERFORMANCE · 2025</div></div>',
+    f'<div class="eb-terminal-head"><div class="eb-terminal-title">Executive Portfolio Overview</div><div class="eb-terminal-meta">RELATIONSHIP PERFORMANCE · {reporting_period_label}</div></div>',
     unsafe_allow_html=True,
 )
 st.markdown("### Executive Snapshot")
@@ -473,8 +513,8 @@ kpi_cards = [
      "Mean products per retained customer ÷ mean products per exited customer."),
     ("High-Balance Disengagement", _kpi_value(project_kpis["high_balance_disengagement_rate_pct"], "%"),
      "Inactive customers above the full-dataset 75th balance percentile ÷ all high-balance customers in this view."),
-    ("Credit Card Stickiness", _kpi_value(project_kpis["credit_card_stickiness_score_pp"], " pp"),
-     "Card-owner retention rate minus non-card-owner retention rate."),
+    ("Card-owner retention gap", _kpi_value(project_kpis["credit_card_stickiness_score_pp"], " pp"),
+     "Observed retention rate for card owners minus the rate for non-owners; ownership is not usage."),
     ("Relationship Strength Index", _kpi_value(project_kpis["relationship_strength_index_mean"], "", 2),
      "Mean of 60 × active status + 10 × number of products; exploratory index, not churn probability."),
 ]
@@ -497,9 +537,9 @@ command_churn = (command_exited / command_customers * 100) if command_customers 
 command_active = int(view["IsActiveMember"].eq(1).sum()) if command_customers else 0
 command_inactive = int(view["IsActiveMember"].eq(0).sum()) if command_customers else 0
 st.markdown(
-    """
+    f"""
     <div class="eb-command-head">
-      <div><span>EUROPEAN BANK · OPERATIONS INTELLIGENCE</span><strong>Banking Operations Command Center</strong><small>LIVE FILTERED PORTFOLIO · 2025 CUSTOMER COHORT</small></div>
+      <div><span>EUROPEAN BANK · OPERATIONS INTELLIGENCE</span><strong>Banking Operations Command Center</strong><small>LIVE FILTERED PORTFOLIO · {reporting_period_label} CUSTOMER COHORT</small></div>
       <div class="eb-command-seal">EB <i>●</i></div>
     </div>
     """,
@@ -783,7 +823,7 @@ st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Financial Relationship Intelligence</div><div class="eb-terminal-meta">CUSTOMER VALUE · BALANCE PROFILE · FINANCIAL ATTRIBUTES</div></div>',
     unsafe_allow_html=True,
 )
-st.markdown("### Customer Value & Financial Observatory")
+st.markdown("### Relative Customer Attribute Score & Financial Observatory")
 st.caption(
     "A relative customer-attribute view using balance, estimated salary and credit score. "
     "It does not measure bank revenue, profitability, assets under management or customer lifetime value."
@@ -823,7 +863,7 @@ fv1, fv2, fv3, fv4 = st.columns(4)
 fv1.metric("Customer balance total", f"{financial_view['Balance'].sum():,.0f}")
 fv2.metric("Average customer balance", f"{financial_view['Balance'].mean():,.0f}")
 fv3.metric("Median customer balance", f"{financial_view['Balance'].median():,.0f}")
-fv4.metric("Average value proxy", f"{financial_view['FinancialValueScore'].mean():.3f}")
+fv4.metric("Average relative attribute score", f"{financial_view['FinancialValueScore'].mean():.3f}")
 
 fin_left, fin_right = st.columns(2)
 with fin_left:
@@ -897,9 +937,10 @@ show_table(balance_bands.rename(columns={
 st.caption(
     "FinancialValueScore = 0.50 × balance percentile rank + 0.30 × estimated-salary percentile rank "
     "+ 0.20 × credit-score percentile rank, calculated on the full loaded population. "
-    "The four value segments are relative quartile labels. Balance quartiles above are calculated "
-    "within the current filtered view. Source currency is unspecified; no currency symbol is implied. "
-    "These attributes are not profitability, revenue, deposits, assets under management or verified CLV."
+    "The four segments are relative sample quartiles; tied scores can yield fewer than four distinct bands. "
+    "The score is sample-dependent and can change when the reference population changes. Balance quartiles "
+    "above are calculated within the current filtered view. Source currency is unspecified. "
+    "This proxy is not profitability, revenue, deposits, assets under management or verified CLV."
 )
 
 # Relationship Portfolio Pulse: four mutually exclusive service cohorts.
@@ -1284,7 +1325,7 @@ for heading, detail in priority_steps:
     st.write(detail)
 
 st.warning(
-    "Decision guardrail: cohort churn rates describe this 2025 dataset; they do not explain individual behaviour "
+    f"Decision guardrail: cohort churn rates describe this {reporting_period_label} dataset; they do not explain individual behaviour "
     "or establish causation. Do not use these exploratory segments alone for pricing, credit eligibility, "
     "service restriction or other adverse customer decisions."
 )
@@ -1313,27 +1354,27 @@ with module_tabs[1]:
               f"{project_kpis['product_depth_index']:.3f}" if np.isfinite(project_kpis["product_depth_index"]) else "N/A")
     st.caption("This is a recorded product-count / ownership-depth comparison, not actual product utilization. The source has no product identities, transactions, spend, usage frequency or last-used dates; HasCrCard is ownership only. Product Depth Index compares mean recorded product counts for retained versus exited customers.")
 with module_tabs[2]:
-    st.markdown("**High-value disengaged customer detector**")
+    st.markdown("**Upper-quartile relative proxy-score disengagement**")
     # Keep the upper-quartile score threshold stable across dashboard filters.
     high_value = view["FinancialValueScore"].ge(df["FinancialValueScore"].quantile(.75))
     at_risk = view[high_value & view["IsActiveMember"].eq(0)]
     high_value_count = int(high_value.sum())
     disengagement = len(at_risk) / high_value_count * 100 if high_value_count else 0
     a,b,c = st.columns(3)
-    a.metric("Upper-quartile value customers", f"{high_value_count:,}")
+    a.metric("Upper-quartile proxy-score customers", f"{high_value_count:,}")
     b.metric("Inactive upper-quartile customers", f"{len(at_risk):,}")
-    c.metric("High-value disengagement", pct(disengagement))
+    c.metric("Proxy-score disengagement rate", pct(disengagement))
     st.metric("High-Balance Disengagement Rate", pct(project_kpis["high_balance_disengagement_rate_pct"]))
     st.caption(f"High-balance cut-off fixed at full-dataset Q75: {project_kpis['high_balance_threshold']:,.2f}; filtered high-balance customers: {project_kpis['high_balance_customers']:,}.")
-    st.caption("Value score is the documented exploratory weighted percentile-rank score. The detector shows aggregate counts only; no customer identifiers are displayed.")
+    st.caption("This detector selects the upper quartile of the exploratory relative attribute score—not verified profitable or high-lifetime-value customers. The score uses balance (50%), estimated salary (30%) and credit score (20%) percentile ranks. Aggregate counts only; no customer identifiers are displayed.")
 with module_tabs[3]:
     st.markdown("**Retention strength scoring panels**")
     card_impact = project_kpis["credit_card_stickiness_score_pp"]
     a,b,c = st.columns(3)
     a.metric("Average Relationship Strength Index", f"{project_kpis['relationship_strength_index_mean']:.2f}")
-    b.metric("Card ownership retention impact", f"{card_impact:+.2f} pp" if pd.notna(card_impact) else "N/A")
+    b.metric("Card-owner vs non-owner retention gap", f"{card_impact:+.2f} pp" if pd.notna(card_impact) else "N/A")
     c.metric("Average Engagement Score", f"{view['EngagementScore'].mean():.2f}")
-    st.caption("Operational definition for card stickiness: card-owner retention rate minus non-owner retention rate, in percentage points. Card ownership is not card usage. RSI uses the documented formula in this dashboard.")
+    st.caption("Descriptive difference: card-owner retention rate minus non-owner retention rate, in percentage points. This is an ownership-group association, not a causal impact or a measure of card usage. RSI uses the documented formula in this dashboard.")
 
 st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Banking Intelligence Departments</div><div class="eb-terminal-meta">16 ANALYTICAL LENSES · 5 DEPARTMENTS</div></div>',
@@ -1673,7 +1714,7 @@ with analysis_tabs[2]:
 
 
 with analysis_tabs[3]:
-    st.markdown("### Financial & Customer Value Intelligence")
+    st.markdown("### Financial Profile & Relative Attribute Score Intelligence")
     st.caption("Financial measures describe customer-level balance, estimated salary and credit score in the selected population. They are not bank revenue, profit, assets or deposits.")
 
     financial_customers = len(view)
@@ -1750,8 +1791,9 @@ with analysis_tabs[3]:
     st.caption(
         "FinancialValueScore = 50% balance percentile rank + 30% estimated-salary percentile rank "
         "+ 20% credit-score percentile rank. Scores and quartile labels are calculated on the full "
-        "loaded population, then filtered for this view. This is a relative exploratory proxy, "
-        "not customer lifetime value, contribution margin, profitability or an official bank tier. "
+        "loaded population, then filtered for this view. The score is sample-relative and may change "
+        "when the reference population changes; tied scores can produce fewer than four distinct segments. "
+        "This exploratory proxy is not customer lifetime value, contribution margin, profitability or an official bank tier. "
         "The source contains no account transactions, interest income, fees, servicing costs or product-level revenue."
     )
 
@@ -1763,7 +1805,7 @@ with analysis_tabs[3]:
 
     section(10,"Premium Intelligence","Examine higher customer-value segments and their observed churn.","Balance, EstimatedSalary, CreditScore, FinancialValueScore, CustomerValueSegment, Exited.","Calculate documented weighted percentile-rank score and equal-frequency quartiles on the currently loaded population.","FinancialValueScore = 0.50×rankpct(Balance) + 0.30×rankpct(EstimatedSalary) + 0.20×rankpct(CreditScore); qcut into four segments.",view,"CustomerValueSegment","The segment is a relative exploratory score, not verified profitability, customer lifetime value or an official bank tier.")
 
-    section(11,"Customer Value","Compare the financial-value score and customer-value segment distribution.","FinancialValueScore, CustomerValueSegment, Balance, EstimatedSalary, CreditScore, Exited.","Use the documented rank-based composite score and quartiles calculated once on the full loaded dataset; the global Geography filter then selects the relevant country slice without recalculating customer scores.","Financial value score = weighted average of percentile ranks (50% balance, 30% salary, 20% credit score).",view,"CustomerValueSegment","A higher score means a higher relative position on the selected customer attributes, not higher contribution margin or revenue.")
+    section(11,"Relative Customer Attribute Score","Compare the financial-value score and customer-value segment distribution.","FinancialValueScore, CustomerValueSegment, Balance, EstimatedSalary, CreditScore, Exited.","Use the documented rank-based composite score and quartiles calculated once on the full loaded dataset; the global Geography filter then selects the relevant country slice without recalculating customer scores.","Financial value score = weighted average of percentile ranks (50% balance, 30% salary, 20% credit score).",view,"CustomerValueSegment","A higher score means a higher relative position on the selected customer attributes, not higher contribution margin or revenue.")
 
 
 with analysis_tabs[4]:
@@ -1823,7 +1865,7 @@ with analysis_tabs[4]:
     )
 
     explainability = pd.DataFrame([
-        {"Signal": "Inactive", "Transparent rule": "IsActiveMember = 0", "What it indicates": "No active-member flag in the 2025 snapshot."},
+        {"Signal": "Inactive", "Transparent rule": "IsActiveMember = 0", "What it indicates": f"No active-member flag in the {reporting_period_label} snapshot."},
         {"Signal": "High-balance inactive", "Transparent rule": "HighBalance = True AND IsActiveMember = 0", "What it indicates": "Upper-quartile balance cohort with inactive status."},
         {"Signal": "Single product", "Transparent rule": "NumOfProducts = 1", "What it indicates": "One recorded product in the source snapshot."},
         {"Signal": "Three or more products", "Transparent rule": "NumOfProducts >= 3", "What it indicates": "Three or more recorded products; review service suitability, not assumed risk."},

@@ -1,14 +1,14 @@
 {
   "rows": 10000,
   "overall_churn_pct": 20.37,
-  "multiple_testing": "Benjamini-Hochberg FDR across all one-vs-rest subgroup tests",
+  "multiple_testing": "Benjamini-Hochberg FDR across all one-vs-rest subgroup tests (19 comparisons)",
   "interpretation_note": "Associations are unadjusted for confounding; they do not establish causation.",
   "tests": {
     "IsActiveMember": {
-      "chi_square": 242.98534164287963,
+      "chi_square": 243.76039250232142,
       "df": 1,
-      "p_value": 8.785858269303703e-55,
-      "cramers_v": 0.15587987094005423,
+      "p_value": 5.9538525403640855e-55,
+      "cramers_v": 0.1561282781889051,
       "groups": [
         {
           "group": "Inactive",
@@ -27,7 +27,8 @@
           "newcombe_95ci_vs_rest_pp": [
             11.009039,
             14.151321
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "Active",
@@ -46,9 +47,12 @@
           "newcombe_95ci_vs_rest_pp": [
             -14.151321,
             -11.009039
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         }
-      ]
+      ],
+      "minimum_expected_cell_count": 987.7413,
+      "sparse_expected_cells_warning": false
     },
     "Geography": {
       "chi_square": 301.25533682434536,
@@ -73,7 +77,8 @@
             -6.881426
           ],
           "one_vs_rest_p": 9.058186266203422e-26,
-          "fdr_bh_p": 1.323888761983577e-25
+          "fdr_bh_p": 1.323888761983577e-25,
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "Germany",
@@ -92,7 +97,8 @@
             18.147268
           ],
           "one_vs_rest_p": 2.0145312044185064e-67,
-          "fdr_bh_p": 6.379348813991937e-67
+          "fdr_bh_p": 6.379348813991937e-67,
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "Spain",
@@ -111,15 +117,18 @@
             -3.140186
           ],
           "one_vs_rest_p": 1.3891590728565115e-7,
-          "fdr_bh_p": 1.7596014922849146e-7
+          "fdr_bh_p": 1.7596014922849146e-7,
+          "one_vs_rest_test_method": "two-proportion z-test"
         }
-      ]
+      ],
+      "minimum_expected_cell_count": 504.5649,
+      "sparse_expected_cells_warning": false
     },
     "Gender": {
-      "chi_square": 112.91857062096116,
+      "chi_square": 113.44910030392086,
       "df": 1,
-      "p_value": 2.2482100097131755e-26,
-      "cramers_v": 0.10626315006669113,
+      "p_value": 1.7204149874840846e-26,
+      "cramers_v": 0.10651248767347464,
       "groups": [
         {
           "group": "Female",
@@ -138,7 +147,8 @@
             10.216514
           ],
           "one_vs_rest_p": 1.7204149874841348e-26,
-          "fdr_bh_p": 2.7239903968498804e-26
+          "fdr_bh_p": 2.7239903968498804e-26,
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "Male",
@@ -157,9 +167,12 @@
             -7.018865
           ],
           "one_vs_rest_p": 1.7204149874841348e-26,
-          "fdr_bh_p": 2.7239903968498804e-26
+          "fdr_bh_p": 2.7239903968498804e-26,
+          "one_vs_rest_test_method": "two-proportion z-test"
         }
-      ]
+      ],
+      "minimum_expected_cell_count": 925.4091,
+      "sparse_expected_cells_warning": false
     },
     "NumOfProducts": {
       "chi_square": 1503.6293615070408,
@@ -184,7 +197,8 @@
           "wilson_95ci_pct": [
             26.501237,
             28.961211
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "2",
@@ -203,7 +217,8 @@
           "wilson_95ci_pct": [
             6.850889,
             8.383452
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "3",
@@ -222,7 +237,8 @@
           "wilson_95ci_pct": [
             77.704849,
             86.777459
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "4",
@@ -241,9 +257,12 @@
           "wilson_95ci_pct": [
             93.982815,
             100
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         }
-      ]
+      ],
+      "minimum_expected_cell_count": 12.222,
+      "sparse_expected_cells_warning": false
     },
     "AgeBand": {
       "chi_square": 1374.8138143671226,
@@ -268,7 +287,8 @@
           "wilson_95ci_pct": [
             5.691597,
             9.896399
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "26-35",
@@ -287,7 +307,8 @@
           "wilson_95ci_pct": [
             7.624054,
             9.461917
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "36-45",
@@ -306,7 +327,8 @@
           "wilson_95ci_pct": [
             18.377984,
             20.924256
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "46-55",
@@ -325,7 +347,8 @@
           "wilson_95ci_pct": [
             47.86799,
             53.272832
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "56-65",
@@ -344,7 +367,8 @@
           "wilson_95ci_pct": [
             44.117416,
             52.548272
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "66+",
@@ -363,15 +387,18 @@
           "wilson_95ci_pct": [
             9.689275,
             17.879817
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         }
-      ]
+      ],
+      "minimum_expected_cell_count": 53.7768,
+      "sparse_expected_cells_warning": false
     },
     "HasCrCard": {
-      "chi_square": 0.47133779904440803,
+      "chi_square": 0.5094769780392745,
       "df": 1,
-      "p_value": 0.49237236141554686,
-      "cramers_v": 0.006865404569611379,
+      "p_value": 0.475365355970654,
+      "cramers_v": 0.007137765603039053,
       "groups": [
         {
           "group": "No card",
@@ -390,7 +417,8 @@
           "wilson_95ci_pct": [
             19.38715,
             22.31877
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         },
         {
           "group": "Has card",
@@ -409,9 +437,12 @@
           "wilson_95ci_pct": [
             19.264015,
             21.13697
-          ]
+          ],
+          "one_vs_rest_test_method": "two-proportion z-test"
         }
-      ]
+      ],
+      "minimum_expected_cell_count": 599.8965,
+      "sparse_expected_cells_warning": false
     },
     "activity_inactive_vs_active": {
       "difference_pp": 12.581823,
@@ -423,5 +454,6 @@
       "inactive_customers": 4849,
       "active_customers": 5151
     }
-  }
+  },
+  "analysis_method_note": "Overall association tests use uncorrected Pearson chi-square. One-vs-rest comparisons use Fisher exact when any expected 2x2 cell is below five; otherwise two-proportion z-tests."
 }
