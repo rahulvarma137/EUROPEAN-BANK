@@ -19,6 +19,8 @@ OPTIONAL_ID_COLUMNS = ("CustomerId", "Customer ID", "ClientId", "Client ID", "Su
 def read_client_upload(uploaded_file) -> pd.DataFrame:
     """Read one CSV or Excel upload without changing the original columns."""
     suffix = Path(uploaded_file.name).suffix.lower()
+    if hasattr(uploaded_file, "seek"):
+        uploaded_file.seek(0)
     if suffix == ".csv":
         return pd.read_csv(uploaded_file)
     if suffix in {".xlsx", ".xls"}:
