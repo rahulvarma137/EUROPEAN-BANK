@@ -107,3 +107,10 @@ def test_client_upload_runs_through_shared_portfolio_feature_pipeline():
     assert prepared["RSI"].notna().all()
     assert prepared["EngagementScore"].notna().all()
     assert balance_threshold == pytest.approx(analytical["Balance"].quantile(0.75))
+
+
+def test_client_upload_rejects_fractional_reporting_year():
+    source = client_rows()
+    source.loc[0, "Year"] = 2025.5
+    with pytest.raises(ValueError, match="whole-number reporting years"):
+        prepare_client_source(source)
