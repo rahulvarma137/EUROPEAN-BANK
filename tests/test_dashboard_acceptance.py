@@ -66,6 +66,10 @@ def test_dataset_quality_gate_and_privacy_language_exist():
     client_data = CLIENT_DATA.read_text(encoding="utf-8").lower()
     assert "repeated customer ids" in client_data
 
+    # Do not reject separate customers merely because their analytical fields match.
+    assert "Customer ID uniqueness validated when supplied" in text
+    assert "data.duplicated()" not in text
+
 
 def test_filter_stable_population_thresholds_are_used():
     text = source()
