@@ -19,18 +19,19 @@ apply_theme()
 # One session-scoped source powers the complete Portfolio dashboard.
 with st.expander("Client Data Upload · switch the dashboard to your own dataset", expanded=False):
     st.caption("Upload a customer-level CSV/Excel file using the dashboard's analytical fields. The 2025 public cohort remains the default demo when no client file is uploaded.")
+    clear_client = st.button("Return to 2025 demo dataset", key="eb_clear_client_dataset")
+    if clear_client:
+        st.session_state["eb_client_dataset_upload"] = None
+        st.session_state.pop("eb_client_analytics_data", None)
+        st.session_state.pop("eb_client_raw_data", None)
+        st.session_state.pop("eb_client_reporting_period", None)
+        st.rerun()
     client_file = st.file_uploader(
         "Client dataset (CSV, XLSX or XLS)",
         type=["csv", "xlsx", "xls"],
         key="eb_client_dataset_upload",
         help="Required fields: Year (or reporting date), CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary and Exited.",
     )
-    clear_client = st.button("Return to 2025 demo dataset", key="eb_clear_client_dataset")
-    if clear_client:
-        st.session_state.pop("eb_client_analytics_data", None)
-        st.session_state.pop("eb_client_raw_data", None)
-        st.session_state.pop("eb_client_reporting_period", None)
-        st.rerun()
     if client_file is not None:
         try:
             raw_client = read_client_upload(client_file)
