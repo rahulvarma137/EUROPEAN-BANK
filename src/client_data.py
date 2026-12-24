@@ -65,6 +65,13 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
             raise ValueError("Year must contain whole-number reporting years.")
         frame["Year"] = years.astype(int)
 
+    # If both a Year field and a full reporting date are supplied, they must
+    # describe the same calendar year. Month-only fields are combined below.
+    if year_col is not None and period_col is not None and str(period_col).strip().lower() != "month":
+        period_dates = pd.to_datetime(frame[period_col], errors="coerce")
+        if period_dates.notna().all() and not period_dates.dt.year.eq(frame["Year"]).all():
+            raise ValueError("Year values do not match the calendar year in the reporting date column.")
+
     missing = [column for column in ANALYTICAL_COLUMNS if column not in frame.columns]
     if missing:
         raise ValueError("Required analytical columns are missing: " + ", ".join(missing))
@@ -82,6 +89,13 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
                 "Repeated customer IDs were found. The Portfolio dashboard expects one row per customer for one reporting snapshot. "
                 "Use the Multi-Year Analytics page for multiple customer-period records."
             )
+
+    # Geography and Gender are required grouping dimensions. Normalize whitespace
+    # and reject empty labels so blank categories cannot silently distort cohorts.
+    for category in ("Geography", "Gender"):
+        frame[category] = frame[category].astype("string").str.strip()
+        if frame[category].isna().any() or frame[category].eq("").any():
+            raise ValueError(f"{category} contains blank category values.")
 
     # Standardize column order and discard identifiers from aggregate analytics.
     analytical = frame[ANALYTICAL_COLUMNS].copy()
