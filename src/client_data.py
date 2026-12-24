@@ -72,14 +72,14 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
         parsed = pd.to_datetime(raw_period, errors="coerce")
         # A separate Month field is common in monthly banking exports; combine it
         # with Year rather than interpreting month numbers as Unix timestamps.
-        if str(period_col).strip().lower() == "month" and parsed.isna().any():
+        if str(period_col).strip().lower() == "month":
             month_num = pd.to_numeric(raw_period, errors="coerce")
-            if month_num.between(1, 12).all():
+            if month_num.notna().all() and month_num.between(1, 12).all():
                 parsed = pd.to_datetime(
                     frame["Year"].astype(str) + "-" + month_num.astype(int).astype(str) + "-01",
                     errors="coerce",
                 )
-            else:
+            elif parsed.isna().any():
                 month_dates = pd.to_datetime(raw_period.astype(str), format="%B", errors="coerce")
                 if month_dates.isna().any():
                     month_dates = pd.to_datetime(raw_period.astype(str), format="%b", errors="coerce")
