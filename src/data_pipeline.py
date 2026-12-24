@@ -40,6 +40,8 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
     years = pd.to_numeric(df["Year"], errors="coerce")
     if years.isna().any() or not years.between(1900, 2200).all():
         raise ValueError("Year must contain valid years between 1900 and 2200.")
+    if not years.eq(np.floor(years)).all():
+        raise ValueError("Year must contain whole-number reporting years.")
     df["Year"] = years.astype(int)
 
     for column in NUMERIC:
@@ -50,8 +52,6 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
 
     # Reject implausible or structurally invalid banking attributes before
     # feature engineering; these checks protect downstream bins and ratios.
-    if not df["Year"].eq(np.floor(df["Year"])).all():
-        raise ValueError("Year must contain whole-number reporting years.")
     if not df["Age"].between(18, 120).all():
         raise ValueError("Age must be between 18 and 120.")
     if not df["CreditScore"].between(0, 1000).all():
