@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import chi2, chi2_contingency, norm
+from scipy.stats import chi2, chi2_contingency, fisher_exact, norm
 from statsmodels.stats.proportion import proportion_confint
 
 
@@ -32,6 +32,10 @@ def newcombe_difference_ci(x1: int, n1: int, x2: int, n2: int, alpha: float = 0.
     """Newcombe hybrid-score CI for the difference of two independent proportions."""
     if min(n1, n2) <= 0:
         raise ValueError("Both groups must contain at least one observation")
+    if not (0 <= x1 <= n1 and 0 <= x2 <= n2):
+        raise ValueError("Success counts must be between zero and their group sizes")
+    if not (0 < alpha < 1):
+        raise ValueError("alpha must be between zero and one")
     p1, p2 = x1 / n1, x2 / n2
     l1, u1 = proportion_confint(x1, n1, alpha=alpha, method="wilson")
     l2, u2 = proportion_confint(x2, n2, alpha=alpha, method="wilson")
@@ -51,8 +55,13 @@ def analyse(df: pd.DataFrame) -> dict:
         raise ValueError(f"Missing columns: {missing}")
     if df[required].isna().any().any():
         raise ValueError("Analysis columns contain missing values")
-    if not set(df["Exited"].unique()).issubset({0, 1}):
-        raise ValueError("Exited must be binary 0/1")
+    for col in ["Exited", "IsActiveMember", "HasCrCard"]:
+        if not set(df[col].unique()).issubset({0, 1}):
+            raise ValueError(f"{col} must be binary 0/1")
+    if not pd.api.types.is_numeric_dtype(df["Age"]):
+        raise ValueError("Age must be numeric")
+    if not pd.api.types.is_numeric_dtype(df["NumOfProducts"]):
+        raise ValueError("NumOfProducts must be numeric")
     if len(df) < 2:
         raise ValueError("At least two observations are required")
 
@@ -73,9 +82,11 @@ def analyse(df: pd.DataFrame) -> dict:
         tab = pd.crosstab(data[col], data["Exited"])
         if tab.shape[0] < 2 or tab.shape[1] < 2:
             raise ValueError(f"{col} must contain at least two groups and both outcome classes")
-        stat, p_value, dof, _ = chi2_contingency(tab)
+        # Use the uncorrected Pearson statistic consistently for both p-value and V.
+        stat, p_value, dof, expected = chi2_contingency(tab, correction=False)
         n = int(tab.to_numpy().sum())
         cramers_v = float(np.sqrt(stat / (n * min(tab.shape[0] - 1, tab.shape[1] - 1))))
+        min_expected = float(np.min(expected))
         groups = []
         for level, row in tab.iterrows():
             churned = int(row.get(1, 0))
@@ -85,10 +96,22 @@ def analyse(df: pd.DataFrame) -> dict:
             rate = churned / total
             lo, hi = proportion_confint(churned, total, method="wilson")
             other_rate = other_churned / other_total
-            pooled = (churned + other_churned) / (total + other_total)
-            se = np.sqrt(pooled * (1 - pooled) * (1 / total + 1 / other_total))
-            z = (rate - other_rate) / se if se else 0.0
-            p_one = float(2 * norm.sf(abs(z)))
+            observed_2x2 = np.array([
+                [churned, total - churned],
+                [other_churned, other_total - other_churned],
+            ], dtype=int)
+            expected_2x2 = observed_2x2.sum(axis=1, keepdims=True) @ (
+                observed_2x2.sum(axis=0, keepdims=True) / observed_2x2.sum()
+            )
+            if np.min(expected_2x2) < 5:
+                p_one = float(fisher_exact(observed_2x2, alternative="two-sided").pvalue)
+                one_vs_rest_method = "Fisher exact"
+            else:
+                pooled = (churned + other_churned) / (total + other_total)
+                se = np.sqrt(pooled * (1 - pooled) * (1 / total + 1 / other_total))
+                z = (rate - other_rate) / se if se else 0.0
+                p_one = float(2 * norm.sf(abs(z)))
+                one_vs_rest_method = "two-proportion z-test"
             groups.append({
                 "group": str(level),
                 "customers": total,
@@ -101,6 +124,7 @@ def analyse(df: pd.DataFrame) -> dict:
                     churned, total, other_churned, other_total
                 ),
                 "one_vs_rest_p": p_one,
+                "one_vs_rest_test_method": one_vs_rest_method,
             })
             raw_p.append(p_one)
         results[col] = {
@@ -108,6 +132,8 @@ def analyse(df: pd.DataFrame) -> dict:
             "df": int(dof),
             "p_value": float(chi2.sf(stat, dof)),
             "cramers_v": cramers_v,
+            "minimum_expected_cell_count": min_expected,
+            "sparse_expected_cells_warning": bool(min_expected < 5),
             "groups": groups,
         }
 
