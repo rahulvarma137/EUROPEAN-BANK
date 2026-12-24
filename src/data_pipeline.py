@@ -22,7 +22,7 @@ NUMERIC = [
 
 
 def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
-    """Validate the public 12-column de-identified source and derive documented features."""
+    """Validate a 12-column de-identified customer cohort and derive documented features."""
     missing = [column for column in REQUIRED if column not in source.columns]
     if missing:
         raise ValueError("Required source columns are missing: " + ", ".join(missing))
@@ -36,8 +36,10 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
         raise ValueError("Source contains missing values; resolve them before analysis.")
     if df.duplicated().any():
         raise ValueError("Source contains duplicate rows; resolve them before analysis.")
-    if set(df["Year"].unique()) != {2025}:
-        raise ValueError("This dashboard expects the 2025 source cohort only.")
+    years = pd.to_numeric(df["Year"], errors="coerce")
+    if years.isna().any() or not years.between(1900, 2200).all():
+        raise ValueError("Year must contain valid years between 1900 and 2200.")
+    df["Year"] = years.astype(int)
 
     for column in NUMERIC:
         converted = pd.to_numeric(df[column], errors="coerce")
