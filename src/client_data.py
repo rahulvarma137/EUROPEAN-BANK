@@ -68,7 +68,26 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
     # Standardize column order and discard identifiers from aggregate analytics.
     analytical = frame[ANALYTICAL_COLUMNS].copy()
     if period_col is not None:
-        parsed = pd.to_datetime(frame[period_col], errors="coerce")
+        raw_period = frame[period_col]
+        parsed = pd.to_datetime(raw_period, errors="coerce")
+        # A separate Month field is common in monthly banking exports; combine it
+        # with Year rather than interpreting month numbers as Unix timestamps.
+        if str(period_col).strip().lower() == "month" and parsed.isna().any():
+            month_num = pd.to_numeric(raw_period, errors="coerce")
+            if month_num.between(1, 12).all():
+                parsed = pd.to_datetime(
+                    frame["Year"].astype(str) + "-" + month_num.astype(int).astype(str) + "-01",
+                    errors="coerce",
+                )
+            else:
+                month_dates = pd.to_datetime(raw_period.astype(str), format="%B", errors="coerce")
+                if month_dates.isna().any():
+                    month_dates = pd.to_datetime(raw_period.astype(str), format="%b", errors="coerce")
+                if month_dates.notna().all():
+                    parsed = pd.to_datetime(
+                        frame["Year"].astype(str) + "-" + month_dates.dt.month.astype(str) + "-01",
+                        errors="coerce",
+                    )
         if parsed.notna().all():
             period_min, period_max = parsed.min(), parsed.max()
             if period_min.to_period("M") == period_max.to_period("M"):
@@ -76,7 +95,7 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
             else:
                 label = f"{period_min.strftime('%b %Y')} – {period_max.strftime('%b %Y')}"
         else:
-            values = frame[period_col].dropna().astype(str).unique().tolist()
+            values = raw_period.dropna().astype(str).unique().tolist()
             label = ", ".join(values[:3]) + ("…" if len(values) > 3 else "")
     else:
         years = sorted(analytical["Year"].unique().tolist())
