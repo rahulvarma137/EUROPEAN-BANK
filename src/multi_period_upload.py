@@ -18,6 +18,11 @@ def analyse_uploaded_periods(
     Churn rates are calculated only when an explicit binary exit/status field is mapped.
     No customer-level rows or identifiers are returned.
     """
+    if start_year > end_year:
+        raise ValueError("start_year must be less than or equal to end_year")
+    mapped = [customer_id, reporting_period] + ([exited] if exited else [])
+    if len(set(mapped)) != len(mapped):
+        raise ValueError("Customer key, reporting period and exit status must map to different columns")
     required = [customer_id, reporting_period]
     if exited:
         required.append(exited)
@@ -115,3 +120,31 @@ def analyse_uploaded_periods(
         "excluded_out_of_range_rows": int(len(data) - len(frame)),
     }
     return periods, transitions, summary
+
+
+
+def build_annual_period_summary(periods: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate period churn with customer-count weighting, not an unweighted mean."""
+    required = {"Year", "Customers observed", "Observed exits"}
+    missing = sorted(required - set(periods.columns))
+    if missing:
+        raise ValueError("Annual churn summary requires columns: " + ", ".join(missing))
+    frame = periods.copy()
+    frame["Customers observed"] = pd.to_numeric(frame["Customers observed"], errors="coerce")
+    frame["Observed exits"] = pd.to_numeric(frame["Observed exits"], errors="coerce")
+    if frame[["Year", "Customers observed", "Observed exits"]].isna().any().any():
+        raise ValueError("Annual summary fields must not contain missing or non-numeric values")
+    if (frame["Customers observed"] <= 0).any():
+        raise ValueError("Each reporting period must contain at least one customer")
+    if ((frame["Observed exits"] < 0) | (frame["Observed exits"] > frame["Customers observed"])).any():
+        raise ValueError("Observed exits must be between zero and customers observed")
+    annual = frame.groupby("Year", as_index=False).agg(
+        **{
+            "Customer-period observations": ("Customers observed", "sum"),
+            "Observed exits": ("Observed exits", "sum"),
+            "Reporting periods": ("Year", "size"),
+        }
+    )
+    annual["Observed churn (%)"] = (annual["Observed exits"] / annual["Customer-period observations"] * 100).round(4)
+    annual["Observed retention (%)"] = (100 - annual["Observed churn (%)"]).round(4)
+    return annual
