@@ -104,11 +104,18 @@ if current_report:
         )
 
 if st.session_state.get("eb_client_analytics_data") is not None and current_report:
-    report_fingerprint_source = "|".join(
-        str(name) + ":" + frame.to_json(orient="split", date_format="iso")
-        for name, frame in current_report.items()
-        if isinstance(frame, pd.DataFrame)
-    )
+    # Include every user-visible PDF input in the fingerprint. A changed reporting
+    # period or client label must invalidate a previously generated download even
+    # when the underlying aggregate tables happen to be identical.
+    report_fingerprint_source = "|".join([
+        f"period:{report_period}",
+        f"client:{st.session_state.get('client_executive_pdf_name', 'Client')}",
+        *(
+            str(name) + ":" + frame.to_json(orient="split", date_format="iso")
+            for name, frame in current_report.items()
+            if isinstance(frame, pd.DataFrame)
+        ),
+    ])
     active_report_fingerprint = hashlib.sha256(report_fingerprint_source.encode("utf-8")).hexdigest()
     st.markdown("### Executive PDF report")
     st.caption("Generate a client-specific, aggregate-only PDF using the active dashboard reporting period and current filtered portfolio tables.")
