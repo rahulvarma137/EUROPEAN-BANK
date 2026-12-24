@@ -100,4 +100,7 @@ def test_client_report_page_offers_aggregate_downloads():
     report_page = (ROOT / "pages" / "02_Project_Reports.py").read_text(encoding="utf-8")
     assert "Download client report · Excel" in report_page
     assert "Download client report tables · ZIP" in report_page
-    assert "Aggregate-only; no customer identifiers" in report_page
+    assert "build_aggregate_excel_export(current_report, report_period)" in report_page
+    assert "build_aggregate_csv_zip_export(current_report)" in report_page
+    export_module = (ROOT / "src" / "client_pdf_report.py").read_text(encoding="utf-8")
+    assert "Aggregate-only; no customer identifiers" in export_module
