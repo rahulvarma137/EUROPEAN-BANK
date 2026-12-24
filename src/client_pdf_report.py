@@ -50,9 +50,13 @@ def validate_aggregate_report_tables(report_tables):
         "mobile", "accountnumber", "address", "dateofbirth", "dob",
         "passport", "nationalid", "taxid",
     }
+    if not isinstance(report_tables, dict) or not report_tables:
+        raise ValueError("Report tables must be a non-empty dictionary of aggregate DataFrames.")
     for table_name, frame in report_tables.items():
         if not isinstance(frame, pd.DataFrame):
-            continue
+            raise ValueError(
+                f"Report table '{table_name}' is not a DataFrame; only validated aggregate tables can be exported."
+            )
         # Collapse spaces, underscores, hyphens and punctuation so common header
         # variants (e.g. "Customer ID", "customer_id", "Customer-ID") all match.
         normalized = [
@@ -107,8 +111,18 @@ def _normalise_col(frame, candidates):
 
 def _wilson_interval(successes, total, z=1.959963984540054):
     """95% Wilson interval for a binomial proportion; returns percentage points."""
-    if total <= 0 or successes < 0 or successes > total:
+    try:
+        total = float(total)
+        successes = float(successes)
+        z = float(z)
+    except (TypeError, ValueError):
         return None
+    if (not all(math.isfinite(value) for value in (total, successes, z))
+            or total <= 0 or successes < 0 or successes > total
+            or not total.is_integer() or not successes.is_integer() or z <= 0):
+        return None
+    total = int(total)
+    successes = int(successes)
     p = successes / total
     denom = 1 + z * z / total
     centre = (p + z * z / (2 * total)) / denom
@@ -126,9 +140,13 @@ def _cohort_rows(tables):
         if not isinstance(frame, pd.DataFrame) or frame.empty:
             continue
         churn = _normalise_col(frame, ("ChurnRate", "Churn Rate"))
-        label = next((c for c in frame.columns if c != churn and
-                      str(c).lower().replace("_", "").replace(" ", "") not in
-                      {"exited", "retained", "retentionrate"}), None)
+        metric_columns = {
+            "customers", "customercount", "count", "exited", "exitedcustomers",
+            "churnedcustomers", "retained", "retentionrate", "churnrate",
+            "avgcustomers", "totalcustomers",
+        }
+        label = next((c for c in frame.columns if
+                      re.sub(r"[^a-z0-9]", "", str(c).strip().lower()) not in metric_columns), None)
         customers = _normalise_col(frame, ("Customers", "CustomerCount", "Count"))
         exited = _normalise_col(frame, ("Exited", "ExitedCustomers", "ChurnedCustomers"))
         if churn is None or label is None:
@@ -136,10 +154,16 @@ def _cohort_rows(tables):
         for _, row in frame.iterrows():
             try:
                 rate = float(str(row[churn]).replace("%", "").replace(",", "").strip())
-                if not math.isfinite(rate):
+                if not math.isfinite(rate) or not 0 <= rate <= 100:
                     continue
                 n = None if customers is None else float(str(row[customers]).replace(",", ""))
                 e = None if exited is None else float(str(row[exited]).replace(",", ""))
+                if n is not None and (not math.isfinite(n) or n < 0 or not n.is_integer()):
+                    n = None
+                if e is not None and (not math.isfinite(e) or e < 0 or not e.is_integer()):
+                    e = None
+                if n is not None and e is not None and e > n:
+                    e = None
                 output.append({
                     "source": name, "segment": _plain(row[label]), "rate": rate,
                     "customers": n, "exited": e,
