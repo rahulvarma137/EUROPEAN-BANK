@@ -67,6 +67,20 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
     if missing:
         raise ValueError("Required analytical columns are missing: " + ", ".join(missing))
 
+    # The main Portfolio view is a single-period customer snapshot. Repeated
+    # customer IDs indicate multiple period rows; route those files to Multi-Year
+    # Analytics so the Portfolio does not silently count one person more than once.
+    customer_id_col = _find_column(frame.columns, OPTIONAL_ID_COLUMNS[:4])
+    if customer_id_col is not None:
+        customer_ids = frame[customer_id_col].astype("string").str.strip()
+        if customer_ids.isna().any() or customer_ids.eq("").any():
+            raise ValueError(f"{customer_id_col} contains blank customer identifiers.")
+        if customer_ids.duplicated().any():
+            raise ValueError(
+                "Repeated customer IDs were found. The Portfolio dashboard expects one row per customer for one reporting snapshot. "
+                "Use the Multi-Year Analytics page for multiple customer-period records."
+            )
+
     # Standardize column order and discard identifiers from aggregate analytics.
     analytical = frame[ANALYTICAL_COLUMNS].copy()
     if period_col is not None:
