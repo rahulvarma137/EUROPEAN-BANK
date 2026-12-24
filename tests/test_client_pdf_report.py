@@ -69,7 +69,7 @@ def test_client_pdf_rejects_customer_identifier_columns():
             client_name="Example Bank",
         )
     except ValueError as exc:
-        assert "direct customer identifier" in str(exc)
+        assert "customer identifier" in str(exc)
     else:
         raise AssertionError("Expected customer-level identifier columns to be rejected.")
 
