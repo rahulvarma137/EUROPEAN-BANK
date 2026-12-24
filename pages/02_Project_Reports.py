@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
+import hashlib
 
 import pandas as pd
 import streamlit as st
@@ -103,6 +104,12 @@ if current_report:
         )
 
 if st.session_state.get("eb_client_analytics_data") is not None and current_report:
+    report_fingerprint_source = "|".join(
+        str(name) + ":" + frame.to_json(orient="split", date_format="iso")
+        for name, frame in current_report.items()
+        if isinstance(frame, pd.DataFrame)
+    )
+    active_report_fingerprint = hashlib.sha256(report_fingerprint_source.encode("utf-8")).hexdigest()
     st.markdown("### Executive PDF report")
     st.caption("Generate a client-specific, aggregate-only PDF using the active dashboard reporting period and current filtered portfolio tables.")
     client_report_name = st.text_input(
@@ -120,10 +127,12 @@ if st.session_state.get("eb_client_analytics_data") is not None and current_repo
             )
             st.session_state["eb_client_executive_pdf_bytes"] = pdf_bytes
             st.session_state["eb_client_executive_pdf_period"] = report_period
+            st.session_state["eb_client_executive_pdf_fingerprint"] = active_report_fingerprint
             st.success("Client executive PDF generated successfully.")
         except Exception as exc:
             st.error(f"PDF generation failed: {exc}")
-    if st.session_state.get("eb_client_executive_pdf_bytes") is not None:
+    if (st.session_state.get("eb_client_executive_pdf_bytes") is not None
+            and st.session_state.get("eb_client_executive_pdf_fingerprint") == active_report_fingerprint):
         pdf_period = st.session_state.get("eb_client_executive_pdf_period", report_period)
         st.download_button(
             "Download client executive report · PDF",
