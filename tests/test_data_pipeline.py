@@ -114,3 +114,23 @@ def test_financial_value_score_handles_tied_attribute_values(source_data):
     result, _ = prepare(source_data)
     assert result["FinancialValueScore"].notna().all()
     assert result["FinancialValueScore"].between(0, 1).all()
+
+
+@pytest.mark.parametrize(
+    ("column", "bad_value", "message"),
+    [
+        ("Age", 17, "Age must be between 18 and 120"),
+        ("Age", 121, "Age must be between 18 and 120"),
+        ("CreditScore", 1001, "CreditScore must be between 0 and 1000"),
+        ("Tenure", -1, "Tenure cannot be negative"),
+        ("Balance", -0.01, "Balance cannot be negative"),
+        ("EstimatedSalary", -1, "EstimatedSalary cannot be negative"),
+        ("NumOfProducts", 0, "NumOfProducts must be a positive whole number"),
+        ("NumOfProducts", 1.5, "NumOfProducts must be a positive whole number"),
+        ("Year", 2025.5, "Year must contain whole-number reporting years"),
+    ],
+)
+def test_prepare_rejects_invalid_banking_attribute_ranges(source_data, column, bad_value, message):
+    source_data.loc[0, column] = bad_value
+    with pytest.raises(ValueError, match=message):
+        prepare(source_data)
