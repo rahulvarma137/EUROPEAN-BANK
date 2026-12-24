@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.client_pdf_report import (\n    build_client_executive_pdf, validate_aggregate_report_tables,\n    _cohort_rows, _wilson_interval,\n)
+from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, _cohort_rows, _wilson_interval
 from src.data_pipeline import prepare
 
 
