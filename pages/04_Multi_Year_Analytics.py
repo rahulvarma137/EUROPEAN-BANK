@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from src.multi_period_upload import analyse_uploaded_periods
+from src.multi_period_upload import analyse_uploaded_periods, build_annual_period_summary
 from src.theme import apply_plotly_theme, apply_theme
 
 st.set_page_config(
@@ -67,7 +67,7 @@ def read_upload(uploaded):
 
 if not files:
     st.markdown("#### Required data structure")
-    st.write("Minimum fields: a stable pseudonymous customer key and a reporting date. An explicit 0/1 exit status is optional but required for churn-rate calculations.")
+    st.write("Minimum fields: a stable pseudonymous customer key and a reporting date. An explicit 0/1 period exit event is optional but required for churn-rate calculations. Do not map a static current-status flag to every historical snapshot.")
     template = pd.DataFrame({
         "CustomerKey": ["CUST_001", "CUST_002", "CUST_001", "CUST_002"],
         "ReportingPeriod": ["2024-12-31", "2024-12-31", "2025-12-31", "2025-12-31"],
@@ -137,7 +137,8 @@ with c3:
     exit_options = ["Not available — skip churn rate"] + columns
     exit_guess = guess(["Exited", "Churn", "ExitFlag", "Churned", "IsExited"])
     exit_default = exit_options.index(exit_guess) if exit_guess in exit_options else 0
-    exit_choice = st.selectbox("Exit status (optional, 0=retained, 1=exited)", exit_options, index=exit_default)
+    exit_choice = st.selectbox("Period exit event (optional, 0=no exit, 1=exit)", exit_options, index=exit_default)
+    st.caption("Use a period-specific exit event. A current-state status copied into older snapshots does not represent historical churn.")
 
 if st.button("Validate data & generate multi-year analysis", type="primary", width="stretch"):
     try:
@@ -178,16 +179,9 @@ if "multi_year_periods" in st.session_state and st.session_state.get("multi_year
     )
 
     if "Observed churn (%)" in periods.columns:
-        yearly = periods.groupby("Year", as_index=False).agg(
-            **{
-                "Customer-period observations": ("Customers observed", "sum"),
-                "Average period churn (%)": ("Observed churn (%)", "mean"),
-                "Average period retention (%)": ("Observed retention (%)", "mean"),
-                "Reporting periods": ("Reporting period", "count"),
-            }
-        )
+        yearly = build_annual_period_summary(periods)
         fig = px.line(
-            yearly, x="Year", y=["Average period churn (%)", "Average period retention (%)"],
+            yearly, x="Year", y=["Observed churn (%)", "Observed retention (%)"],
             markers=True, title="Average observed period churn and retention by year",
             template="plotly_dark",
         )
