@@ -33,3 +33,31 @@ def test_historical_explainability_and_fairness_runs_are_labeled_as_200_tree():
 def test_research_module_does_not_require_private_customer_data():
     assert research.ROOT.joinpath("app.py").exists()
     assert research._load_json("reports/generated/phase_15_5_statistical_results.json") is not None
+
+
+def test_client_executive_pdf_generates_from_aggregate_tables():
+    import pandas as pd
+    from src.client_pdf_report import build_client_executive_pdf
+
+    tables = {
+        "Filtered KPIs": pd.DataFrame([
+            {"Metric": "Customers in view", "Value": 120, "Unit": "customers"},
+            {"Metric": "Retention rate", "Value": 82.5, "Unit": "percent"},
+            {"Metric": "Churn rate", "Value": 17.5, "Unit": "percent"},
+        ]),
+        "Country Summary": pd.DataFrame([
+            {"Geography": "France", "Customers": 60, "ChurnRate": 12.0},
+            {"Geography": "Germany", "Customers": 40, "ChurnRate": 25.0},
+        ]),
+    }
+    pdf = build_client_executive_pdf(tables, "March 2026", "Example Bank")
+    assert pdf.startswith(b"%PDF")
+    assert len(pdf) > 1500
+
+
+def test_client_executive_pdf_rejects_empty_report_pack():
+    import pytest
+    from src.client_pdf_report import build_client_executive_pdf
+
+    with pytest.raises(ValueError, match="No dashboard report tables"):
+        build_client_executive_pdf({}, "2026")
