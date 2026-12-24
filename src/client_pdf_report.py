@@ -1,14 +1,11 @@
-"""Client-specific executive PDF report generation.
-
-Builds a privacy-safe, print-ready report exclusively from the active dashboard
-aggregate tables. It never reads the demo research register or customer-level data.
-"""
+"""Client-specific, aggregate-only executive PDF report generation."""
 from __future__ import annotations
 
 from datetime import datetime
 from io import BytesIO
 import html
 import re
+import math
 
 import pandas as pd
 from reportlab.lib import colors
@@ -20,7 +17,7 @@ from reportlab.platypus import (
     BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer, Table, TableStyle,
     PageBreak, KeepTogether,
 )
-from reportlab.graphics.shapes import Drawing, String
+from reportlab.graphics.shapes import Drawing
 from reportlab.graphics.charts.barcharts import HorizontalBarChart
 
 
@@ -30,6 +27,7 @@ PALE = colors.HexColor("#FCE7F3")
 INK = colors.HexColor("#202638")
 MUTED = colors.HexColor("#647084")
 GRID = colors.HexColor("#D8DCE5")
+PAGE_WIDTH, PAGE_HEIGHT = landscape(A4)
 
 
 def _plain(value) -> str:
@@ -55,10 +53,7 @@ def _validate_aggregate_report_tables(report_tables):
     for table_name, frame in report_tables.items():
         if not isinstance(frame, pd.DataFrame):
             continue
-        unsafe = [
-            str(column).strip().lower().replace("-", "_")
-            for column in frame.columns
-        ]
+        unsafe = [str(column).strip().lower().replace("-", "_") for column in frame.columns]
         matched = [column for column in unsafe if column in forbidden]
         if matched:
             raise ValueError(
@@ -71,12 +66,14 @@ def _p(value, style):
     return Paragraph(html.escape(_plain(value)), style)
 
 
-def _format_metric(value, unit=""):
+def _fmt(value, unit=""):
     try:
-        number = float(value)
-        if unit.lower() in {"percent", "%"}:
+        number = float(str(value).replace(",", "").replace("%", "").strip())
+        if not math.isfinite(number):
+            return "—"
+        if str(unit).lower() in {"percent", "%"}:
             return f"{number:,.2f}%"
-        if unit.lower() in {"customers", "customer"}:
+        if str(unit).lower() in {"customers", "customer"}:
             return f"{number:,.0f}"
         return f"{number:,.2f}" if not number.is_integer() else f"{number:,.0f}"
     except (TypeError, ValueError):
@@ -87,58 +84,118 @@ def _metric_lookup(tables):
     frame = tables.get("Filtered KPIs")
     if not isinstance(frame, pd.DataFrame) or frame.empty:
         return []
-    rows = []
-    for _, row in frame.iterrows():
-        metric = _plain(row.get("Metric", ""))
-        value = row.get("Value", "")
-        unit = row.get("Unit", "")
-        rows.append((metric, _format_metric(value, unit), _plain(unit)))
-    return rows
+    return [
+        (_plain(row.get("Metric", "")), _fmt(row.get("Value", ""), row.get("Unit", "")),
+         _plain(row.get("Unit", "")))
+        for _, row in frame.iterrows()
+    ]
 
 
-def _churn_chart(tables, body_style):
-    """Return a chart for the first available categorical churn summary."""
-    for name in ("Country Summary", "Engagement Summary", "Product Summary",
-                 "Age Summary", "Gender Summary", "Value Summary", "Risk Summary"):
+def _normalise_col(frame, candidates):
+    lookup = {str(col).strip().lower().replace("_", "").replace(" ", ""): col for col in frame.columns}
+    for candidate in candidates:
+        key = candidate.lower().replace("_", "").replace(" ", "")
+        if key in lookup:
+            return lookup[key]
+    return None
+
+
+def _wilson_interval(successes, total, z=1.959963984540054):
+    """95% Wilson interval for a binomial proportion; returns percentage points."""
+    if total <= 0 or successes < 0 or successes > total:
+        return None
+    p = successes / total
+    denom = 1 + z * z / total
+    centre = (p + z * z / (2 * total)) / denom
+    margin = z * math.sqrt((p * (1 - p) + z * z / (4 * total)) / total) / denom
+    return max(0.0, (centre - margin) * 100), min(1.0, (centre + margin) * 100)
+
+
+def _cohort_rows(tables):
+    """Collect only grouped cohort summaries with a usable churn-rate column."""
+    output = []
+    names = ("Country Summary", "Engagement Summary", "Product Summary", "Age Summary",
+             "Gender Summary", "Value Summary", "Risk Summary")
+    for name in names:
         frame = tables.get(name)
         if not isinstance(frame, pd.DataFrame) or frame.empty:
             continue
-        churn_col = next((c for c in frame.columns if str(c).lower() in {"churnrate", "churn rate"}), None)
-        if churn_col is None:
+        churn = _normalise_col(frame, ("ChurnRate", "Churn Rate"))
+        label = next((c for c in frame.columns if c != churn and
+                      str(c).lower().replace("_", "").replace(" ", "") not in
+                      {"exited", "retained", "retentionrate"}), None)
+        customers = _normalise_col(frame, ("Customers", "CustomerCount", "Count"))
+        exited = _normalise_col(frame, ("Exited", "ExitedCustomers", "ChurnedCustomers"))
+        if churn is None or label is None:
             continue
-        label_col = next((c for c in frame.columns if c != churn_col and str(c).lower() not in {"exited", "retained", "retentionrate"}), frame.columns[0])
-        labels, values = [], []
-        for _, row in frame.head(8).iterrows():
+        for _, row in frame.iterrows():
             try:
-                raw = str(row[churn_col]).replace("%", "").replace(",", "").strip()
-                value = float(raw)
-                if value == value:
-                    labels.append(_plain(row[label_col])[:22])
-                    values.append(value)
+                rate = float(str(row[churn]).replace("%", "").replace(",", "").strip())
+                if not math.isfinite(rate):
+                    continue
+                n = None if customers is None else float(str(row[customers]).replace(",", ""))
+                e = None if exited is None else float(str(row[exited]).replace(",", ""))
+                output.append({
+                    "source": name, "segment": _plain(row[label]), "rate": rate,
+                    "customers": n, "exited": e,
+                })
             except (TypeError, ValueError):
                 continue
-        if not values:
-            continue
-        drawing = Drawing(475, max(110, 26 * len(values) + 35))
-        chart = HorizontalBarChart()
-        chart.x = 130
-        chart.y = 18
-        chart.height = max(80, 24 * len(values))
-        chart.width = 315
-        chart.data = [values]
-        chart.categoryAxis.categoryNames = labels
-        chart.categoryAxis.labels.fontName = "Helvetica"
-        chart.categoryAxis.labels.fontSize = 7
-        chart.valueAxis.labels.fontName = "Helvetica"
-        chart.valueAxis.labels.fontSize = 7
-        chart.valueAxis.valueMin = 0
-        chart.valueAxis.valueMax = max(10, max(values) * 1.15)
-        chart.valueAxis.valueStep = max(5, round(chart.valueAxis.valueMax / 4 / 5) * 5)
-        chart.bars[0].fillColor = PINK
-        chart.bars[0].strokeColor = PINK
-        drawing.add(chart)
-        return [Paragraph(f"Churn comparison - {html.escape(name)}", body_style), drawing]
-    return []
+    return output
+
+
+def _table_block(frame, styles, max_rows=12):
+    if not isinstance(frame, pd.DataFrame) or frame.empty:
+        return [_p("No aggregate records were supplied for this section.", styles["EBBody"])]
+    shown = frame.head(max_rows)
+    headers = [_p(col, styles["EBCell"]) for col in shown.columns]
+    rows = [headers]
+    for values in shown.itertuples(index=False, name=None):
+        rows.append([_p(value, styles["EBCell"]) for value in values])
+    available = PAGE_WIDTH - 30 * mm
+    weights = [max(1, min(2.4, len(str(c)) / 10)) for c in shown.columns]
+    total = sum(weights)
+    widths = [available * weight / total for weight in weights]
+    table = Table(rows, colWidths=widths, repeatRows=1, hAlign="LEFT")
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.35, GRID),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PALE, colors.white]),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    result = [table]
+    if len(frame) > max_rows:
+        result.append(_p(f"Showing {max_rows} of {len(frame):,} aggregate rows. Use the dashboard export for the complete table.", styles["EBSmall"]))
+    return result
+
+
+def _churn_chart(tables, styles):
+    cohorts = sorted(_cohort_rows(tables), key=lambda item: item["rate"], reverse=True)[:8]
+    if not cohorts:
+        return [_p("No compatible grouped churn-rate series was available for a chart.", styles["EBSmall"])]
+    labels = [f'{x["source"][:12]}: {x["segment"][:18]}' for x in cohorts]
+    values = [x["rate"] for x in cohorts]
+    drawing = Drawing(500, max(120, 24 * len(values) + 35))
+    chart = HorizontalBarChart()
+    chart.x, chart.y = 175, 18
+    chart.width, chart.height = 310, max(85, 24 * len(values))
+    chart.data = [values]
+    chart.categoryAxis.categoryNames = labels
+    chart.categoryAxis.labels.fontName = "Helvetica"
+    chart.categoryAxis.labels.fontSize = 7
+    chart.valueAxis.labels.fontName = "Helvetica"
+    chart.valueAxis.labels.fontSize = 7
+    chart.valueAxis.valueMin = 0
+    chart.valueAxis.valueMax = max(10, max(values) * 1.15)
+    chart.bars[0].fillColor = PINK
+    chart.bars[0].strokeColor = PINK
+    drawing.add(chart)
+    return [drawing]
 
 
 def build_client_executive_pdf(
@@ -147,173 +204,168 @@ def build_client_executive_pdf(
     client_name: str = "Client",
     generated_at: datetime | None = None,
 ) -> bytes:
-    """Create an executive PDF from aggregate tables for the active client view."""
+    """Create a ten-section landscape A4 report from active client aggregate tables only."""
     if not isinstance(report_tables, dict) or not report_tables:
         raise ValueError("No dashboard report tables are available. Upload data and open the Portfolio view first.")
     _validate_aggregate_report_tables(report_tables)
     safe_client = re.sub(r"[^A-Za-z0-9 &()._-]", "", str(client_name)).strip()[:80] or "Client"
     period = str(reporting_period or "Not specified")
     generated = generated_at or datetime.now()
-
+    metrics = _metric_lookup(report_tables)
+    cohorts = _cohort_rows(report_tables)
     styles = getSampleStyleSheet()
-    styles.add(ParagraphStyle(
-        name="EBTitle", parent=styles["Title"], fontName="Helvetica-Bold",
-        fontSize=25, leading=30, textColor=NAVY, alignment=TA_LEFT, spaceAfter=7,
-    ))
-    styles.add(ParagraphStyle(
-        name="EBSubtitle", parent=styles["Heading2"], fontName="Helvetica",
-        fontSize=13, leading=17, textColor=PINK, spaceAfter=8,
-    ))
-    styles.add(ParagraphStyle(
-        name="EBSection", parent=styles["Heading2"], fontName="Helvetica-Bold",
-        fontSize=14, leading=18, textColor=NAVY, spaceBefore=9, spaceAfter=7,
-    ))
-    styles.add(ParagraphStyle(
-        name="EBBody", parent=styles["BodyText"], fontName="Helvetica",
-        fontSize=8.5, leading=12, textColor=INK, spaceAfter=5,
-    ))
-    styles.add(ParagraphStyle(
-        name="EBCell", parent=styles["BodyText"], fontName="Helvetica",
-        fontSize=7, leading=9, textColor=INK, wordWrap="CJK",
-    ))
-    styles.add(ParagraphStyle(
-        name="EBSmall", parent=styles["BodyText"], fontName="Helvetica",
-        fontSize=7, leading=9, textColor=MUTED,
-    ))
-    styles.add(ParagraphStyle(
-        name="EBKPI", parent=styles["BodyText"], fontName="Helvetica-Bold",
-        fontSize=10, leading=13, textColor=NAVY, alignment=TA_CENTER,
-    ))
+    styles.add(ParagraphStyle(name="EBTitle", parent=styles["Title"], fontName="Helvetica-Bold",
+        fontSize=25, leading=30, textColor=NAVY, alignment=TA_LEFT, spaceAfter=7))
+    styles.add(ParagraphStyle(name="EBSubtitle", parent=styles["Heading2"], fontName="Helvetica",
+        fontSize=13, leading=17, textColor=PINK, spaceAfter=8))
+    styles.add(ParagraphStyle(name="EBSection", parent=styles["Heading2"], fontName="Helvetica-Bold",
+        fontSize=14, leading=18, textColor=NAVY, spaceBefore=5, spaceAfter=7))
+    styles.add(ParagraphStyle(name="EBBody", parent=styles["BodyText"], fontName="Helvetica",
+        fontSize=8.5, leading=12, textColor=INK, spaceAfter=5))
+    styles.add(ParagraphStyle(name="EBCell", parent=styles["BodyText"], fontName="Helvetica",
+        fontSize=7, leading=9, textColor=INK, wordWrap="CJK"))
+    styles.add(ParagraphStyle(name="EBSmall", parent=styles["BodyText"], fontName="Helvetica",
+        fontSize=7, leading=9, textColor=MUTED))
+    styles.add(ParagraphStyle(name="EBKPI", parent=styles["BodyText"], fontName="Helvetica-Bold",
+        fontSize=10, leading=13, textColor=NAVY, alignment=TA_CENTER))
 
     buffer = BytesIO()
-    page_size = landscape(A4)
     left = right = 15 * mm
-    top = 17 * mm
-    bottom = 15 * mm
+    top, bottom = 17 * mm, 15 * mm
 
-    def page_chrome(canvas, doc):
+    def chrome(canvas, doc):
         canvas.saveState()
-        width, height = page_size
         canvas.setFillColor(NAVY)
-        canvas.rect(0, height - 8 * mm, width, 8 * mm, fill=1, stroke=0)
+        canvas.rect(0, PAGE_HEIGHT - 8 * mm, PAGE_WIDTH, 8 * mm, fill=1, stroke=0)
         canvas.setFillColor(PINK)
-        canvas.rect(0, height - 8 * mm, 5 * mm, 8 * mm, fill=1, stroke=0)
+        canvas.rect(0, PAGE_HEIGHT - 8 * mm, 5 * mm, 8 * mm, fill=1, stroke=0)
         canvas.setFont("Helvetica-Bold", 7)
         canvas.setFillColor(colors.white)
-        canvas.drawString(left, height - 5.3 * mm, "EUROPEAN BANK  |  CLIENT INTELLIGENCE")
+        canvas.drawString(left, PAGE_HEIGHT - 5.3 * mm, "EUROPEAN BANK  |  CLIENT INTELLIGENCE")
         canvas.setStrokeColor(GRID)
-        canvas.line(left, 10 * mm, width - right, 10 * mm)
+        canvas.line(left, 10 * mm, PAGE_WIDTH - right, 10 * mm)
         canvas.setFont("Helvetica", 7)
         canvas.setFillColor(MUTED)
         canvas.drawString(left, 6 * mm, f"{safe_client}  |  {period}")
-        canvas.drawRightString(width - right, 6 * mm, f"Page {doc.page}")
+        canvas.drawRightString(PAGE_WIDTH - right, 6 * mm, f"Page {doc.page} of 10")
         canvas.restoreState()
 
-    doc = BaseDocTemplate(
-        buffer, pagesize=page_size, rightMargin=right, leftMargin=left,
+    doc = BaseDocTemplate(buffer, pagesize=landscape(A4), rightMargin=right, leftMargin=left,
         topMargin=top, bottomMargin=bottom, title="Client Customer Intelligence & Retention Report",
-        author="European Bank Intelligence Division",
-    )
-    frame = Frame(left, bottom, page_size[0] - left - right,
-                  page_size[1] - top - bottom, id="normal")
-    doc.addPageTemplates([PageTemplate(id="client-report", frames=frame, onPage=page_chrome)])
+        author="European Bank Intelligence Division")
+    frame = Frame(left, bottom, PAGE_WIDTH - left - right, PAGE_HEIGHT - top - bottom, id="normal")
+    doc.addPageTemplates([PageTemplate(id="client-report", frames=frame, onPage=chrome)])
 
     story = [
-        Spacer(1, 22 * mm),
+        Spacer(1, 20 * mm),
         _p("EUROPEAN BANK", styles["EBTitle"]),
         _p("PRIVATE BANKING  |  INTELLIGENCE DIVISION", styles["EBSubtitle"]),
-        Spacer(1, 9 * mm),
-        _p("CUSTOMER INTELLIGENCE &amp; RETENTION REPORT", styles["EBSection"]),
+        Spacer(1, 8 * mm),
+        _p("CUSTOMER INTELLIGENCE & RETENTION REPORT", styles["EBSection"]),
         _p(f"Prepared for: {safe_client}", styles["EBBody"]),
         _p(f"Reporting period: {period}", styles["EBBody"]),
         _p(f"Generated: {generated.strftime('%d %B %Y, %H:%M')}", styles["EBBody"]),
         Spacer(1, 12 * mm),
         _p("CONFIDENTIAL CLIENT REPORT", styles["EBSubtitle"]),
-        _p("This report summarises the aggregate portfolio view currently active in the dashboard. It contains no customer-level identifiers.", styles["EBBody"]),
+        _p("A portfolio-level summary generated exclusively from the active client dataset and current dashboard filters. No customer-level identifiers or row-level records are included.", styles["EBBody"]),
         PageBreak(),
-        _p("01  |  Executive Summary", styles["EBSection"]),
-        _p("The following scorecard reflects the filtered portfolio view available when this report was generated.", styles["EBBody"]),
+        _p("01  |  Executive Summary & KPI Scorecard", styles["EBSection"]),
+        _p("The scorecard below reflects the filtered client portfolio view at the time of generation. Values are not supplemented with demonstration data.", styles["EBBody"]),
     ]
-
-    metrics = _metric_lookup(report_tables)
     if metrics:
-        # Compact scorecard, four metrics per row.
-        for start in range(0, len(metrics), 4):
+        for start in range(0, min(len(metrics), 16), 4):
             chunk = metrics[start:start + 4]
-            data = [[_p(m[0], styles["EBSmall"]) for m in chunk],
-                    [_p(m[1], styles["EBKPI"]) for m in chunk]]
+            data = [[_p(x[0], styles["EBSmall"]) for x in chunk],
+                    [_p(x[1], styles["EBKPI"]) for x in chunk]]
             while len(data[0]) < 4:
                 data[0].append("")
                 data[1].append("")
-            tbl = Table(data, colWidths=[(page_size[0] - left - right) / 4] * 4, rowHeights=[18, 28])
-            tbl.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, -1), PALE),
-                ("BOX", (0, 0), (-1, -1), 0.5, GRID),
-                ("INNERGRID", (0, 0), (-1, -1), 0.35, GRID),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ]))
+            tbl = Table(data, colWidths=[(PAGE_WIDTH - left - right) / 4] * 4, rowHeights=[18, 28])
+            tbl.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PALE),
+                ("BOX", (0, 0), (-1, -1), 0.5, GRID), ("INNERGRID", (0, 0), (-1, -1), 0.35, GRID),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (0, 0), (-1, -1), "CENTER")]))
             story.extend([tbl, Spacer(1, 4 * mm)])
     else:
-        story.append(_p("No filtered KPI table was present. The available aggregate tables are included below.", styles["EBBody"]))
-
-    story.extend(_churn_chart(report_tables, styles["EBBody"]))
-    story.extend([
-        Spacer(1, 4 * mm),
-        _p("02  |  Portfolio & Customer Analysis", styles["EBSection"]),
-        _p("The following tables are drawn from the active dashboard report pack. Tables are capped at 100 rows in this PDF; the dashboard remains the source for interactive exploration.", styles["EBSmall"]),
-    ])
-
-    section_order = [
-        "Country Summary", "Engagement Summary", "Product Summary", "Age Summary",
-        "Gender Summary", "Value Summary", "Risk Summary",
-    ]
-    for table_name in section_order:
-        frame_data = report_tables.get(table_name)
-        if not isinstance(frame_data, pd.DataFrame):
-            continue
-        story.append(KeepTogether([_p(table_name, styles["EBSection"])]))
-        if frame_data.empty:
-            story.append(_p("No records available for this summary.", styles["EBBody"]))
-            continue
-        headers = [_p(col, styles["EBCell"]) for col in frame_data.columns]
-        rows = [headers]
-        for row in frame_data.head(100).itertuples(index=False, name=None):
-            rows.append([_p(value, styles["EBCell"]) for value in row])
-        col_width = (page_size[0] - left - right) / max(1, len(frame_data.columns))
-        table = Table(rows, colWidths=[col_width] * len(frame_data.columns), repeatRows=1, hAlign="LEFT")
-        table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), NAVY),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("GRID", (0, 0), (-1, -1), 0.35, GRID),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PALE, colors.white]),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ]))
-        story.extend([table, Spacer(1, 4 * mm)])
-
-    story.extend([
+        story.append(_p("Filtered KPI table was not available in the current report pack.", styles["EBBody"]))
+    story.extend([Spacer(1, 3 * mm), _p("Executive reading", styles["EBSubtitle"]),
+        _p("Use the portfolio KPIs as the headline view, then interpret cohort differences alongside sample sizes, data quality and the limitations in this report. A KPI is descriptive unless a validated statistical or predictive method is stated.", styles["EBBody"]),
         PageBreak(),
-        _p("03  |  Retention Interpretation & Action Priorities", styles["EBSection"]),
-        _p("Use the risk, engagement and cohort summaries above to prioritise further investigation. These aggregate associations describe the supplied snapshot and do not establish causation or prove that an intervention will prevent churn.", styles["EBBody"]),
-        _p("Recommended operating sequence", styles["EBSubtitle"]),
-        _p("1. Review cohorts with elevated observed churn in the Risk, Engagement and demographic summaries.", styles["EBBody"]),
-        _p("2. Validate individual customer circumstances and contact permissions in the bank's authorised systems before outreach.", styles["EBBody"]),
-        _p("3. Design a measurable retention intervention, define a comparison group where appropriate, and monitor outcomes over subsequent reporting periods.", styles["EBBody"]),
-        _p("04  |  Methodology, Data Quality & Limitations", styles["EBSection"]),
-        _p("Reporting scope: current filtered dashboard view. The reporting period is taken from the uploaded dataset metadata held by the dashboard.", styles["EBBody"]),
-        _p("Product ownership: NumOfProducts and HasCrCard describe recorded product count/card ownership; they do not measure transactions, spending, logins or actual product utilisation.", styles["EBBody"]),
-        _p("Financial Value Score: an exploratory sample-relative proxy based on available attributes; it is not revenue, profitability, assets under management or customer lifetime value.", styles["EBBody"]),
-        _p("Risk and churn: Exited is a recorded historical outcome in the supplied data, not a forward-looking probability unless a separately validated predictive model is explicitly used.", styles["EBBody"]),
-        _p("Statistical interpretation: subgroup differences and confidence intervals are observational. Statistical significance does not imply business causality.", styles["EBBody"]),
-        _p("Privacy: this PDF is generated from aggregate report tables only. It excludes customer IDs, names and row-level records.", styles["EBBody"]),
-        _p("Source: client-provided dataset uploaded to the European Bank dashboard. Review the original file and dashboard validation messages for data-quality context.", styles["EBSmall"]),
-    ])
-
+        _p("02  |  Portfolio Performance", styles["EBSection"]),
+        _p("Portfolio totals and rates are taken from the active filtered KPI table. The cohort chart highlights the highest observed churn-rate groups among the available grouped summaries.", styles["EBBody"])])
+    story.extend(_churn_chart(report_tables, styles))
+    story.extend(_table_block(report_tables.get("Filtered KPIs"), styles, 16))
+    story.extend([PageBreak(), _p("03  |  Customer Segmentation", styles["EBSection"]),
+        _p("Segmentation results are shown at aggregate cohort level. Segment labels and boundaries follow the dashboard's supplied analysis; they should not be interpreted as universal customer classifications.", styles["EBBody"])])
+    story.extend(_table_block(report_tables.get("Value Summary"), styles, 18))
+    story.extend(_table_block(report_tables.get("Age Summary"), styles, 18))
+    story.extend([PageBreak(), _p("04  |  Engagement & Product Intelligence", styles["EBSection"]),
+        _p("Engagement and product tables describe recorded membership or product-count attributes. Product ownership is not proof of transactions, active usage, spending or digital-channel engagement.", styles["EBBody"])])
+    story.extend(_table_block(report_tables.get("Engagement Summary"), styles, 18))
+    story.extend(_table_block(report_tables.get("Product Summary"), styles, 18))
+    story.extend([PageBreak(), _p("05  |  Financial Profile & Value Analysis", styles["EBSection"]),
+        _p("Financial attributes should be interpreted in the context of the fields supplied by the client. Balance is not equivalent to revenue or profitability, and an engineered value score is a relative proxy rather than customer lifetime value.", styles["EBBody"])])
+    story.extend(_table_block(report_tables.get("Value Summary"), styles, 18))
+    story.extend([_p("Financial interpretation guardrail", styles["EBSubtitle"]),
+        _p("Do not infer income, profitability, assets under management or future value unless those measures are explicitly present and validated in the uploaded source data.", styles["EBBody"]),
+        PageBreak(), _p("06  |  Churn & Risk Intelligence", styles["EBSection"]),
+        _p("The following risk and demographic summaries show historical outcomes in the uploaded data. They are descriptive signals for review, not automatically a prediction of future churn.", styles["EBBody"])])
+    story.extend(_table_block(report_tables.get("Risk Summary"), styles, 18))
+    story.extend(_table_block(report_tables.get("Country Summary"), styles, 18))
+    story.extend(_table_block(report_tables.get("Gender Summary"), styles, 18))
+    story.extend([PageBreak(), _p("07  |  Statistical Evidence & Confidence Intervals", styles["EBSection"]),
+        _p("Where grouped customer counts and exited counts are both present, a 95% Wilson score interval is calculated for the observed churn proportion. This interval quantifies binomial sampling uncertainty; it does not adjust for confounding, selection bias or data quality.", styles["EBBody"])])
+    evidence = []
+    for item in cohorts:
+        n, e = item["customers"], item["exited"]
+        if n is None or e is None or n <= 0 or e < 0 or e > n:
+            continue
+        ci = _wilson_interval(e, n)
+        evidence.append([item["source"], item["segment"], f"{int(n):,}", f"{int(e):,}",
+                         f'{item["rate"]:.2f}%', f"{ci[0]:.2f}%–{ci[1]:.2f}%"])
+    if evidence:
+        evidence_frame = pd.DataFrame(evidence, columns=["Summary", "Cohort", "Customers", "Exited", "Observed churn", "95% Wilson CI"])
+        story.extend(_table_block(evidence_frame, styles, 22))
+    else:
+        story.append(_p("Not estimable from the current aggregate report pack: the grouped tables do not jointly expose both customer denominators and exited counts. No confidence interval or significance test has been fabricated. Provide compatible aggregate counts or run inference on the governed source dataset to enable this section.", styles["EBBody"]))
+    story.extend([_p("Inference limitations", styles["EBSubtitle"]),
+        _p("No hypothesis-test p-values are reported because the current report contract does not guarantee independent observation-level data, a prespecified comparison, or sufficient test inputs. Overlapping cohort confidence intervals are not a formal test of difference.", styles["EBBody"]),
+        PageBreak(), _p("08  |  Retention Recommendations & Action Plan", styles["EBSection"]),
+        _p("Priorities below are ranked from the highest observed churn rates in the available grouped summaries. They are investigation priorities, not causal claims or guaranteed interventions.", styles["EBBody"])])
+    ranked = sorted(cohorts, key=lambda x: x["rate"], reverse=True)
+    if ranked:
+        rec_rows = []
+        for item in ranked[:8]:
+            sample = "sample size not available" if item["customers"] is None else f'{int(item["customers"]):,} customers'
+            rec_rows.append({"Source": item["source"], "Priority cohort": item["segment"],
+                             "Observed churn": f'{item["rate"]:.2f}%', "Population": sample,
+                             "Suggested review": "Validate cohort definition, customer context and contact eligibility; test a measurable retention action."})
+        story.extend(_table_block(pd.DataFrame(rec_rows), styles, 8))
+    else:
+        story.append(_p("No compatible cohort churn-rate summary was available. Start with data validation and produce grouped churn summaries before prioritising interventions.", styles["EBBody"]))
+    story.extend([_p("Operating action plan", styles["EBSubtitle"]),
+        _p("1. Validate the cohort's denominator, period coverage and business definition.", styles["EBBody"]),
+        _p("2. Review customer circumstances and contact permissions only in authorised bank systems.", styles["EBBody"]),
+        _p("3. Design a measurable intervention with a suitable comparison or holdout group where feasible.", styles["EBBody"]),
+        _p("4. Monitor subsequent-period retention, complaints and customer outcomes; revise or stop actions that do not demonstrate benefit.", styles["EBBody"]),
+        PageBreak(), _p("09  |  Data Quality & Reporting Controls", styles["EBSection"]),
+        _p("This PDF is built from the dashboard's aggregate report tables, not the original row-level dataset. Therefore, it cannot independently certify source-file completeness, duplicate rates, schema validity or every transformation.", styles["EBBody"]),
+        _p("Controls applied during report generation", styles["EBSubtitle"]),
+        _p("• Direct customer identifiers (including customer IDs, names, email, phone and account numbers) are rejected in report table columns.", styles["EBBody"]),
+        _p("• Only DataFrame report tables supplied by the active dashboard session are rendered; no 2025 demonstration metrics are added.", styles["EBBody"]),
+        _p("• Tables are capped in the PDF for readability. The dashboard's Excel/CSV exports remain the detailed aggregate reference.", styles["EBBody"]),
+        _p("• Missing, incompatible or insufficient aggregate fields are disclosed rather than replaced with invented values.", styles["EBBody"]),
+        _p("Data-quality items to confirm against the uploaded source", styles["EBSubtitle"]),
+        _p("Confirm reporting-period coverage, required-column presence, missingness, duplicate records, valid category values, numeric ranges and reconciliation of cohort totals to the portfolio total. These checks should be taken from the dashboard validation results for the active upload.", styles["EBBody"]),
+        PageBreak(), _p("10  |  Methodology, Formulas & Limitations", styles["EBSection"]),
+        _p("Core formulas (where the corresponding fields are available)", styles["EBSubtitle"]),
+        _p("Customer count = number of distinct valid customer records in the reporting population.", styles["EBBody"]),
+        _p("Churn rate (%) = exited customers ÷ eligible customers × 100.", styles["EBBody"]),
+        _p("Retention rate (%) = retained customers ÷ eligible customers × 100.", styles["EBBody"]),
+        _p("Average balance = sum of valid balances ÷ number of records with valid balance.", styles["EBBody"]),
+        _p("Average products = sum of recorded product counts ÷ eligible customer count.", styles["EBBody"]),
+        _p("95% Wilson interval = score interval for a binomial proportion, using z = 1.96; reported only when both exited count and denominator are available.", styles["EBBody"]),
+        _p("Interpretation limitations", styles["EBSubtitle"]),
+        _p("Product ownership does not establish utilisation. A financial value score is a relative proxy, not revenue, profit or customer lifetime value. Historical Exited outcomes are not forward-looking predictions. Observational associations do not establish causality. A statistical interval does not remove bias or measurement error.", styles["EBBody"]),
+        _p(f"Source: client-provided dataset currently active in the dashboard. Reporting period: {period}. Generated: {generated.strftime('%d %B %Y, %H:%M')}.", styles["EBSmall"])])
     doc.build(story)
     return buffer.getvalue()
