@@ -253,7 +253,7 @@ def section(number, name, objective, source, prep, formula, df, group=None, inte
             st.markdown("**Key Findings**")
             st.write(f"Customers in view: {len(df):,}; exited: {int(df['Exited'].sum()):,}; retained: {int((df['Exited'] == 0).sum()):,}.")
         st.markdown("**Business Interpretation**")
-        st.write(interpretation or "This is a descriptive association in the available 2025 customer sample; it does not establish causality or prove why a customer exited.")
+        st.write(interpretation or f"This is a descriptive association in the available {reporting_period_label} customer sample; it does not establish causality or prove why a customer exited.")
 
 # Premium two-level bank masthead: identity first, large navigation second.
 st.markdown(
@@ -1859,7 +1859,7 @@ with analysis_tabs[4]:
     )
 
     explainability = pd.DataFrame([
-        {"Signal": "Inactive", "Transparent rule": "IsActiveMember = 0", "What it indicates": "No active-member flag in the 2025 snapshot."},
+        {"Signal": "Inactive", "Transparent rule": "IsActiveMember = 0", "What it indicates": f"No active-member flag in the {reporting_period_label} snapshot."},
         {"Signal": "High-balance inactive", "Transparent rule": "HighBalance = True AND IsActiveMember = 0", "What it indicates": "Upper-quartile balance cohort with inactive status."},
         {"Signal": "Single product", "Transparent rule": "NumOfProducts = 1", "What it indicates": "One recorded product in the source snapshot."},
         {"Signal": "Three or more products", "Transparent rule": "NumOfProducts >= 3", "What it indicates": "Three or more recorded products; review service suitability, not assumed risk."},
