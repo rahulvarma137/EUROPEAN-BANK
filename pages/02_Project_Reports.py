@@ -11,7 +11,7 @@ import streamlit as st
 
 from src.research_intelligence import render_research_intelligence
 from src.theme import apply_theme
-from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables
+from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, safe_filename_component
 
 st.set_page_config(
     page_title="European Bank | Project Reports",
@@ -55,7 +55,7 @@ st.info(
 
 # Client-specific report snapshot is shared from the active Portfolio session.
 report_period = st.session_state.get("eb_client_reporting_period", "2025")
-safe_period_filename = re.sub(r"[^A-Za-z0-9._-]+", "_", str(report_period)).strip("._-")[:80] or "report"
+safe_period_filename = safe_filename_component(report_period)
 current_report = st.session_state.get("eb_current_view_report")
 if st.session_state.get("eb_client_analytics_data") is not None:
     st.markdown("### Client dataset report")
@@ -153,7 +153,7 @@ if st.session_state.get("eb_client_analytics_data") is not None and current_repo
         st.download_button(
             "Download client executive report · PDF",
             data=st.session_state["eb_client_executive_pdf_bytes"],
-            file_name=f"client_executive_report_{re.sub(r'[^A-Za-z0-9._-]+', '_', str(pdf_period)).strip('._-')[:80] or 'report'}.pdf",
+            file_name=f"client_executive_report_{safe_filename_component(pdf_period)}.pdf",
             mime="application/pdf",
             key="download_client_executive_pdf",
             width="stretch",
