@@ -5,6 +5,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app.py"
 PIPELINE = ROOT / "src" / "data_pipeline.py"
+CLIENT_DATA = ROOT / "src" / "client_data.py"
 
 
 def source():
@@ -28,7 +29,7 @@ def test_four_required_core_dashboard_modules_exist():
 
 def test_all_sixteen_analytical_sections_are_defined_once():
     text = source()
-    matches = re.findall(r'^\s*section\((\d+),', text, flags=re.MULTILINE)
+    matches = re.findall(r'^\\s*section\\((\\d+),', text, flags=re.MULTILINE)
     assert [int(value) for value in matches] == list(range(1, 17))
 
 
@@ -57,10 +58,14 @@ def test_dataset_quality_gate_and_privacy_language_exist():
     pipeline = pipeline_source().lower()
     for required in [
         "source contains missing values",
-        "duplicate rows",
+        "identical analytical profiles can belong to different customers",
         "must contain only 0/1 values",
     ]:
         assert required in pipeline
+
+    client_data = CLIENT_DATA.read_text(encoding="utf-8").lower()
+    assert "repeated customer ids" in client_data
+
 
 def test_filter_stable_population_thresholds_are_used():
     text = source()
