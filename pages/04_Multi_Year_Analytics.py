@@ -181,7 +181,7 @@ if "multi_year_periods" in st.session_state and st.session_state.get("multi_year
     if "Observed churn (%)" in periods.columns:
         yearly = build_annual_period_summary(periods)
         fig = px.line(
-            yearly, x="Year", y=["Observed churn (%)", "Observed retention (%)"],
+            yearly, x="Year", y=["Weighted period churn (%)", "Weighted period retention (%)"],
             markers=True, title="Average observed period churn and retention by year",
             template="plotly_dark",
         )
