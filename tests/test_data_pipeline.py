@@ -69,10 +69,10 @@ def test_prepare_rejects_duplicate_source_rows(source_data):
         prepare(source_data)
 
 
-def test_prepare_rejects_non_2025_cohort(source_data):
+def test_prepare_accepts_client_reporting_years(source_data):
     source_data.loc[0, "Year"] = 2024
-    with pytest.raises(ValueError, match="2025 source cohort"):
-        prepare(source_data)
+    result, _ = prepare(source_data)
+    assert set(result["Year"]) == {2024, 2025}
 
 
 def test_prepare_rejects_invalid_binary_values(source_data):
