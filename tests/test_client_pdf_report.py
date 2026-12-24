@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, _cohort_rows, _wilson_interval, safe_filename_component
+from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, _cohort_rows, _wilson_interval, safe_filename_component, unique_export_name
 from src.data_pipeline import prepare
 
 
@@ -217,3 +217,14 @@ def test_safe_filename_component_handles_untrusted_reporting_periods():
     assert safe_filename_component("  ") == "report"
     assert safe_filename_component("FY2026", max_length=4) == "FY20"
     assert safe_filename_component("Quarter 1", fallback="period") == "Quarter_1"
+
+
+
+def test_unique_export_names_handle_collisions_and_length_limits():
+    used = {"Report_metadata"}
+    assert unique_export_name("Country Summary", used) == "Country_Summary"
+    assert unique_export_name("Country-Summary", used) == "Country_Summary_2"
+    assert unique_export_name("Country Summary", used) == "Country_Summary_3"
+    long_name = unique_export_name("A" * 100, used, max_length=31)
+    assert len(long_name) <= 31
+    assert long_name.casefold() not in {"report_metadata", "country_summary", "country_summary_2", "country_summary_3"}
