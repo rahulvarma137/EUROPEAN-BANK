@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables
+from src.client_pdf_report import (\n    build_client_executive_pdf, validate_aggregate_report_tables,\n    _cohort_rows, _wilson_interval,\n)
 from src.data_pipeline import prepare
 
 
@@ -142,3 +142,69 @@ def test_aggregate_export_validator_accepts_grouped_cohort_columns():
             {"Metric": "Customers in view", "Value": 12, "Unit": "customers"}
         ]),
     })
+
+
+def test_aggregate_export_validator_rejects_more_identifier_variants():
+    for column in (
+        "Customer_ID", "customer id", "Customer-Id", "Account Number",
+        "E-mail", "DOB", "National ID", "Passport", "Tax ID",
+    ):
+        try:
+            validate_aggregate_report_tables({
+                "Unsafe summary": pd.DataFrame([{column: "private-value"}])
+            })
+        except ValueError as exc:
+            assert "only aggregate tables can be exported" in str(exc)
+        else:
+            raise AssertionError(f"Expected identifier header {column!r} to be rejected.")
+
+
+def test_aggregate_export_validator_accepts_customer_segment_dimension():
+    validate_aggregate_report_tables({
+        "Segment Summary": pd.DataFrame([
+            {"Customer Segment": "Premium", "Customers": 15, "ExitedCustomers": 2, "ChurnRate": 13.33}
+        ])
+    })
+
+
+def test_aggregate_export_validator_rejects_non_dataframe_entries():
+    try:
+        validate_aggregate_report_tables({"Unexpected payload": [{"CustomerId": 123}]})
+    except ValueError as exc:
+        assert "not a DataFrame" in str(exc)
+    else:
+        raise AssertionError("Expected a non-DataFrame report entry to be rejected.")
+
+
+def test_wilson_interval_rejects_invalid_or_non_integer_counts():
+    assert _wilson_interval(2, 10) is not None
+    assert _wilson_interval(2.5, 10) is None
+    assert _wilson_interval(2, 10.5) is None
+    assert _wilson_interval(11, 10) is None
+    assert _wilson_interval(1, float("inf")) is None
+
+
+def test_cohort_rows_uses_dimension_not_aggregate_metric_as_label():
+    tables = {
+        "Country Summary": pd.DataFrame([
+            {"Customers": 20, "ExitedCustomers": 4, "ChurnRate": 20.0, "Geography": "France"}
+        ])
+    }
+    rows = _cohort_rows(tables)
+    assert len(rows) == 1
+    assert rows[0]["segment"] == "France"
+    assert rows[0]["customers"] == 20
+    assert rows[0]["exited"] == 4
+
+
+def test_pdf_handles_empty_tables_and_missing_kpis_or_cohorts():
+    pdf_bytes = build_client_executive_pdf(
+        report_tables={
+            "Filtered KPIs": pd.DataFrame(),
+            "Country Summary": pd.DataFrame(),
+            "Risk Summary": pd.DataFrame(),
+        },
+        reporting_period="Client period",
+    )
+    assert pdf_bytes.startswith(b"%PDF")
+    assert len(pdf_bytes) > 1500
