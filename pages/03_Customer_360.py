@@ -99,14 +99,13 @@ try:
             st.error("Client dataset is active, but it has no CustomerId column. Customer 360 exact lookup is unavailable for this upload; portfolio analytics continue to use the client dataset. Demo customer records are not substituted.")
             st.stop()
         source, source_path = client_raw.copy(), "active client upload"
+        if "Surname" not in source.columns:
+            source["Surname"] = "Client"
     else:
         source, source_path = load_public_customer_source()
     missing = [c for c in REQUIRED_COLUMNS if c not in source.columns]
     if missing:
         st.error("Source CSV is missing required columns: " + ", ".join(missing))
-        st.stop()
-    if len(source.columns) != 14:
-        st.error(f"Expected the original 14-column CSV; received {len(source.columns)} columns.")
         st.stop()
 
     for column in NUMERIC_COLUMNS:
@@ -120,7 +119,7 @@ try:
 
     st.session_state["customer360_source"] = source
     st.success(
-        f"Public GitHub source verified ({source_path}) · {len(source):,} records · "
+        f"Customer source verified ({source_path}) · {len(source):,} records · "
         f"{source['CustomerId'].nunique():,} unique CustomerIds"
     )
 except st.errors.StreamlitAPIException:
