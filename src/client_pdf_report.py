@@ -30,6 +30,13 @@ GRID = colors.HexColor("#D8DCE5")
 PAGE_WIDTH, PAGE_HEIGHT = landscape(A4)
 
 
+def safe_filename_component(value, fallback="report", max_length=80):
+    """Return a filesystem-safe, bounded ASCII filename component."""
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", str(value or ""))
+    cleaned = cleaned.strip("._-")[:max(1, int(max_length))].strip("._-")
+    return cleaned or fallback
+
+
 def _plain(value) -> str:
     """Convert scalar report values to safe printable text."""
     try:
