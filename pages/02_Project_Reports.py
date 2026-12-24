@@ -1,17 +1,12 @@
 """Project research, methodology and evidence report page."""
 from __future__ import annotations
 
-import io
-import re
-import zipfile
-import hashlib
-
 import pandas as pd
 import streamlit as st
 
 from src.research_intelligence import render_research_intelligence
 from src.theme import apply_theme
-from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, safe_filename_component, unique_export_name
+from src.client_pdf_report import (build_client_executive_pdf, validate_aggregate_report_tables, safe_filename_component, build_aggregate_excel_export, build_aggregate_csv_zip_export, report_tables_fingerprint)
 
 st.set_page_config(
     page_title="European Bank | Project Reports",
@@ -79,35 +74,20 @@ if current_report:
 
     if st.session_state.get("eb_client_analytics_data") is not None:
         # Export only aggregate report tables; no customer-level rows or identifiers.
-        excel_buffer = io.BytesIO()
-        with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
-            pd.DataFrame([
-                {"Field": "Reporting period", "Value": report_period},
-                {"Field": "Report scope", "Value": "Filtered client portfolio summary"},
-                {"Field": "Privacy", "Value": "Aggregate-only; no customer identifiers"},
-            ]).to_excel(writer, index=False, sheet_name="Report_metadata")
-            used_sheet_names = {"Report_metadata"}
-            for report_name, report_frame in current_report.items():
-                sheet_name = unique_export_name(report_name, used_sheet_names, max_length=31)
-                report_frame.to_excel(writer, index=False, sheet_name=sheet_name)
+        excel_bytes = build_aggregate_excel_export(current_report, report_period)
         st.download_button(
             "Download client report · Excel",
-            data=excel_buffer.getvalue(),
+            data=excel_bytes,
             file_name=f"client_portfolio_report_{safe_period_filename}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="client_portfolio_report_excel",
             width="stretch",
         )
 
-        csv_bundle = io.BytesIO()
-        with zipfile.ZipFile(csv_bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            used_archive_names = set()
-            for report_name, report_frame in current_report.items():
-                safe_name = unique_export_name(report_name, used_archive_names, max_length=80, fallback="summary")
-                archive.writestr(f"{safe_name}.csv", report_frame.to_csv(index=False))
+        csv_zip_bytes = build_aggregate_csv_zip_export(current_report)
         st.download_button(
             "Download client report tables · ZIP",
-            data=csv_bundle.getvalue(),
+            data=csv_zip_bytes,
             file_name=f"client_portfolio_tables_{safe_period_filename}.zip",
             mime="application/zip",
             key="client_portfolio_report_zip",
@@ -118,16 +98,11 @@ if st.session_state.get("eb_client_analytics_data") is not None and current_repo
     # Include every user-visible PDF input in the fingerprint. A changed reporting
     # period or client label must invalidate a previously generated download even
     # when the underlying aggregate tables happen to be identical.
-    report_fingerprint_source = "|".join([
-        f"period:{report_period}",
-        f"client:{st.session_state.get('client_executive_pdf_name', 'Client')}",
-        *(
-            str(name) + ":" + frame.to_json(orient="split", date_format="iso")
-            for name, frame in current_report.items()
-            if isinstance(frame, pd.DataFrame)
-        ),
-    ])
-    active_report_fingerprint = hashlib.sha256(report_fingerprint_source.encode("utf-8")).hexdigest()
+    active_report_fingerprint = report_tables_fingerprint(
+        current_report,
+        report_period,
+        st.session_state.get("client_executive_pdf_name", "Client"),
+    )
     st.markdown("### Executive PDF report")
     st.caption("Generate a client-specific, aggregate-only PDF using the active dashboard reporting period and current filtered portfolio tables.")
     client_report_name = st.text_input(
