@@ -108,7 +108,6 @@ def _churn_chart(tables, body_style):
         chart.valueAxis.valueStep = max(5, round(chart.valueAxis.valueMax / 4 / 5) * 5)
         chart.bars[0].fillColor = PINK
         chart.bars[0].strokeColor = PINK
-        chart.barHeight = 11
         drawing.add(chart)
         return [Paragraph(f"Churn comparison - {html.escape(name)}", body_style), drawing]
     return []
