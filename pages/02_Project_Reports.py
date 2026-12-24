@@ -11,7 +11,7 @@ import streamlit as st
 
 from src.research_intelligence import render_research_intelligence
 from src.theme import apply_theme
-from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, safe_filename_component
+from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, safe_filename_component, unique_export_name
 
 st.set_page_config(
     page_title="European Bank | Project Reports",
@@ -85,9 +85,10 @@ if current_report:
                 {"Field": "Reporting period", "Value": report_period},
                 {"Field": "Report scope", "Value": "Filtered client portfolio summary"},
                 {"Field": "Privacy", "Value": "Aggregate-only; no customer identifiers"},
-            ]).to_excel(writer, index=False, sheet_name="Report metadata")
+            ]).to_excel(writer, index=False, sheet_name="Report_metadata")
+            used_sheet_names = {"Report_metadata"}
             for report_name, report_frame in current_report.items():
-                sheet_name = re.sub(r"[^A-Za-z0-9 ]", "", report_name)[:31] or "Summary"
+                sheet_name = unique_export_name(report_name, used_sheet_names, max_length=31)
                 report_frame.to_excel(writer, index=False, sheet_name=sheet_name)
         st.download_button(
             "Download client report · Excel",
@@ -100,8 +101,9 @@ if current_report:
 
         csv_bundle = io.BytesIO()
         with zipfile.ZipFile(csv_bundle, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            used_archive_names = set()
             for report_name, report_frame in current_report.items():
-                safe_name = re.sub(r"[^A-Za-z0-9_-]", "_", report_name) or "summary"
+                safe_name = unique_export_name(report_name, used_archive_names, max_length=80, fallback="summary")
                 archive.writestr(f"{safe_name}.csv", report_frame.to_csv(index=False))
         st.download_button(
             "Download client report tables · ZIP",
