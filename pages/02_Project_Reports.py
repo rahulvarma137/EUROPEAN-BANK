@@ -46,4 +46,19 @@ st.info(
     "charts, cohort summaries and privacy-safe data exports."
 )
 
+# Client-specific report snapshot is shared from the active Portfolio session.
+report_period = st.session_state.get("eb_client_reporting_period", "2025")
+current_report = st.session_state.get("eb_current_view_report")
+if st.session_state.get("eb_client_analytics_data") is not None:
+    st.markdown("### Client dataset report")
+    st.caption(f"Reporting period detected from the uploaded file: {report_period}. These results are separate from the 2025 demo cohort.")
+elif current_report:
+    st.caption(f"Demo report · reporting period {report_period}")
+
+if current_report:
+    st.markdown("#### Current portfolio summary")
+    for report_name, report_frame in current_report.items():
+        with st.expander(report_name, expanded=(report_name == "Filtered KPIs")):
+            st.dataframe(report_frame, width="stretch", hide_index=True)
+
 render_research_intelligence()
