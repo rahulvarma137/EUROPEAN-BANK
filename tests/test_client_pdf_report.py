@@ -35,3 +35,25 @@ def test_client_pdf_rejects_empty_report_pack():
         assert "No dashboard report tables" in str(exc)
     else:
         raise AssertionError("Expected an empty report pack to be rejected.")
+
+
+
+def test_client_pdf_rejects_customer_identifier_columns():
+    tables = {
+        "Filtered KPIs": pd.DataFrame([
+            {"Metric": "Customers in view", "Value": 2, "Unit": "customers"},
+        ]),
+        "Customer detail": pd.DataFrame([
+            {"CustomerId": 1001, "ChurnRate": 20.0},
+        ]),
+    }
+    try:
+        build_client_executive_pdf(
+            report_tables=tables,
+            reporting_period="March 2026",
+            client_name="Example Bank",
+        )
+    except ValueError as exc:
+        assert "direct customer identifier" in str(exc)
+    else:
+        raise AssertionError("Expected customer-level identifier columns to be rejected.")
