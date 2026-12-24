@@ -139,6 +139,6 @@ def test_aggregate_export_validator_accepts_grouped_cohort_columns():
             {"Geography": "France", "Customers": 12, "ExitedCustomers": 2, "ChurnRate": 16.67}
         ]),
         "Filtered KPIs": pd.DataFrame([
-            {"Metric": "Customers in view", "Value": 12, "Unit": "customers}
+            {"Metric": "Customers in view", "Value": 12, "Unit": "customers"}
         ]),
     })
