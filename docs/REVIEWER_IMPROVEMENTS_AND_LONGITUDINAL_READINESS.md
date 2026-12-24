@@ -29,9 +29,10 @@ The statistical revalidation script now:
 - derives active/inactive cohort sizes and exits from the supplied data rather than hard-coded 2025 counts;
 - reports Wilson 95% confidence intervals for every subgroup churn rate;
 - reports Newcombe 95% confidence intervals for each subgroup-versus-rest difference;
-- applies Benjamini-Hochberg false-discovery-rate adjustment across one-versus-rest subgroup tests;
-- reports chi-square association tests and Cramer's V effect sizes;
-- validates binary outcomes, missing values, cohort availability and p-value inputs.
+- applies Benjamini-Hochberg false-discovery-rate adjustment across the declared family of one-versus-rest subgroup tests;
+- reports uncorrected Pearson chi-square association tests and Cramér's V effect sizes, with minimum expected cell counts flagged;
+- uses a two-proportion z-test for adequately populated one-versus-rest comparisons and Fisher's exact test when any expected 2×2 cell is below five;
+- validates binary outcome/activity/ownership flags, numeric age and product count, missing values, cohort availability, interval counts and p-value inputs.
 
 Run:
 python scripts/statistical_revalidation.py path/to/approved_dataset.csv --output reports/generated/phase_15_5_statistical_results.json
