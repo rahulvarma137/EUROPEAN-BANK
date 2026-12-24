@@ -67,3 +67,10 @@ def test_client_upload_combines_named_month_with_year():
     source["Month"] = ["February", "February"]
     _, label = prepare_client_source(source)
     assert label == "February 2025"
+
+
+def test_portfolio_snapshot_rejects_repeated_customer_ids():
+    source = client_rows()
+    source.loc[1, "CustomerId"] = source.loc[0, "CustomerId"]
+    with pytest.raises(ValueError, match="Repeated customer IDs"):
+        prepare_client_source(source)
