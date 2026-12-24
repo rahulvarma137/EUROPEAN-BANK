@@ -36,7 +36,7 @@ def _plain(value) -> str:
     """Convert scalar report values to safe printable text."""
     try:
         missing = pd.isna(value)
-        if isinstance(missing, (bool,)) and missing:
+        if not hasattr(missing, "__len__") and bool(missing):
             return "—"
     except (TypeError, ValueError):
         pass
