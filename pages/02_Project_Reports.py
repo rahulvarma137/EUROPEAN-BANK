@@ -55,6 +55,7 @@ st.info(
 
 # Client-specific report snapshot is shared from the active Portfolio session.
 report_period = st.session_state.get("eb_client_reporting_period", "2025")
+safe_period_filename = re.sub(r"[^A-Za-z0-9._-]+", "_", str(report_period)).strip("._-")[:80] or "report"
 current_report = st.session_state.get("eb_current_view_report")
 if st.session_state.get("eb_client_analytics_data") is not None:
     st.markdown("### Client dataset report")
@@ -91,7 +92,7 @@ if current_report:
         st.download_button(
             "Download client report · Excel",
             data=excel_buffer.getvalue(),
-            file_name=f"client_portfolio_report_{report_period.replace(' ', '_')}.xlsx",
+            file_name=f"client_portfolio_report_{safe_period_filename}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="client_portfolio_report_excel",
             width="stretch",
@@ -105,7 +106,7 @@ if current_report:
         st.download_button(
             "Download client report tables · ZIP",
             data=csv_bundle.getvalue(),
-            file_name=f"client_portfolio_tables_{report_period.replace(' ', '_')}.zip",
+            file_name=f"client_portfolio_tables_{safe_period_filename}.zip",
             mime="application/zip",
             key="client_portfolio_report_zip",
             width="stretch",
@@ -152,7 +153,7 @@ if st.session_state.get("eb_client_analytics_data") is not None and current_repo
         st.download_button(
             "Download client executive report · PDF",
             data=st.session_state["eb_client_executive_pdf_bytes"],
-            file_name=f"client_executive_report_{str(pdf_period).replace(' ', '_')}.pdf",
+            file_name=f"client_executive_report_{re.sub(r'[^A-Za-z0-9._-]+', '_', str(pdf_period)).strip('._-')[:80] or 'report'}.pdf",
             mime="application/pdf",
             key="download_client_executive_pdf",
             width="stretch",
