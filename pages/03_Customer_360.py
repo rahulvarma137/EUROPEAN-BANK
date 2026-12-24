@@ -38,7 +38,7 @@ with nav_b:
 with nav_c:
     st.page_link("pages/02_Project_Reports.py", label="Reports", icon=":material/description:")
 with nav_d:
-    st.caption("REPORTING PERIOD · 2025")
+    st.caption(f"REPORTING PERIOD · {st.session_state.get('eb_client_reporting_period', '2025')}")
 
 st.markdown(
     """
@@ -92,7 +92,15 @@ def load_public_customer_source():
 
 
 try:
-    source, source_path = load_public_customer_source()
+    active_client = st.session_state.get("eb_client_analytics_data") is not None
+    client_raw = st.session_state.get("eb_client_raw_data")
+    if active_client:
+        if client_raw is None or "CustomerId" not in client_raw.columns:
+            st.error("Client dataset is active, but it has no CustomerId column. Customer 360 exact lookup is unavailable for this upload; portfolio analytics continue to use the client dataset. Demo customer records are not substituted.")
+            st.stop()
+        source, source_path = client_raw.copy(), "active client upload"
+    else:
+        source, source_path = load_public_customer_source()
     missing = [c for c in REQUIRED_COLUMNS if c not in source.columns]
     if missing:
         st.error("Source CSV is missing required columns: " + ", ".join(missing))
