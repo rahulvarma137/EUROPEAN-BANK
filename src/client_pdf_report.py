@@ -39,7 +39,7 @@ def safe_filename_component(value, fallback="report", max_length=80):
 
 def unique_export_name(value, used_names, max_length=31, fallback="Summary"):
     """Create a safe, unique export stem for Excel sheets or archive entries."""
-    base = re.sub(r"[^A-Za-z0-9_-]+", "_", str(value or "")).strip("_-")
+    base = re.sub(r"[^A-Za-z0-9]+", "_", str(value or "")).strip("_-")
     base = base[:max(1, int(max_length))].strip("_-") or fallback
     candidate = base
     suffix_number = 2
