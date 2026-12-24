@@ -36,7 +36,7 @@ with upload:
 st.markdown(
     """
     <div class="eb-hero">
-      <div class="eb-eyebrow">CLIENT WORKSPACE · 2024–2026 · UPLOAD-DRIVEN ANALYSIS</div>
+      <div class="eb-eyebrow">CLIENT WORKSPACE · MULTI-PERIOD · UPLOAD-DRIVEN ANALYSIS</div>
       <div class="eb-brand">MULTI-YEAR INTELLIGENCE</div>
       <div class="eb-hero-title">Client Data Upload & Retention Analytics</div>
       <div class="eb-hero-copy">Upload genuine customer snapshots and generate period-wise churn and repeat-customer retention insights.</div>
