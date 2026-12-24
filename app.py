@@ -11,9 +11,42 @@ from concurrent.futures import ThreadPoolExecutor
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
 from src.theme import apply_plotly_theme, apply_theme
+from src.client_data import read_client_upload, prepare_client_source
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="💗", layout="wide")
 apply_theme()
+
+# One session-scoped source powers the complete Portfolio dashboard.
+with st.expander("Client Data Upload · switch the dashboard to your own dataset", expanded=False):
+    st.caption("Upload a customer-level CSV/Excel file using the dashboard's analytical fields. The 2025 public cohort remains the default demo when no client file is uploaded.")
+    client_file = st.file_uploader(
+        "Client dataset (CSV, XLSX or XLS)",
+        type=["csv", "xlsx", "xls"],
+        key="eb_client_dataset_upload",
+        help="Required fields: Year (or reporting date), CreditScore, Geography, Gender, Age, Tenure, Balance, NumOfProducts, HasCrCard, IsActiveMember, EstimatedSalary and Exited.",
+    )
+    clear_client = st.button("Return to 2025 demo dataset", key="eb_clear_client_dataset")
+    if clear_client:
+        st.session_state.pop("eb_client_analytics_data", None)
+        st.session_state.pop("eb_client_raw_data", None)
+        st.session_state.pop("eb_client_reporting_period", None)
+        st.rerun()
+    if client_file is not None:
+        try:
+            raw_client = read_client_upload(client_file)
+            client_analytics, client_period = prepare_client_source(raw_client)
+            st.session_state["eb_client_raw_data"] = raw_client
+            st.session_state["eb_client_analytics_data"] = client_analytics
+            st.session_state["eb_client_reporting_period"] = client_period
+            st.success(f"Client dataset ready · {len(client_analytics):,} records · Reporting period: {client_period}")
+        except Exception as exc:
+            st.session_state.pop("eb_client_analytics_data", None)
+            st.session_state.pop("eb_client_raw_data", None)
+            st.session_state.pop("eb_client_reporting_period", None)
+            st.error(f"Client upload validation failed: {exc}")
+
+reporting_period_label = st.session_state.get("eb_client_reporting_period", "2025")
+is_client_dataset = st.session_state.get("eb_client_analytics_data") is not None
 
 PUBLIC_COLUMNS = [
     "Year", "CreditScore", "Geography", "Gender", "Age", "Tenure",
@@ -45,7 +78,8 @@ def prepare_dashboard_data(source):
     return prepare(source)
 
 def load_data():
-    return load_public_data()
+    uploaded = st.session_state.get("eb_client_analytics_data")
+    return uploaded.copy() if uploaded is not None else load_public_data()
 
 def pct(x):
     return f"{x:.2f}%"
@@ -242,16 +276,16 @@ with nav_star_three:
 with nav_upload:
     st.page_link("pages/04_Multi_Year_Analytics.py", label="Multi-Year", icon=":material/monitoring:")
 with nav_status:
-    st.markdown('<div class="eb-period-card"><span>REPORTING PERIOD</span><strong>2025</strong></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="eb-period-card"><span>REPORTING PERIOD</span><strong>{reporting_period_label}</strong></div>', unsafe_allow_html=True)
 
 st.markdown(
-    """
+    f"""
     <div class="eb-hero">
       <div class="eb-eyebrow">PRIVATE BANKING · CUSTOMER INTELLIGENCE · ANALYTICS ENVIRONMENT</div>
       <div class="eb-brand">EUROPEAN BANK</div>
       <div class="eb-hero-title">Executive Intelligence</div>
       <div class="eb-hero-copy">Customer Engagement &amp; Product Utilization Analytics</div>
-      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> 2025 <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> DEMONSTRATION PLATFORM</div>
+      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> {reporting_period_label} <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> DEMONSTRATION PLATFORM</div>
       <div class="eb-lobby-architecture" aria-hidden="true">
       <div class="eb-hero-orb" aria-hidden="true">
         <div class="eb-hero-orb-ring"></div>
@@ -303,11 +337,11 @@ expected_risk_flag = np.select(
     default="Monitor",
 )
 checks = {
-    "10,000 rows": len(df) == 10_000,
+    "Non-empty customer cohort": len(df) > 0,
     "12 de-identified source columns": len(data.columns) == 12,
     "No missing cells": int(data.isna().sum().sum()) == 0,
     "No duplicate rows": int(data.duplicated().sum()) == 0,
-    "Year is 2025": set(data["Year"].dropna().unique()) == {2025},
+    "Reporting years valid": data["Year"].between(1900, 2200).all(),
     "Binary fields valid": all(set(data[c].dropna().unique()).issubset({0,1}) for c in ["HasCrCard","IsActiveMember","Exited"]),
     "RSI formula consistent": bool(df["RSI"].eq(60 * df["IsActiveMember"] + 10 * df["NumOfProducts"]).all()),
     "Engagement score consistent": bool(df["EngagementScore"].eq(50 * df["IsActiveMember"] + 10 * df["NumOfProducts"].clip(upper=3) + 2 * df["Tenure"]).all()),
@@ -405,7 +439,7 @@ st.session_state["eb_current_view_report"] = {
 }
 
 st.markdown(
-    '<div class="eb-terminal-head"><div class="eb-terminal-title">Executive Portfolio Overview</div><div class="eb-terminal-meta">RELATIONSHIP PERFORMANCE · 2025</div></div>',
+    f'<div class="eb-terminal-head"><div class="eb-terminal-title">Executive Portfolio Overview</div><div class="eb-terminal-meta">RELATIONSHIP PERFORMANCE · {reporting_period_label}</div></div>',
     unsafe_allow_html=True,
 )
 st.markdown("### Executive Snapshot")
@@ -497,9 +531,9 @@ command_churn = (command_exited / command_customers * 100) if command_customers 
 command_active = int(view["IsActiveMember"].eq(1).sum()) if command_customers else 0
 command_inactive = int(view["IsActiveMember"].eq(0).sum()) if command_customers else 0
 st.markdown(
-    """
+    f"""
     <div class="eb-command-head">
-      <div><span>EUROPEAN BANK · OPERATIONS INTELLIGENCE</span><strong>Banking Operations Command Center</strong><small>LIVE FILTERED PORTFOLIO · 2025 CUSTOMER COHORT</small></div>
+      <div><span>EUROPEAN BANK · OPERATIONS INTELLIGENCE</span><strong>Banking Operations Command Center</strong><small>LIVE FILTERED PORTFOLIO · {reporting_period_label} CUSTOMER COHORT</small></div>
       <div class="eb-command-seal">EB <i>●</i></div>
     </div>
     """,
@@ -1285,7 +1319,7 @@ for heading, detail in priority_steps:
     st.write(detail)
 
 st.warning(
-    "Decision guardrail: cohort churn rates describe this 2025 dataset; they do not explain individual behaviour "
+    f"Decision guardrail: cohort churn rates describe this {reporting_period_label} dataset; they do not explain individual behaviour "
     "or establish causation. Do not use these exploratory segments alone for pricing, credit eligibility, "
     "service restriction or other adverse customer decisions."
 )
