@@ -783,7 +783,7 @@ st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Financial Relationship Intelligence</div><div class="eb-terminal-meta">CUSTOMER VALUE · BALANCE PROFILE · FINANCIAL ATTRIBUTES</div></div>',
     unsafe_allow_html=True,
 )
-st.markdown("### Customer Value & Financial Observatory")
+st.markdown("### Relative Customer Attribute Score & Financial Observatory")
 st.caption(
     "A relative customer-attribute view using balance, estimated salary and credit score. "
     "It does not measure bank revenue, profitability, assets under management or customer lifetime value."
@@ -823,7 +823,7 @@ fv1, fv2, fv3, fv4 = st.columns(4)
 fv1.metric("Customer balance total", f"{financial_view['Balance'].sum():,.0f}")
 fv2.metric("Average customer balance", f"{financial_view['Balance'].mean():,.0f}")
 fv3.metric("Median customer balance", f"{financial_view['Balance'].median():,.0f}")
-fv4.metric("Average value proxy", f"{financial_view['FinancialValueScore'].mean():.3f}")
+fv4.metric("Average relative attribute score", f"{financial_view['FinancialValueScore'].mean():.3f}")
 
 fin_left, fin_right = st.columns(2)
 with fin_left:
@@ -897,9 +897,10 @@ show_table(balance_bands.rename(columns={
 st.caption(
     "FinancialValueScore = 0.50 × balance percentile rank + 0.30 × estimated-salary percentile rank "
     "+ 0.20 × credit-score percentile rank, calculated on the full loaded population. "
-    "The four value segments are relative quartile labels. Balance quartiles above are calculated "
-    "within the current filtered view. Source currency is unspecified; no currency symbol is implied. "
-    "These attributes are not profitability, revenue, deposits, assets under management or verified CLV."
+    "The four segments are relative sample quartiles; tied scores can yield fewer than four distinct bands. "
+    "The score is sample-dependent and can change when the reference population changes. Balance quartiles "
+    "above are calculated within the current filtered view. Source currency is unspecified. "
+    "This proxy is not profitability, revenue, deposits, assets under management or verified CLV."
 )
 
 # Relationship Portfolio Pulse: four mutually exclusive service cohorts.
@@ -1313,19 +1314,19 @@ with module_tabs[1]:
               f"{project_kpis['product_depth_index']:.3f}" if np.isfinite(project_kpis["product_depth_index"]) else "N/A")
     st.caption("This is a recorded product-count / ownership-depth comparison, not actual product utilization. The source has no product identities, transactions, spend, usage frequency or last-used dates; HasCrCard is ownership only. Product Depth Index compares mean recorded product counts for retained versus exited customers.")
 with module_tabs[2]:
-    st.markdown("**High-value disengaged customer detector**")
+    st.markdown("**Upper-quartile relative proxy-score disengagement**")
     # Keep the upper-quartile score threshold stable across dashboard filters.
     high_value = view["FinancialValueScore"].ge(df["FinancialValueScore"].quantile(.75))
     at_risk = view[high_value & view["IsActiveMember"].eq(0)]
     high_value_count = int(high_value.sum())
     disengagement = len(at_risk) / high_value_count * 100 if high_value_count else 0
     a,b,c = st.columns(3)
-    a.metric("Upper-quartile value customers", f"{high_value_count:,}")
+    a.metric("Upper-quartile proxy-score customers", f"{high_value_count:,}")
     b.metric("Inactive upper-quartile customers", f"{len(at_risk):,}")
-    c.metric("High-value disengagement", pct(disengagement))
+    c.metric("Proxy-score disengagement rate", pct(disengagement))
     st.metric("High-Balance Disengagement Rate", pct(project_kpis["high_balance_disengagement_rate_pct"]))
     st.caption(f"High-balance cut-off fixed at full-dataset Q75: {project_kpis['high_balance_threshold']:,.2f}; filtered high-balance customers: {project_kpis['high_balance_customers']:,}.")
-    st.caption("Value score is the documented exploratory weighted percentile-rank score. The detector shows aggregate counts only; no customer identifiers are displayed.")
+    st.caption("This detector selects the upper quartile of the exploratory relative attribute score—not verified profitable or high-lifetime-value customers. The score uses balance (50%), estimated salary (30%) and credit score (20%) percentile ranks. Aggregate counts only; no customer identifiers are displayed.")
 with module_tabs[3]:
     st.markdown("**Retention strength scoring panels**")
     card_impact = project_kpis["credit_card_stickiness_score_pp"]
@@ -1673,7 +1674,7 @@ with analysis_tabs[2]:
 
 
 with analysis_tabs[3]:
-    st.markdown("### Financial & Customer Value Intelligence")
+    st.markdown("### Financial Profile & Relative Attribute Score Intelligence")
     st.caption("Financial measures describe customer-level balance, estimated salary and credit score in the selected population. They are not bank revenue, profit, assets or deposits.")
 
     financial_customers = len(view)
@@ -1750,8 +1751,9 @@ with analysis_tabs[3]:
     st.caption(
         "FinancialValueScore = 50% balance percentile rank + 30% estimated-salary percentile rank "
         "+ 20% credit-score percentile rank. Scores and quartile labels are calculated on the full "
-        "loaded population, then filtered for this view. This is a relative exploratory proxy, "
-        "not customer lifetime value, contribution margin, profitability or an official bank tier. "
+        "loaded population, then filtered for this view. The score is sample-relative and may change "
+        "when the reference population changes; tied scores can produce fewer than four distinct segments. "
+        "This exploratory proxy is not customer lifetime value, contribution margin, profitability or an official bank tier. "
         "The source contains no account transactions, interest income, fees, servicing costs or product-level revenue."
     )
 
@@ -1763,7 +1765,7 @@ with analysis_tabs[3]:
 
     section(10,"Premium Intelligence","Examine higher customer-value segments and their observed churn.","Balance, EstimatedSalary, CreditScore, FinancialValueScore, CustomerValueSegment, Exited.","Calculate documented weighted percentile-rank score and equal-frequency quartiles on the currently loaded population.","FinancialValueScore = 0.50×rankpct(Balance) + 0.30×rankpct(EstimatedSalary) + 0.20×rankpct(CreditScore); qcut into four segments.",view,"CustomerValueSegment","The segment is a relative exploratory score, not verified profitability, customer lifetime value or an official bank tier.")
 
-    section(11,"Customer Value","Compare the financial-value score and customer-value segment distribution.","FinancialValueScore, CustomerValueSegment, Balance, EstimatedSalary, CreditScore, Exited.","Use the documented rank-based composite score and quartiles calculated once on the full loaded dataset; the global Geography filter then selects the relevant country slice without recalculating customer scores.","Financial value score = weighted average of percentile ranks (50% balance, 30% salary, 20% credit score).",view,"CustomerValueSegment","A higher score means a higher relative position on the selected customer attributes, not higher contribution margin or revenue.")
+    section(11,"Relative Customer Attribute Score","Compare the financial-value score and customer-value segment distribution.","FinancialValueScore, CustomerValueSegment, Balance, EstimatedSalary, CreditScore, Exited.","Use the documented rank-based composite score and quartiles calculated once on the full loaded dataset; the global Geography filter then selects the relevant country slice without recalculating customer scores.","Financial value score = weighted average of percentile ranks (50% balance, 30% salary, 20% credit score).",view,"CustomerValueSegment","A higher score means a higher relative position on the selected customer attributes, not higher contribution margin or revenue.")
 
 
 with analysis_tabs[4]:
