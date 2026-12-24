@@ -53,6 +53,14 @@ def test_client_upload_derives_year_from_reporting_date():
     assert label == "February 2026"
 
 
+@pytest.mark.parametrize("month_values", [[2, 2], ["February", "February"]])
+def test_client_upload_rejects_month_without_year(month_values):
+    source = client_rows().drop(columns=["Year", "ReportingPeriod", "CustomerId", "Surname"])
+    source["Month"] = month_values
+    with pytest.raises(ValueError, match="A Year column is required when the reporting period is supplied as Month"):
+        prepare_client_source(source)
+
+
 def test_client_upload_combines_numeric_month_and_year():
     source = client_rows().drop(columns=["ReportingPeriod", "CustomerId", "Surname"])
     source["Month"] = [2, 2]
@@ -67,6 +75,27 @@ def test_client_upload_combines_named_month_with_year():
     source["Month"] = ["February", "February"]
     _, label = prepare_client_source(source)
     assert label == "February 2025"
+
+def test_client_upload_combines_abbreviated_month_with_year():
+    source = client_rows().drop(columns=["ReportingPeriod", "CustomerId", "Surname"])
+    source["Month"] = ["Feb", "Feb"]
+    _, label = prepare_client_source(source)
+    assert label == "February 2026"
+
+
+@pytest.mark.parametrize("invalid_month", [0, 13, 1.5, -1])
+def test_client_upload_rejects_invalid_numeric_month(invalid_month):
+    source = client_rows().drop(columns=["ReportingPeriod", "CustomerId", "Surname"])
+    source["Month"] = [invalid_month, invalid_month]
+    with pytest.raises(ValueError, match="Month must contain whole-number values from 1 to 12"):
+        prepare_client_source(source)
+
+
+def test_client_upload_rejects_unrecognized_month_name():
+    source = client_rows().drop(columns=["ReportingPeriod", "CustomerId", "Surname"])
+    source["Month"] = ["Smarch", "Smarch"]
+    with pytest.raises(ValueError, match="Month must contain month numbers"):
+        prepare_client_source(source)
 
 
 def test_portfolio_snapshot_rejects_repeated_customer_ids():

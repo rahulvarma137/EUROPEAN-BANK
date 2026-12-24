@@ -110,3 +110,29 @@ def test_annual_summary_rejects_impossible_exit_counts():
     })
     with pytest.raises(ValueError, match="between zero and customers observed"):
         build_annual_period_summary(periods)
+
+def test_accepts_mixed_date_formats_across_multiple_years():
+    frame = pd.DataFrame({
+        "CustomerKey": ["A", "B", "A", "B", "A", "B"],
+        "SnapshotDate": ["2024-12-31", "2024-12-31", "06/30/2025", "06/30/2025", "2026-06-30", "2026-06-30"],
+        "Exited": [0, 1, 0, 0, 0, 1],
+    })
+    periods, transitions, summary = analyse_uploaded_periods(
+        frame, "CustomerKey", "SnapshotDate", "Exited"
+    )
+    assert summary["years"] == [2024, 2025, 2026]
+    assert periods["Year"].tolist() == [2024, 2025, 2026]
+    assert len(transitions) == 2
+
+
+def test_excludes_rows_outside_selected_year_window():
+    frame = sample()
+    periods, transitions, summary = analyse_uploaded_periods(
+        frame, "ClientKey", "SnapshotDate", "ExitFlag",
+        start_year=2025, end_year=2026,
+    )
+    assert summary["years"] == [2025, 2026]
+    assert summary["excluded_out_of_range_rows"] == 2
+    assert periods["Year"].tolist() == [2025, 2026]
+    assert len(transitions) == 1
+
