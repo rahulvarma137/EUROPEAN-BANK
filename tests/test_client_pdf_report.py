@@ -1,9 +1,11 @@
 """Smoke and 2025 reference-dataset tests for client executive PDF generation."""
 from pathlib import Path
+from io import BytesIO
+import zipfile
 
 import pandas as pd
 
-from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, _cohort_rows, _wilson_interval, safe_filename_component, unique_export_name
+from src.client_pdf_report import (build_client_executive_pdf, validate_aggregate_report_tables, _cohort_rows, _wilson_interval, safe_filename_component, unique_export_name, build_aggregate_excel_export, build_aggregate_csv_zip_export, report_tables_fingerprint)
 from src.data_pipeline import prepare
 
 
@@ -228,3 +230,74 @@ def test_unique_export_names_handle_collisions_and_length_limits():
     long_name = unique_export_name("A" * 100, used, max_length=31)
     assert len(long_name) <= 31
     assert long_name.casefold() not in {"report_metadata", "country_summary", "country_summary_2", "country_summary_3"}
+
+
+
+def test_excel_export_reopens_with_unique_sheets_metadata_and_aggregate_values():
+    tables = {
+        "Country Summary": pd.DataFrame([
+            {"Geography": "France", "Customers": 10, "ExitedCustomers": 2, "ChurnRate": 20.0}
+        ]),
+        "Country-Summary": pd.DataFrame([
+            {"Geography": "Germany", "Customers": 8, "ExitedCustomers": 1, "ChurnRate": 12.5}
+        ]),
+        "Report metadata": pd.DataFrame([{"Metric": "Rows", "Value": 2}]),
+    }
+    payload = build_aggregate_excel_export(tables, "April 2026")
+    assert payload.startswith(b"PK")
+    workbook = pd.ExcelFile(BytesIO(payload), engine="openpyxl")
+    assert workbook.sheet_names == [
+        "Report_metadata", "Country_Summary", "Country_Summary_2", "Report_metadata_2"
+    ]
+    metadata = pd.read_excel(BytesIO(payload), sheet_name="Report_metadata")
+    assert metadata.loc[0, "Value"] == "April 2026"
+    country = pd.read_excel(BytesIO(payload), sheet_name="Country_Summary")
+    assert country.loc[0, "Geography"] == "France"
+    assert int(country.loc[0, "Customers"]) == 10
+    assert not any("customerid" in str(col).lower() for col in country.columns)
+
+
+def test_csv_zip_export_reopens_with_unique_entries_and_correct_contents():
+    tables = {
+        "Country Summary": pd.DataFrame([
+            {"Geography": "France", "Customers": 10, "ExitedCustomers": 2}
+        ]),
+        "Country-Summary": pd.DataFrame([
+            {"Geography": "Germany", "Customers": 8, "ExitedCustomers": 1}
+        ]),
+    }
+    payload = build_aggregate_csv_zip_export(tables)
+    assert payload.startswith(b"PK")
+    with zipfile.ZipFile(BytesIO(payload)) as archive:
+        assert archive.testzip() is None
+        assert archive.namelist() == ["Country_Summary.csv", "Country_Summary_2.csv"]
+        france = pd.read_csv(BytesIO(archive.read("Country_Summary.csv")))
+        germany = pd.read_csv(BytesIO(archive.read("Country_Summary_2.csv")))
+    assert france.loc[0, "Geography"] == "France"
+    assert int(france.loc[0, "ExitedCustomers"]) == 2
+    assert germany.loc[0, "Geography"] == "Germany"
+    assert int(germany.loc[0, "Customers"]) == 8
+
+
+def test_excel_and_zip_exports_enforce_aggregate_privacy_gate():
+    unsafe = {"Customer Summary": pd.DataFrame([{"Customer ID": 123, "Customers": 1}])}
+    for exporter, args in (
+        (build_aggregate_excel_export, (unsafe, "2026")),
+        (build_aggregate_csv_zip_export, (unsafe,)),
+    ):
+        try:
+            exporter(*args)
+        except ValueError as exc:
+            assert "customer identifier" in str(exc)
+        else:
+            raise AssertionError("Expected customer-level identifiers to be rejected.")
+
+
+def test_report_fingerprint_changes_for_period_client_or_table_changes():
+    base = {"Country Summary": pd.DataFrame([{"Geography": "France", "Customers": 10}])}
+    original = report_tables_fingerprint(base, "2026", "Example Bank")
+    assert original == report_tables_fingerprint(base, "2026", "Example Bank")
+    assert original != report_tables_fingerprint(base, "2025", "Example Bank")
+    assert original != report_tables_fingerprint(base, "2026", "Another Bank")
+    changed = {"Country Summary": pd.DataFrame([{"Geography": "France", "Customers": 11}])}
+    assert original != report_tables_fingerprint(changed, "2026", "Example Bank")
