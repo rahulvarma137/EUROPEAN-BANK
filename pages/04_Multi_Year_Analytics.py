@@ -1,4 +1,4 @@
-"""Client upload page for genuine 2024–2026 multi-period retention analysis."""
+"""Client upload page for genuine multi-period retention analysis."""
 from __future__ import annotations
 
 import io
@@ -46,7 +46,7 @@ st.markdown(
 )
 
 st.info(
-    "This workspace does not contain fabricated 2024, 2025 or 2026 records. "
+    "This workspace does not contain fabricated historical records. "
     "Upload your own genuine CSV/Excel snapshots. Files are processed for this app session; "
     "do not upload names, account numbers, card numbers, phone numbers or other direct identifiers."
 )
@@ -147,8 +147,8 @@ if st.button("Validate data & generate multi-year analysis", type="primary", wid
             customer_id=customer_col,
             reporting_period=period_col,
             exited=None if exit_choice.startswith("Not available") else exit_choice,
-            start_year=2024,
-            end_year=2026,
+            start_year=1900,
+            end_year=2200,
         )
         st.session_state["multi_year_periods"] = periods
         st.session_state["multi_year_transitions"] = transitions
@@ -175,7 +175,7 @@ if "multi_year_periods" in st.session_state and st.session_state.get("multi_year
     metric_cols[3].metric("Years detected", ", ".join(map(str, summary["years"])))
     st.caption(
         f"Coverage: {summary['first_period']} to {summary['last_period']} · "
-        f"Rows outside 2024–2026 excluded: {summary['excluded_out_of_range_rows']:,}"
+        f"Rows outside the supported year range excluded: {summary['excluded_out_of_range_rows']:,}"
     )
 
     if "Observed churn (%)" in periods.columns:
