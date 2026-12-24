@@ -74,3 +74,36 @@ def test_portfolio_snapshot_rejects_repeated_customer_ids():
     source.loc[1, "CustomerId"] = source.loc[0, "CustomerId"]
     with pytest.raises(ValueError, match="Repeated customer IDs"):
         prepare_client_source(source)
+
+
+
+def test_client_upload_runs_through_shared_portfolio_feature_pipeline():
+    from src.data_pipeline import prepare
+
+    source = pd.DataFrame({
+        "Year": [2026] * 8,
+        "ReportingPeriod": ["2026-02-01"] * 8,
+        "CustomerId": [f"C{i:03d}" for i in range(8)],
+        "CreditScore": [600 + 10 * i for i in range(8)],
+        "Geography": ["Jaipur", "Delhi", "Mumbai", "Pune"] * 2,
+        "Gender": ["Female", "Male"] * 4,
+        "Age": [22, 31, 42, 53, 64, 35, 46, 57],
+        "Tenure": list(range(8)),
+        "Balance": [1000.0 * (i + 1) for i in range(8)],
+        "NumOfProducts": [1, 2, 3, 2, 1, 2, 3, 1],
+        "HasCrCard": [0, 1] * 4,
+        "IsActiveMember": [1, 0] * 4,
+        "EstimatedSalary": [20000.0 + 5000 * i for i in range(8)],
+        "Exited": [0, 1] * 4,
+    })
+
+    analytical, label = prepare_client_source(source)
+    prepared, balance_threshold = prepare(analytical)
+
+    assert label == "February 2026"
+    assert len(prepared) == 8
+    assert prepared["Year"].eq(2026).all()
+    assert prepared["FinancialValueScore"].between(0, 1).all()
+    assert prepared["RSI"].notna().all()
+    assert prepared["EngagementScore"].notna().all()
+    assert balance_threshold == pytest.approx(analytical["Balance"].quantile(0.75))
