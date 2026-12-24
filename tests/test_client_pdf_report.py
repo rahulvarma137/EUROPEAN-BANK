@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.client_pdf_report import build_client_executive_pdf
+from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables
 from src.data_pipeline import prepare
 
 
@@ -118,3 +118,27 @@ def test_client_pdf_generates_from_real_2025_reference_dataset():
     assert churn_rate == 20.37
     assert pdf_bytes.startswith(b"%PDF")
     assert len(pdf_bytes) > 5_000
+
+
+
+def test_aggregate_export_validator_rejects_identifier_header_variants():
+    for column in ("Customer ID", "customer_id", "Customer-ID", "Client Id", "Phone Number", "Date of Birth"):
+        try:
+            validate_aggregate_report_tables({
+                "Unsafe summary": pd.DataFrame([{column: "private-value", "Customers": 1}])
+            })
+        except ValueError as exc:
+            assert "only aggregate tables can be exported" in str(exc)
+        else:
+            raise AssertionError(f"Expected identifier header {column!r} to be rejected.")
+
+
+def test_aggregate_export_validator_accepts_grouped_cohort_columns():
+    validate_aggregate_report_tables({
+        "Country Summary": pd.DataFrame([
+            {"Geography": "France", "Customers": 12, "ExitedCustomers": 2, "ChurnRate": 16.67}
+        ]),
+        "Filtered KPIs": pd.DataFrame([
+            {"Metric": "Customers in view", "Value": 12, "Unit": "customers}
+        ]),
+    })
