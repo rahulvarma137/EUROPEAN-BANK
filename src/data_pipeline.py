@@ -48,6 +48,23 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
             raise ValueError(f"Column {column} contains non-numeric or non-finite values.")
         df[column] = converted
 
+    # Reject implausible or structurally invalid banking attributes before
+    # feature engineering; these checks protect downstream bins and ratios.
+    if not df["Year"].eq(np.floor(df["Year"])).all():
+        raise ValueError("Year must contain whole-number reporting years.")
+    if not df["Age"].between(18, 120).all():
+        raise ValueError("Age must be between 18 and 120.")
+    if not df["CreditScore"].between(0, 1000).all():
+        raise ValueError("CreditScore must be between 0 and 1000.")
+    if (df["Tenure"] < 0).any():
+        raise ValueError("Tenure cannot be negative.")
+    if (df["Balance"] < 0).any():
+        raise ValueError("Balance cannot be negative.")
+    if (df["EstimatedSalary"] < 0).any():
+        raise ValueError("EstimatedSalary cannot be negative.")
+    if (df["NumOfProducts"] < 1).any() or not df["NumOfProducts"].eq(np.floor(df["NumOfProducts"])).all():
+        raise ValueError("NumOfProducts must be a positive whole number.")
+
     for column in ["HasCrCard", "IsActiveMember", "Exited"]:
         if not set(df[column].unique()).issubset({0, 1}):
             raise ValueError(f"Column {column} must contain only 0/1 values.")
