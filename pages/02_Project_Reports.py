@@ -10,6 +10,7 @@ import streamlit as st
 
 from src.research_intelligence import render_research_intelligence
 from src.theme import apply_theme
+from src.client_pdf_report import build_client_executive_pdf
 
 st.set_page_config(
     page_title="European Bank | Project Reports",
@@ -98,6 +99,38 @@ if current_report:
             file_name=f"client_portfolio_tables_{report_period.replace(' ', '_')}.zip",
             mime="application/zip",
             key="client_portfolio_report_zip",
+            width="stretch",
+        )
+
+if st.session_state.get("eb_client_analytics_data") is not None and current_report:
+    st.markdown("### Executive PDF report")
+    st.caption("Generate a client-specific, aggregate-only PDF using the active dashboard reporting period and current filtered portfolio tables.")
+    client_report_name = st.text_input(
+        "Client / organisation name (optional)",
+        value="Client",
+        key="client_executive_pdf_name",
+        max_chars=80,
+    )
+    if st.button("Generate executive PDF", type="primary", width="stretch", key="generate_client_executive_pdf"):
+        try:
+            pdf_bytes = build_client_executive_pdf(
+                report_tables=current_report,
+                reporting_period=report_period,
+                client_name=client_report_name,
+            )
+            st.session_state["eb_client_executive_pdf_bytes"] = pdf_bytes
+            st.session_state["eb_client_executive_pdf_period"] = report_period
+            st.success("Client executive PDF generated successfully.")
+        except Exception as exc:
+            st.error(f"PDF generation failed: {exc}")
+    if st.session_state.get("eb_client_executive_pdf_bytes") is not None:
+        pdf_period = st.session_state.get("eb_client_executive_pdf_period", report_period)
+        st.download_button(
+            "Download client executive report · PDF",
+            data=st.session_state["eb_client_executive_pdf_bytes"],
+            file_name=f"client_executive_report_{str(pdf_period).replace(' ', '_')}.pdf",
+            mime="application/pdf",
+            key="download_client_executive_pdf",
             width="stretch",
         )
 
