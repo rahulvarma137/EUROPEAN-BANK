@@ -9,6 +9,12 @@ REQUIRED = [
     "Balance", "NumOfProducts", "HasCrCard", "IsActiveMember",
     "EstimatedSalary", "Exited",
 ]
+FINANCIAL_VALUE_WEIGHTS = {
+    "Balance": 0.50,
+    "EstimatedSalary": 0.30,
+    "CreditScore": 0.20,
+}
+
 NUMERIC = [
     "CreditScore", "Age", "Tenure", "Balance", "NumOfProducts",
     "HasCrCard", "IsActiveMember", "EstimatedSalary", "Exited",
@@ -59,10 +65,10 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
         ["Single product", "Two products", "3+ products"],
         default="Unknown",
     )
-    df["FinancialValueScore"] = (
-        0.50 * df["Balance"].rank(pct=True, method="average")
-        + 0.30 * df["EstimatedSalary"].rank(pct=True, method="average")
-        + 0.20 * df["CreditScore"].rank(pct=True, method="average")
+    # Exploratory, sample-relative attribute score; not a bank profitability / CLV metric.
+    df["FinancialValueScore"] = sum(
+        weight * df[column].rank(pct=True, method="average")
+        for column, weight in FINANCIAL_VALUE_WEIGHTS.items()
     )
     df["RSI"] = 60 * df["IsActiveMember"] + 10 * df["NumOfProducts"]
     df["EngagementScore"] = (
