@@ -61,4 +61,7 @@ if current_report:
         with st.expander(report_name, expanded=(report_name == "Filtered KPIs")):
             st.dataframe(report_frame, width="stretch", hide_index=True)
 
+if st.session_state.get("eb_client_analytics_data") is not None:
+    st.caption("The research and methodology sections below document the original 2025 demonstration project. They are reference material only; client-specific figures are shown in the separate summary above and are not mixed with demo metrics.")
+
 render_research_intelligence()
