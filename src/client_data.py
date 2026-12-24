@@ -61,6 +61,8 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
         years = pd.to_numeric(frame[year_col], errors="coerce")
         if years.isna().any() or not years.between(1900, 2200).all():
             raise ValueError("Year must contain valid years (1900–2200).")
+        if not years.eq(years.round()).all():
+            raise ValueError("Year must contain whole-number reporting years.")
         frame["Year"] = years.astype(int)
 
     missing = [column for column in ANALYTICAL_COLUMNS if column not in frame.columns]
