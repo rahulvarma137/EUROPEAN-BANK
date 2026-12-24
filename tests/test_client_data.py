@@ -53,6 +53,14 @@ def test_client_upload_derives_year_from_reporting_date():
     assert label == "February 2026"
 
 
+@pytest.mark.parametrize("month_values", [[2, 2], ["February", "February"]])
+def test_client_upload_rejects_month_without_year(month_values):
+    source = client_rows().drop(columns=["Year", "ReportingPeriod", "CustomerId", "Surname"])
+    source["Month"] = month_values
+    with pytest.raises(ValueError, match="A Year column is required when the reporting period is supplied as Month"):
+        prepare_client_source(source)
+
+
 def test_client_upload_combines_numeric_month_and_year():
     source = client_rows().drop(columns=["ReportingPeriod", "CustomerId", "Surname"])
     source["Month"] = [2, 2]
