@@ -1,4 +1,4 @@
-"""Client-uploaded multi-period customer retention analysis (2024–2026)."""
+"""Client-uploaded multi-period customer retention analysis across reporting years."""
 from __future__ import annotations
 
 import pandas as pd
@@ -9,8 +9,8 @@ def analyse_uploaded_periods(
     customer_id: str,
     reporting_period: str,
     exited: str | None = None,
-    start_year: int = 2024,
-    end_year: int = 2026,
+    start_year: int = 1900,
+    end_year: int = 2200,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     """Validate customer-period snapshots and return aggregate period/transition outputs.
 
