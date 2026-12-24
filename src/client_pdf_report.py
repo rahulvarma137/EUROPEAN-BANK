@@ -42,23 +42,28 @@ def _plain(value) -> str:
     return text.replace("—", "-").replace("–", "-").replace("×", "x").replace("’", "'")
 
 
-def _validate_aggregate_report_tables(report_tables):
-    """Reject direct customer identifiers before any content enters the PDF."""
+def validate_aggregate_report_tables(report_tables):
+    """Reject customer-level identifiers and sensitive identity fields in exports."""
     forbidden = {
-        "customerid", "customer_id", "customer id", "surname", "firstname",
-        "first_name", "lastname", "last_name", "customername", "customer_name",
-        "email", "phone", "phonenumber", "accountnumber", "account_number",
-        "address",
+        "customerid", "clientid", "surname", "firstname", "lastname",
+        "customername", "clientname", "email", "phone", "phonenumber",
+        "mobile", "accountnumber", "address", "dateofbirth", "dob",
+        "passport", "nationalid", "taxid",
     }
     for table_name, frame in report_tables.items():
         if not isinstance(frame, pd.DataFrame):
             continue
-        unsafe = [str(column).strip().lower().replace("-", "_") for column in frame.columns]
-        matched = [column for column in unsafe if column in forbidden]
+        # Collapse spaces, underscores, hyphens and punctuation so common header
+        # variants (e.g. "Customer ID", "customer_id", "Customer-ID") all match.
+        normalized = [
+            re.sub(r"[^a-z0-9]", "", str(column).strip().lower())
+            for column in frame.columns
+        ]
+        matched = [column for column, key in zip(frame.columns, normalized) if key in forbidden]
         if matched:
             raise ValueError(
-                f"PDF report table '{table_name}' contains direct customer identifier columns; "
-                "only aggregate tables can be exported."
+                f"Report table '{table_name}' contains customer identifier or sensitive identity "
+                f"columns ({', '.join(map(str, matched))}); only aggregate tables can be exported."
             )
 
 
@@ -207,7 +212,7 @@ def build_client_executive_pdf(
     """Create a ten-section landscape A4 report from active client aggregate tables only."""
     if not isinstance(report_tables, dict) or not report_tables:
         raise ValueError("No dashboard report tables are available. Upload data and open the Portfolio view first.")
-    _validate_aggregate_report_tables(report_tables)
+    validate_aggregate_report_tables(report_tables)
     safe_client = re.sub(r"[^A-Za-z0-9 &()._-]", "", str(client_name)).strip()[:80] or "Client"
     period = str(reporting_period or "Not specified")
     generated = generated_at or datetime.now()
