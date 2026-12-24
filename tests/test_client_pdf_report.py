@@ -301,3 +301,57 @@ def test_report_fingerprint_changes_for_period_client_or_table_changes():
     assert original != report_tables_fingerprint(base, "2026", "Another Bank")
     changed = {"Country Summary": pd.DataFrame([{"Geography": "France", "Customers": 11}])}
     assert original != report_tables_fingerprint(changed, "2026", "Example Bank")
+
+
+
+def test_client_upload_to_aggregate_pdf_end_to_end_uses_client_reporting_period():
+    """Exercise client ingestion, shared features, aggregate summaries and PDF output."""
+    from src.client_data import prepare_client_source
+
+    source = pd.DataFrame({
+        "Year": [2026] * 8,
+        "ReportingPeriod": ["2026-04-01"] * 8,
+        "CustomerId": [f"CLIENT-{i:03d}" for i in range(8)],
+        "CreditScore": [600 + 10 * i for i in range(8)],
+        "Geography": ["Jaipur", "Delhi", "Mumbai", "Pune"] * 2,
+        "Gender": ["Female", "Male"] * 4,
+        "Age": [22, 31, 42, 53, 64, 35, 46, 57],
+        "Tenure": list(range(8)),
+        "Balance": [1000.0 * (i + 1) for i in range(8)],
+        "NumOfProducts": [1, 2, 3, 2, 1, 2, 3, 1],
+        "HasCrCard": [0, 1] * 4,
+        "IsActiveMember": [1, 0] * 4,
+        "EstimatedSalary": [20000.0 + 5000 * i for i in range(8)],
+        "Exited": [0, 1] * 4,
+    })
+
+    analytical, period = prepare_client_source(source)
+    prepared, _ = prepare(analytical)
+    total = len(prepared)
+    exited = int(prepared["Exited"].sum())
+    churn = round(float(prepared["Exited"].mean()) * 100, 2)
+    tables = {
+        "Filtered KPIs": pd.DataFrame([
+            {"Metric": "Customers in view", "Value": total, "Unit": "customers"},
+            {"Metric": "Exited customers", "Value": exited, "Unit": "customers"},
+            {"Metric": "Churn rate", "Value": churn, "Unit": "percent"},
+        ]),
+        "Country Summary": _group_table(prepared, "Geography"),
+        "Engagement Summary": _group_table(prepared, "ActivityStatus"),
+        "Product Summary": _group_table(prepared, "NumOfProducts"),
+        "Risk Summary": _group_table(prepared, "RiskFlag"),
+    }
+
+    pdf_bytes = build_client_executive_pdf(
+        report_tables=tables,
+        reporting_period=period,
+        client_name="Synthetic Client QA",
+    )
+
+    assert period == "April 2026"
+    assert total == 8
+    assert exited == 4
+    assert pdf_bytes.startswith(b"%PDF")
+    assert len(pdf_bytes) > 3000
+    validate_aggregate_report_tables(tables)
+    assert all("CustomerId" not in table.columns for table in tables.values())
