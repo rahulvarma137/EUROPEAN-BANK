@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from src.project_kpis import calculate_project_kpis
 from src.data_pipeline import prepare
 from src.theme import apply_plotly_theme, apply_theme
-from src.client_data import read_client_upload, prepare_client_source
+from src.client_data import read_client_upload, prepare_client_source, canonicalize_client_identifiers
 
 st.set_page_config(page_title="European Bank | Executive Intelligence", page_icon="💗", layout="wide")
 apply_theme()
@@ -34,7 +34,7 @@ with st.expander("Client Data Upload · switch the dashboard to your own dataset
     )
     if client_file is not None:
         try:
-            raw_client = read_client_upload(client_file)
+            raw_client = canonicalize_client_identifiers(read_client_upload(client_file))
             client_analytics, client_period = prepare_client_source(raw_client)
             if "Year" not in raw_client.columns:
                 raw_client = raw_client.copy()
