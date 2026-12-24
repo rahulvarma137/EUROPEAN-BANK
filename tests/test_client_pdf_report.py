@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, _cohort_rows, _wilson_interval
+from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables, _cohort_rows, _wilson_interval, safe_filename_component
 from src.data_pipeline import prepare
 
 
@@ -208,3 +208,12 @@ def test_pdf_handles_empty_tables_and_missing_kpis_or_cohorts():
     )
     assert pdf_bytes.startswith(b"%PDF")
     assert len(pdf_bytes) > 1500
+
+
+
+def test_safe_filename_component_handles_untrusted_reporting_periods():
+    assert safe_filename_component("FY 2026/Q1: Client") == "FY_2026_Q1_Client"
+    assert safe_filename_component("../../") == "report"
+    assert safe_filename_component("  ") == "report"
+    assert safe_filename_component("FY2026", max_length=4) == "FY20"
+    assert safe_filename_component("Quarter 1", fallback="period") == "Quarter_1"
