@@ -1,7 +1,23 @@
-"""Smoke tests for client executive PDF generation."""
+"""Smoke and 2025 reference-dataset tests for client executive PDF generation."""
+from pathlib import Path
+
 import pandas as pd
 
 from src.client_pdf_report import build_client_executive_pdf
+from src.data_pipeline import prepare
+
+
+def _group_table(frame, column):
+    return (
+        frame.groupby(column, observed=True, dropna=False)["Exited"]
+        .agg(
+            Customers="size",
+            ExitedCustomers="sum",
+            ChurnRate=lambda values: round(float(values.mean()) * 100, 2),
+            Retained=lambda values: int(len(values) - values.sum()),
+        )
+        .reset_index()
+    )
 
 
 def test_client_pdf_is_generated_from_aggregate_report_tables():
@@ -12,11 +28,11 @@ def test_client_pdf_is_generated_from_aggregate_report_tables():
             {"Metric": "Churn rate", "Value": 17.5, "Unit": "percent"},
         ]),
         "Country Summary": pd.DataFrame([
-            {"Geography": "France", "Customers": 60, "ChurnRate": 12.0},
-            {"Geography": "Germany", "Customers": 40, "ChurnRate": 25.0},
+            {"Geography": "France", "Customers": 60, "ExitedCustomers": 7, "ChurnRate": 12.0},
+            {"Geography": "Germany", "Customers": 40, "ExitedCustomers": 10, "ChurnRate": 25.0},
         ]),
         "Risk Summary": pd.DataFrame([
-            {"RiskFlag": "Inactive", "Customers": 30, "ChurnRate": 31.0},
+            {"RiskFlag": "Inactive", "Customers": 30, "ExitedCustomers": 9, "ChurnRate": 31.0},
         ]),
     }
     result = build_client_executive_pdf(
@@ -35,7 +51,6 @@ def test_client_pdf_rejects_empty_report_pack():
         assert "No dashboard report tables" in str(exc)
     else:
         raise AssertionError("Expected an empty report pack to be rejected.")
-
 
 
 def test_client_pdf_rejects_customer_identifier_columns():
@@ -57,3 +72,49 @@ def test_client_pdf_rejects_customer_identifier_columns():
         assert "direct customer identifier" in str(exc)
     else:
         raise AssertionError("Expected customer-level identifier columns to be rejected.")
+
+
+def test_client_pdf_generates_from_real_2025_reference_dataset():
+    """Exercise the complete aggregate-to-PDF path with the repository's 2025 data."""
+    dataset_path = Path(__file__).resolve().parents[1] / "European_Bank.csv"
+    raw = pd.read_csv(dataset_path)
+    required = [
+        "Year", "CreditScore", "Geography", "Gender", "Age", "Tenure",
+        "Balance", "NumOfProducts", "HasCrCard", "IsActiveMember",
+        "EstimatedSalary", "Exited",
+    ]
+    # Identifiers are deliberately excluded before data preparation and aggregation.
+    prepared, _ = prepare(raw[required])
+    total = int(len(prepared))
+    exited = int(prepared["Exited"].sum())
+    retained = total - exited
+    churn_rate = round(float(prepared["Exited"].mean()) * 100, 2)
+
+    tables = {
+        "Filtered KPIs": pd.DataFrame([
+            {"Metric": "Customers in view", "Value": total, "Unit": "customers"},
+            {"Metric": "Retained customers", "Value": retained, "Unit": "customers"},
+            {"Metric": "Exited customers", "Value": exited, "Unit": "customers"},
+            {"Metric": "Retention rate", "Value": round(100 - churn_rate, 2), "Unit": "percent"},
+            {"Metric": "Churn rate", "Value": churn_rate, "Unit": "percent"},
+        ]),
+        "Country Summary": _group_table(prepared, "Geography"),
+        "Engagement Summary": _group_table(prepared, "ActivityStatus"),
+        "Product Summary": _group_table(prepared, "NumOfProducts"),
+        "Age Summary": _group_table(prepared, "AgeGroup"),
+        "Gender Summary": _group_table(prepared, "Gender"),
+        "Value Summary": _group_table(prepared, "CustomerValueSegment"),
+        "Risk Summary": _group_table(prepared, "RiskFlag"),
+    }
+
+    pdf_bytes = build_client_executive_pdf(
+        report_tables=tables,
+        reporting_period="2025",
+        client_name="European Bank Demo QA",
+    )
+
+    assert total == 10_000
+    assert exited == 2_037
+    assert churn_rate == 20.37
+    assert pdf_bytes.startswith(b"%PDF")
+    assert len(pdf_bytes) > 5_000
