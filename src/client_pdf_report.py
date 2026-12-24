@@ -247,7 +247,7 @@ def build_client_executive_pdf(
         canvas.setFont("Helvetica", 7)
         canvas.setFillColor(MUTED)
         canvas.drawString(left, 6 * mm, f"{safe_client}  |  {period}")
-        canvas.drawRightString(PAGE_WIDTH - right, 6 * mm, f"Page {doc.page} of 10")
+        canvas.drawRightString(PAGE_WIDTH - right, 6 * mm, f"Page {doc.page}")
         canvas.restoreState()
 
     doc = BaseDocTemplate(buffer, pagesize=landscape(A4), rightMargin=right, leftMargin=left,
@@ -296,7 +296,7 @@ def build_client_executive_pdf(
     story.extend(_table_block(report_tables.get("Filtered KPIs"), styles, 16))
     story.extend([PageBreak(), _p("03  |  Customer Segmentation", styles["EBSection"]),
         _p("Segmentation results are shown at aggregate cohort level. Segment labels and boundaries follow the dashboard's supplied analysis; they should not be interpreted as universal customer classifications.", styles["EBBody"])])
-    story.extend(_table_block(report_tables.get("Value Summary"), styles, 18))
+    story.extend(_table_block(report_tables.get("Value Summary"), styles, 8))
     story.extend(_table_block(report_tables.get("Age Summary"), styles, 18))
     story.extend([PageBreak(), _p("04  |  Engagement & Product Intelligence", styles["EBSection"]),
         _p("Engagement and product tables describe recorded membership or product-count attributes. Product ownership is not proof of transactions, active usage, spending or digital-channel engagement.", styles["EBBody"])])
@@ -324,7 +324,7 @@ def build_client_executive_pdf(
                          f'{item["rate"]:.2f}%', f"{ci[0]:.2f}%–{ci[1]:.2f}%"])
     if evidence:
         evidence_frame = pd.DataFrame(evidence, columns=["Summary", "Cohort", "Customers", "Exited", "Observed churn", "95% Wilson CI"])
-        story.extend(_table_block(evidence_frame, styles, 22))
+        story.extend(_table_block(evidence_frame, styles, 12))
     else:
         story.append(_p("Not estimable from the current aggregate report pack: the grouped tables do not jointly expose both customer denominators and exited counts. No confidence interval or significance test has been fabricated. Provide compatible aggregate counts or run inference on the governed source dataset to enable this section.", styles["EBBody"]))
     story.extend([_p("Inference limitations", styles["EBSubtitle"]),
