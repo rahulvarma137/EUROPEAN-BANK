@@ -22,7 +22,7 @@ REQUIRED_COLUMNS = [
     "IsActiveMember", "EstimatedSalary", "Exited",
 ]
 NUMERIC_COLUMNS = [
-    "Year", "CustomerId", "CreditScore", "Age", "Tenure", "Balance",
+    "Year", "CreditScore", "Age", "Tenure", "Balance",
     "NumOfProducts", "HasCrCard", "IsActiveMember", "EstimatedSalary", "Exited",
 ]
 
@@ -110,6 +110,10 @@ try:
 
     for column in NUMERIC_COLUMNS:
         source[column] = pd.to_numeric(source[column], errors="coerce")
+    source["CustomerId"] = source["CustomerId"].astype(str).str.strip()
+    if source["CustomerId"].eq("").any():
+        st.error("Blank CustomerId values detected. Exact lookup is paused until IDs are complete.")
+        st.stop()
     if source[REQUIRED_COLUMNS].isna().any().any():
         st.error("The public source contains missing or non-numeric required values.")
         st.stop()
@@ -148,12 +152,7 @@ if search_submitted:
     if not customer_id_text:
         st.warning("Enter a CustomerId to search.")
         st.stop()
-    try:
-        customer_id = int(customer_id_text)
-    except ValueError:
-        st.error("CustomerId must be a valid numeric ID.")
-        st.stop()
-
+    customer_id = customer_id_text
     matches = source.loc[source["CustomerId"].eq(customer_id)]
     if matches.empty:
         st.session_state.pop("customer360_selected_id", None)
@@ -223,7 +222,7 @@ st.markdown("""
 with st.container(key="customer-resume"):
     st.markdown("---")
     st.markdown(
-        f'<div class="eb-eyebrow">EXACT SOURCE MATCH · CUSTOMER ID {int(customer["CustomerId"])}</div>'
+        f'<div class="eb-eyebrow">EXACT SOURCE MATCH · CUSTOMER ID {str(customer["CustomerId"])}</div>'
         f'<div class="eb-brand">CUSTOMER DOSSIER</div>',
         unsafe_allow_html=True,
     )
@@ -264,7 +263,7 @@ with st.container(key="customer-resume"):
     
     st.markdown("### 03 · Personal & relationship profile")
     personal = pd.DataFrame([
-        ("CustomerId", int(customer["CustomerId"])),
+        ("CustomerId", str(customer["CustomerId"])),
         ("Surname", customer["Surname"]),
         ("Year", int(customer["Year"])),
         ("Age", int(customer["Age"])),
@@ -368,7 +367,7 @@ with st.container(key="customer-resume"):
     product_capacity = float(customer["NumOfProducts"]) / product_max * 100 if product_max else float("nan")
     
     metrics_50 = [
-        ("01", "Customer ID", str(int(customer["CustomerId"])), "Exact source identifier"),
+        ("01", "Customer ID", str(str(customer["CustomerId"])), "Exact source identifier"),
         ("02", "Surname", str(customer["Surname"]), "Original CSV"),
         ("03", "Record year", str(int(customer["Year"])), "Calendar year"),
         ("04", "Geography", str(customer["Geography"]), "Original CSV"),
