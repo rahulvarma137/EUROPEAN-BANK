@@ -85,3 +85,29 @@ def test_prepare_rejects_non_finite_numeric_values(source_data):
     source_data.loc[0, "Balance"] = np.inf
     with pytest.raises(ValueError, match="non-numeric or non-finite"):
         prepare(source_data)
+
+
+
+def test_financial_value_score_is_a_weighted_sample_percentile_proxy(source_data):
+    from src.data_pipeline import FINANCIAL_VALUE_WEIGHTS
+
+    result, _ = prepare(source_data)
+    assert FINANCIAL_VALUE_WEIGHTS == {
+        "Balance": 0.50,
+        "EstimatedSalary": 0.30,
+        "CreditScore": 0.20,
+    }
+    assert sum(FINANCIAL_VALUE_WEIGHTS.values()) == pytest.approx(1.0)
+    expected = sum(
+        weight * source_data[column].rank(pct=True, method="average")
+        for column, weight in FINANCIAL_VALUE_WEIGHTS.items()
+    )
+    assert result["FinancialValueScore"].tolist() == pytest.approx(expected.tolist())
+    assert result["FinancialValueScore"].between(0, 1).all()
+
+
+def test_financial_value_score_handles_tied_attribute_values(source_data):
+    source_data["Balance"] = [1000, 1000, 3000, 3000, 5000, 5000, 7000, 7000]
+    result, _ = prepare(source_data)
+    assert result["FinancialValueScore"].notna().all()
+    assert result["FinancialValueScore"].between(0, 1).all()
