@@ -72,3 +72,41 @@ def test_accepts_plain_numeric_year_column():
     )
     assert summary["years"] == [2024, 2025]
     assert periods["Reporting period"].tolist() == ["2024-12-31", "2025-12-31"]
+
+
+
+def test_annual_churn_is_weighted_by_customer_period_counts():
+    from src.multi_period_upload import build_annual_period_summary
+
+    periods = pd.DataFrame({
+        "Year": [2025, 2025],
+        "Customers observed": [10, 90],
+        "Observed exits": [5, 9],
+    })
+    annual = build_annual_period_summary(periods)
+    assert annual.loc[0, "Customer-period observations"] == 100
+    assert annual.loc[0, "Observed exits"] == 14
+    assert annual.loc[0, "Observed churn (%)"] == 14.0
+    assert annual.loc[0, "Observed retention (%)"] == 86.0
+
+
+def test_rejects_conflicting_column_mappings():
+    with pytest.raises(ValueError, match="must map to different columns"):
+        analyse_uploaded_periods(sample(), "ClientKey", "SnapshotDate", "ClientKey")
+
+
+def test_rejects_invalid_year_window():
+    with pytest.raises(ValueError, match="start_year"):
+        analyse_uploaded_periods(sample(), "ClientKey", "SnapshotDate", start_year=2026, end_year=2024)
+
+
+def test_annual_summary_rejects_impossible_exit_counts():
+    from src.multi_period_upload import build_annual_period_summary
+
+    periods = pd.DataFrame({
+        "Year": [2025],
+        "Customers observed": [4],
+        "Observed exits": [5],
+    })
+    with pytest.raises(ValueError, match="between zero and customers observed"):
+        build_annual_period_summary(periods)
