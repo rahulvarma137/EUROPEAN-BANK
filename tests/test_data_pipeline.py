@@ -63,10 +63,13 @@ def test_prepare_rejects_missing_values(source_data):
         prepare(source_data)
 
 
-def test_prepare_rejects_duplicate_source_rows(source_data):
+def test_prepare_allows_identical_analytical_profiles_for_distinct_customers(source_data):
+    # Customer IDs are intentionally absent from the analytics frame. Two people
+    # can therefore have identical measured attributes and still be valid records.
     source_data.loc[1] = source_data.loc[0]
-    with pytest.raises(ValueError, match="duplicate rows"):
-        prepare(source_data)
+    result, _ = prepare(source_data)
+    assert len(result) == len(source_data)
+    assert result.iloc[0][REQUIRED].equals(result.iloc[1][REQUIRED])
 
 
 def test_prepare_accepts_client_reporting_years(source_data):
