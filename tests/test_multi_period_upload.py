@@ -86,8 +86,8 @@ def test_annual_churn_is_weighted_by_customer_period_counts():
     annual = build_annual_period_summary(periods)
     assert annual.loc[0, "Customer-period observations"] == 100
     assert annual.loc[0, "Observed exits"] == 14
-    assert annual.loc[0, "Observed churn (%)"] == 14.0
-    assert annual.loc[0, "Observed retention (%)"] == 86.0
+    assert annual.loc[0, "Weighted period churn (%)"] == 14.0
+    assert annual.loc[0, "Weighted period retention (%)"] == 86.0
 
 
 def test_rejects_conflicting_column_mappings():
