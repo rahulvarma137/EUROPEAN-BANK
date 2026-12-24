@@ -59,3 +59,11 @@ def test_client_upload_combines_numeric_month_and_year():
     analytical, label = prepare_client_source(source)
     assert label == "February 2026"
     assert set(analytical["Year"]) == {2026}
+
+
+def test_client_upload_combines_named_month_with_year():
+    source = client_rows().drop(columns=["ReportingPeriod", "CustomerId", "Surname"])
+    source["Year"] = [2025, 2025]
+    source["Month"] = ["February", "February"]
+    _, label = prepare_client_source(source)
+    assert label == "February 2025"
