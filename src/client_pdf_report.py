@@ -51,6 +51,57 @@ def unique_export_name(value, used_names, max_length=31, fallback="Summary"):
     return candidate
 
 
+def build_aggregate_excel_export(report_tables, reporting_period):
+    """Serialize validated aggregate report tables into an Excel workbook."""
+    from io import BytesIO
+
+    validate_aggregate_report_tables(report_tables)
+    buffer = BytesIO()
+    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+        pd.DataFrame([
+            {"Field": "Reporting period", "Value": str(reporting_period or "Not specified")},
+            {"Field": "Report scope", "Value": "Filtered client portfolio summary"},
+            {"Field": "Privacy", "Value": "Aggregate-only; no customer identifiers"},
+        ]).to_excel(writer, index=False, sheet_name="Report_metadata")
+        used_sheet_names = {"Report_metadata"}
+        for report_name, report_frame in report_tables.items():
+            sheet_name = unique_export_name(report_name, used_sheet_names, max_length=31)
+            report_frame.to_excel(writer, index=False, sheet_name=sheet_name)
+    return buffer.getvalue()
+
+
+def build_aggregate_csv_zip_export(report_tables):
+    """Serialize validated aggregate report tables into uniquely named CSV files."""
+    from io import BytesIO
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    validate_aggregate_report_tables(report_tables)
+    buffer = BytesIO()
+    with ZipFile(buffer, "w", compression=ZIP_DEFLATED) as archive:
+        used_archive_names = set()
+        for report_name, report_frame in report_tables.items():
+            safe_name = unique_export_name(
+                report_name, used_archive_names, max_length=80, fallback="summary"
+            )
+            archive.writestr(f"{safe_name}.csv", report_frame.to_csv(index=False))
+    return buffer.getvalue()
+
+
+def report_tables_fingerprint(report_tables, reporting_period, client_name="Client"):
+    """Fingerprint every visible PDF input so stale downloads are not offered."""
+    validate_aggregate_report_tables(report_tables)
+    source = "|".join([
+        f"period:{reporting_period}",
+        f"client:{client_name}",
+        *(
+            str(name) + ":" + frame.to_json(orient="split", date_format="iso")
+            for name, frame in report_tables.items()
+        ),
+    ])
+    import hashlib
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
 def _plain(value) -> str:
     """Convert scalar report values to safe printable text."""
     try:
