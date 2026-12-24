@@ -94,3 +94,10 @@ def test_no_login_or_authentication_requirement_added():
     text = source().lower()
     assert "st.login(" not in text
     assert "st.user" not in text
+
+
+def test_client_report_page_offers_aggregate_downloads():
+    report_page = (ROOT / "pages" / "02_Project_Reports.py").read_text(encoding="utf-8")
+    assert "Download client report · Excel" in report_page
+    assert "Download client report tables · ZIP" in report_page
+    assert "Aggregate-only; no customer identifiers" in report_page
