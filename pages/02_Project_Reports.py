@@ -11,7 +11,7 @@ import streamlit as st
 
 from src.research_intelligence import render_research_intelligence
 from src.theme import apply_theme
-from src.client_pdf_report import build_client_executive_pdf
+from src.client_pdf_report import build_client_executive_pdf, validate_aggregate_report_tables
 
 st.set_page_config(
     page_title="European Bank | Project Reports",
@@ -63,6 +63,14 @@ elif current_report:
     st.caption(f"Demo report · reporting period {report_period}")
 
 if current_report:
+    try:
+        # Apply the same privacy gate to on-screen report tables and every export
+        # format (Excel, CSV ZIP and PDF), before displaying or serializing data.
+        validate_aggregate_report_tables(current_report)
+    except ValueError as exc:
+        st.error(f"Report privacy validation failed: {exc}")
+        st.stop()
+
     st.markdown("#### Current portfolio summary")
     for report_name, report_frame in current_report.items():
         with st.expander(report_name, expanded=(report_name == "Filtered KPIs")):
