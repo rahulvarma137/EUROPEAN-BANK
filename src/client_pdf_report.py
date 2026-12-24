@@ -37,6 +37,20 @@ def safe_filename_component(value, fallback="report", max_length=80):
     return cleaned or fallback
 
 
+def unique_export_name(value, used_names, max_length=31, fallback="Summary"):
+    """Create a safe, unique export stem for Excel sheets or archive entries."""
+    base = re.sub(r"[^A-Za-z0-9_-]+", "_", str(value or "")).strip("_-")
+    base = base[:max(1, int(max_length))].strip("_-") or fallback
+    candidate = base
+    suffix_number = 2
+    while candidate.casefold() in {str(item).casefold() for item in used_names}:
+        suffix = f"_{suffix_number}"
+        candidate = f"{base[:max(1, max_length - len(suffix))]}{suffix}"
+        suffix_number += 1
+    used_names.add(candidate)
+    return candidate
+
+
 def _plain(value) -> str:
     """Convert scalar report values to safe printable text."""
     try:
