@@ -81,7 +81,7 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
                     frame["Year"].astype(str) + "-" + month_num.astype(int).astype(str) + "-01",
                     errors="coerce",
                 )
-            elif parsed.isna().any():
+            else:
                 month_dates = pd.to_datetime(raw_period.astype(str), format="%B", errors="coerce")
                 if month_dates.isna().any():
                     month_dates = pd.to_datetime(raw_period.astype(str), format="%b", errors="coerce")
