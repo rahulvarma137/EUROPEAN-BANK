@@ -114,3 +114,28 @@ def test_client_upload_rejects_fractional_reporting_year():
     source.loc[0, "Year"] = 2025.5
     with pytest.raises(ValueError, match="whole-number reporting years"):
         prepare_client_source(source)
+
+
+
+def test_client_upload_rejects_year_mismatch_with_reporting_date():
+    source = client_rows()
+    source.loc[0, "Year"] = 2025
+    with pytest.raises(ValueError, match="do not match the calendar year"):
+        prepare_client_source(source)
+
+
+@pytest.mark.parametrize("column", ["Geography", "Gender"])
+def test_client_upload_rejects_blank_required_category_values(column):
+    source = client_rows()
+    source.loc[0, column] = "   "
+    with pytest.raises(ValueError, match=f"{column} contains blank category values"):
+        prepare_client_source(source)
+
+
+def test_client_upload_trims_category_whitespace():
+    source = client_rows()
+    source["Geography"] = [" Jaipur ", "Delhi "]
+    source["Gender"] = [" Female ", "Male "]
+    analytical, _ = prepare_client_source(source)
+    assert analytical["Geography"].tolist() == ["Jaipur", "Delhi"]
+    assert analytical["Gender"].tolist() == ["Female", "Male"]
