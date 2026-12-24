@@ -473,8 +473,8 @@ kpi_cards = [
      "Mean products per retained customer ÷ mean products per exited customer."),
     ("High-Balance Disengagement", _kpi_value(project_kpis["high_balance_disengagement_rate_pct"], "%"),
      "Inactive customers above the full-dataset 75th balance percentile ÷ all high-balance customers in this view."),
-    ("Credit Card Stickiness", _kpi_value(project_kpis["credit_card_stickiness_score_pp"], " pp"),
-     "Card-owner retention rate minus non-card-owner retention rate."),
+    ("Card-owner retention gap", _kpi_value(project_kpis["credit_card_stickiness_score_pp"], " pp"),
+     "Observed retention rate for card owners minus the rate for non-owners; ownership is not usage."),
     ("Relationship Strength Index", _kpi_value(project_kpis["relationship_strength_index_mean"], "", 2),
      "Mean of 60 × active status + 10 × number of products; exploratory index, not churn probability."),
 ]
@@ -1331,9 +1331,9 @@ with module_tabs[3]:
     card_impact = project_kpis["credit_card_stickiness_score_pp"]
     a,b,c = st.columns(3)
     a.metric("Average Relationship Strength Index", f"{project_kpis['relationship_strength_index_mean']:.2f}")
-    b.metric("Card ownership retention impact", f"{card_impact:+.2f} pp" if pd.notna(card_impact) else "N/A")
+    b.metric("Card-owner vs non-owner retention gap", f"{card_impact:+.2f} pp" if pd.notna(card_impact) else "N/A")
     c.metric("Average Engagement Score", f"{view['EngagementScore'].mean():.2f}")
-    st.caption("Operational definition for card stickiness: card-owner retention rate minus non-owner retention rate, in percentage points. Card ownership is not card usage. RSI uses the documented formula in this dashboard.")
+    st.caption("Descriptive difference: card-owner retention rate minus non-owner retention rate, in percentage points. This is an ownership-group association, not a causal impact or a measure of card usage. RSI uses the documented formula in this dashboard.")
 
 st.markdown(
     '<div class="eb-terminal-head"><div class="eb-terminal-title">Banking Intelligence Departments</div><div class="eb-terminal-meta">16 ANALYTICAL LENSES · 5 DEPARTMENTS</div></div>',
