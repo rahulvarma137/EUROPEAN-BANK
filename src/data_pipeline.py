@@ -34,8 +34,9 @@ def prepare(source: pd.DataFrame) -> tuple[pd.DataFrame, float]:
     df = source.copy()
     if df.isna().any().any():
         raise ValueError("Source contains missing values; resolve them before analysis.")
-    if df.duplicated().any():
-        raise ValueError("Source contains duplicate rows; resolve them before analysis.")
+    # Identical analytical profiles can belong to different customers after direct
+    # identifiers are removed. Do not mistake duplicate feature rows for duplicate
+    # people; client uploads with a customer key are checked upstream in client_data.
     years = pd.to_numeric(df["Year"], errors="coerce")
     if years.isna().any() or not years.between(1900, 2200).all():
         raise ValueError("Year must contain valid years between 1900 and 2200.")
