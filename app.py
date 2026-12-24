@@ -35,6 +35,9 @@ with st.expander("Client Data Upload · switch the dashboard to your own dataset
         try:
             raw_client = read_client_upload(client_file)
             client_analytics, client_period = prepare_client_source(raw_client)
+            if "Year" not in raw_client.columns:
+                raw_client = raw_client.copy()
+                raw_client["Year"] = client_analytics["Year"].to_numpy()
             st.session_state["eb_client_raw_data"] = raw_client
             st.session_state["eb_client_analytics_data"] = client_analytics
             st.session_state["eb_client_reporting_period"] = client_period
@@ -285,7 +288,7 @@ st.markdown(
       <div class="eb-brand">EUROPEAN BANK</div>
       <div class="eb-hero-title">Executive Intelligence</div>
       <div class="eb-hero-copy">Customer Engagement &amp; Product Utilization Analytics</div>
-      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> {reporting_period_label} <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> DEMONSTRATION PLATFORM</div>
+      <div class="eb-hero-meta"><span>REPORTING PERIOD</span> {reporting_period_label} <span class="eb-meta-divider">|</span> <span>ANALYTICAL VIEW</span> Filtered portfolio view <span class="eb-meta-divider">|</span> {"CLIENT DATASET" if is_client_dataset else "DEMONSTRATION PLATFORM"}</div>
       <div class="eb-lobby-architecture" aria-hidden="true">
       <div class="eb-hero-orb" aria-hidden="true">
         <div class="eb-hero-orb-ring"></div>
