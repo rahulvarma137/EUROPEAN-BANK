@@ -37,6 +37,17 @@ def _find_column(columns, candidates):
     return None
 
 
+def canonicalize_client_identifiers(source: pd.DataFrame) -> pd.DataFrame:
+    """Add the canonical CustomerId field for supported client-ID header variants."""
+    frame = source.copy()
+    customer_id_col = _find_column(frame.columns, OPTIONAL_ID_COLUMNS[:4])
+    if customer_id_col is not None and customer_id_col != "CustomerId":
+        if "CustomerId" in frame.columns:
+            raise ValueError("Multiple customer identifier columns were supplied; keep only one CustomerId field.")
+        frame["CustomerId"] = frame[customer_id_col]
+    return frame
+
+
 def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
     """Map a client file to the dashboard's 12 de-identified analytical fields.
 
