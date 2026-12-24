@@ -21,7 +21,7 @@ The current score remains:
 + 0.30 × percentile_rank(EstimatedSalary)
 + 0.20 × percentile_rank(CreditScore)
 
-This is an exploratory relative ranking within the loaded sample. It is not profitability, revenue, margin, assets under management, customer lifetime value or a validated prediction of future contribution. A genuine profitability / CLV analysis would require revenue and fee streams, funding and servicing costs, customer cash flows and a defined lifetime horizon.
+This is an exploratory relative ranking within the loaded sample. Percentile ranks are recalculated on the full loaded reference population, so a customer’s score can change when that population changes; ties can also reduce the number of distinct quartile bands. It is not profitability, revenue, margin, assets under management, customer lifetime value or a validated prediction of future contribution. A genuine profitability / CLV analysis would require revenue and fee streams, funding and servicing costs, customer cash flows and a defined lifetime horizon.
 
 ## 3. Statistical evidence
 
