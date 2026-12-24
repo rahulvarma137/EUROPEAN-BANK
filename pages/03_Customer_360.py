@@ -230,7 +230,7 @@ with st.container(key="customer-resume"):
     st.caption("Identity fields are shown exactly as supplied in the private source CSV.")
 
     identity_cols = st.columns(4)
-    identity_cols[0].markdown(f"**Customer ID**  \n<span style='color:#ff9bc9'>{int(customer['CustomerId'])}</span>", unsafe_allow_html=True)
+    identity_cols[0].markdown(f"**Customer ID**  \n<span style='color:#ff9bc9'>{str(customer['CustomerId'])}</span>", unsafe_allow_html=True)
     identity_cols[1].markdown(f"**Country**  \n<span style='color:#ff9bc9'>{customer['Geography']}</span>", unsafe_allow_html=True)
     identity_cols[2].markdown(f"**Age**  \n<span style='color:#ff9bc9'>{int(customer['Age'])} years</span>", unsafe_allow_html=True)
     identity_cols[3].markdown(f"**Customer Status**  \n<span style='color:#ff9bc9'>{'Active' if int(customer['IsActiveMember']) else 'Inactive'}</span>", unsafe_allow_html=True)
@@ -459,7 +459,7 @@ with st.container(key="customer-resume"):
         st.download_button(
             "Download complete dossier · Excel",
             data=dossier_buffer.getvalue(),
-            file_name=f"customer_{int(customer['CustomerId'])}_dossier.xlsx",
+            file_name=f"customer_{str(customer['CustomerId'])}_dossier.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             key="customer360_complete_dossier_xlsx",
             width="stretch",
@@ -468,7 +468,7 @@ with st.container(key="customer-resume"):
         st.download_button(
             "Download 50-point KPI resume · CSV",
             data=metrics_df.to_csv(index=False).encode("utf-8-sig"),
-            file_name=f"customer_{int(customer['CustomerId'])}_50_point_resume.csv",
+            file_name=f"customer_{str(customer['CustomerId'])}_50_point_resume.csv",
             mime="text/csv",
             key="customer360_kpi_resume_csv",
             width="stretch",
