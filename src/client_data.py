@@ -64,6 +64,8 @@ def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
         raise ValueError("A Year or reporting date/month column is required.")
 
     if year_col is None:
+        if str(period_col).strip().lower() == "month":
+            raise ValueError("A Year column is required when the reporting period is supplied as Month.")
         parsed = pd.to_datetime(frame[period_col], errors="coerce")
         if parsed.isna().any():
             raise ValueError(f"Could not parse all values in {period_col}.")
