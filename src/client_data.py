@@ -1,0 +1,102 @@
+"""Shared client-upload ingestion and reporting-period detection."""
+from __future__ import annotations
+
+from pathlib import Path
+import pandas as pd
+
+ANALYTICAL_COLUMNS = [
+    "Year", "CreditScore", "Geography", "Gender", "Age", "Tenure",
+    "Balance", "NumOfProducts", "HasCrCard", "IsActiveMember",
+    "EstimatedSalary", "Exited",
+]
+PERIOD_CANDIDATES = (
+    "ReportingPeriod", "Reporting Period", "SnapshotDate", "ReportDate",
+    "Period", "Date", "Month",
+)
+OPTIONAL_ID_COLUMNS = ("CustomerId", "Customer ID", "ClientId", "Client ID", "Surname")
+
+
+def read_client_upload(uploaded_file) -> pd.DataFrame:
+    """Read one CSV or Excel upload without changing the original columns."""
+    suffix = Path(uploaded_file.name).suffix.lower()
+    if suffix == ".csv":
+        return pd.read_csv(uploaded_file)
+    if suffix in {".xlsx", ".xls"}:
+        return pd.read_excel(uploaded_file)
+    raise ValueError("Upload a CSV, XLSX or XLS file.")
+
+
+def _find_column(columns, candidates):
+    lookup = {str(c).strip().lower().replace("_", "").replace(" ", ""): c for c in columns}
+    for candidate in candidates:
+        key = candidate.lower().replace("_", "").replace(" ", "")
+        if key in lookup:
+            return lookup[key]
+    return None
+
+
+def prepare_client_source(source: pd.DataFrame) -> tuple[pd.DataFrame, str]:
+    """Map a client file to the dashboard's 12 de-identified analytical fields.
+
+    Extra identifier columns are ignored by the portfolio analytics layer. They may
+    remain in the session-scoped raw upload for exact Customer 360 lookup.
+    """
+    if source is None or source.empty:
+        raise ValueError("The uploaded file contains no customer records.")
+    frame = source.copy()
+    year_col = _find_column(frame.columns, ["Year"])
+    period_col = _find_column(frame.columns, PERIOD_CANDIDATES)
+
+    if year_col is None and period_col is None:
+        raise ValueError("A Year or reporting date/month column is required.")
+
+    if year_col is None:
+        parsed = pd.to_datetime(frame[period_col], errors="coerce")
+        if parsed.isna().any():
+            raise ValueError(f"Could not parse all values in {period_col}.")
+        frame["Year"] = parsed.dt.year
+    else:
+        years = pd.to_numeric(frame[year_col], errors="coerce")
+        if years.isna().any() or not years.between(1900, 2200).all():
+            raise ValueError("Year must contain valid years (1900–2200).")
+        frame["Year"] = years.astype(int)
+
+    missing = [column for column in ANALYTICAL_COLUMNS if column not in frame.columns]
+    if missing:
+        raise ValueError("Required analytical columns are missing: " + ", ".join(missing))
+
+    # Standardize column order and discard identifiers from aggregate analytics.
+    analytical = frame[ANALYTICAL_COLUMNS].copy()
+    if period_col is not None:
+        parsed = pd.to_datetime(frame[period_col], errors="coerce")
+        if parsed.notna().all():
+            period_min, period_max = parsed.min(), parsed.max()
+            if period_min.to_period("M") == period_max.to_period("M"):
+                label = period_min.strftime("%B %Y")
+            else:
+                label = f"{period_min.strftime('%b %Y')} – {period_max.strftime('%b %Y')}"
+        else:
+            values = frame[period_col].dropna().astype(str).unique().tolist()
+            label = ", ".join(values[:3]) + ("…" if len(values) > 3 else "")
+    else:
+        years = sorted(analytical["Year"].unique().tolist())
+        label = str(years[0]) if len(years) == 1 else f"{years[0]}–{years[-1]}"
+    if analytical["Year"].nunique() > 1 and period_col is None:
+        years = sorted(analytical["Year"].unique().tolist())
+        label = f"{years[0]}–{years[-1]}"
+    return analytical, label
+
+
+def validate_client_source(source: pd.DataFrame) -> dict:
+    """Return concise quality diagnostics before feature engineering."""
+    required = ANALYTICAL_COLUMNS
+    missing = [column for column in required if column not in source.columns]
+    return {
+        "rows": int(len(source)),
+        "columns": int(len(source.columns)),
+        "missing_columns": missing,
+        "missing_cells": int(source[required].isna().sum().sum()) if not missing else None,
+        "duplicate_rows": int(source.duplicated().sum()),
+        "years": sorted(pd.to_numeric(source["Year"], errors="coerce").dropna().astype(int).unique().tolist())
+        if "Year" in source.columns else [],
+    }
