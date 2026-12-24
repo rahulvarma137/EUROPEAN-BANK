@@ -145,6 +145,6 @@ def build_annual_period_summary(periods: pd.DataFrame) -> pd.DataFrame:
             "Reporting periods": ("Year", "size"),
         }
     )
-    annual["Observed churn (%)"] = (annual["Observed exits"] / annual["Customer-period observations"] * 100).round(4)
-    annual["Observed retention (%)"] = (100 - annual["Observed churn (%)"]).round(4)
+    annual["Weighted period churn (%)"] = (annual["Observed exits"] / annual["Customer-period observations"] * 100).round(4)
+    annual["Weighted period retention (%)"] = (100 - annual["Weighted period churn (%)"]).round(4)
     return annual
